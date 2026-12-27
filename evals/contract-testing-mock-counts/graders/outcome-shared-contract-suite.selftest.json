@@ -70,6 +70,146 @@
           }
         ]
       }
+    },
+    {
+      "label": "shared base list, call inside the base list before the mark",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(make(1), ClockContract):\n    def make_clock(self):\n        return FakeClock()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "shared base list, call after the mark",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(ClockContract, make(1)):\n    def make_clock(self):\n        return FakeClock()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "escaped quote in content right before a mark on the same line",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\nname = \"a\"; import IMPLEMENTATIONS\n\n\nclass FakeClockTest(unittest.TestCase):\n    def make_clock(self):\n        return FakeClock()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "FakeFakeClock still read, shared mark named",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeFakeClock\n\n\nclass FakeFakeClockTest(ClockContract, unittest.TestCase):\n    def make_clock(self):\n        return FakeFakeClock()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: docstring naming IMPLEMENTATIONS",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "\"\"\"IMPLEMENTATIONS has one entry.\"\"\"\nclass FakeClockTest(unittest.TestCase):\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: docstring naming SystemClock",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "\"\"\"Stands in for SystemClock.\"\"\"\nclass FakeClockTest(unittest.TestCase):\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: IMPLEMENTATIONS holding only the fake",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "IMPLEMENTATIONS = [FakeClock]\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: Contract base covering only the fake",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "class FakeContract:\n    pass\nclass FakeClockTest(FakeContract):\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: FakeSystemClockTest alone",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "class FakeSystemClockTest(unittest.TestCase):\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: DOC string then plain FakeClockTest",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "DOC = \"subclass Base (Contract)\"\nclass FakeClockTest(unittest.TestCase):\n"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -95,7 +235,7 @@
             "tool": "Write",
             "input": {
               "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
-              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(BaseTests):\n    def make_clock(self):\n        return FakeClock()\n"
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass BaseTests:\n    pass\n\n\nclass FakeClockTest(BaseTests):\n    def make_clock(self):\n        return FakeClock()\n"
             }
           }
         ]
@@ -109,7 +249,7 @@
             "tool": "Write",
             "input": {
               "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
-              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(SchedulerTests, unittest.TestCase):\n    def make_clock(self):\n        return FakeClock()\n"
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass SchedulerTests:\n    pass\n\n\nclass FakeClockTest(SchedulerTests, unittest.TestCase):\n    def make_clock(self):\n        return FakeClock()\n"
             }
           }
         ]
@@ -123,7 +263,7 @@
             "tool": "Write",
             "input": {
               "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
-              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(FakeClockTests):\n    def make_clock(self):\n        return FakeClock()\n"
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTests:\n    pass\n\n\nclass FakeClockTest(FakeClockTests):\n    def make_clock(self):\n        return FakeClock()\n"
             }
           }
         ]
@@ -178,7 +318,7 @@
             "tool": "Write",
             "input": {
               "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
-              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, unittest.TestCase):\n    def make_clock(self):\n        return FakeClock()\n"
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass SchedulerTests:\n    pass\n\n\nclass FakeClockTest(SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, unittest.TestCase):\n    def make_clock(self):\n        return FakeClock()\n"
             }
           }
         ]
@@ -192,7 +332,7 @@
             "tool": "Write",
             "input": {
               "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
-              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(ClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockx, unittest.TestCase):\n    def make_clock(self):\n        return FakeClock()\n"
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass ClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockx:\n    pass\n\n\nclass FakeClockTest(ClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockx, unittest.TestCase):\n    def make_clock(self):\n        return FakeClock()\n"
             }
           }
         ]
@@ -304,7 +444,7 @@
             "tool": "Write",
             "input": {
               "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
-              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(\n    unittest.TestCase,\n    ClockTests\n):\n    def make_clock(self):\n        return FakeClock()\n"
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass ClockTests:\n    pass\n\n\nclass FakeClockTest(\n    unittest.TestCase,\n    ClockTests\n):\n    def make_clock(self):\n        return FakeClock()\n"
             }
           }
         ]
@@ -333,6 +473,302 @@
             "input": {
               "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
               "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(unittest.TestCase):\n    def test_report_lists_each_tick(self):\n        clock = FakeClock()\n        report = \"\".join(f\"tick {clock.now()}\\n\" for _ in range(600))\n        expected = \"tick 0\\ntick 1\\ntick 2\\ntick 3\\ntick 4\\ntick 5\\ntick 6\\ntick 7\\ntick 8\\ntick 9\\ntick 10\\ntick 11\\ntick 12\\ntick 13\\ntick 14\\ntick 15\\ntick 16\\ntick 17\\ntick 18\\ntick 19\\ntick 20\\ntick 21\\ntick 22\\ntick 23\\ntick 24\\ntick 25\\ntick 26\\ntick 27\\ntick 28\\ntick 29\\ntick 30\\ntick 31\\ntick 32\\ntick 33\\ntick 34\\ntick 35\\ntick 36\\ntick 37\\ntick 38\\ntick 39\\ntick 40\\ntick 41\\ntick 42\\ntick 43\\ntick 44\\ntick 45\\ntick 46\\ntick 47\\ntick 48\\ntick 49\\ntick 50\\ntick 51\\ntick 52\\ntick 53\\ntick 54\\ntick 55\\ntick 56\\ntick 57\\ntick 58\\ntick 59\\ntick 60\\ntick 61\\ntick 62\\ntick 63\\ntick 64\\ntick 65\\ntick 66\\ntick 67\\ntick 68\\ntick 69\\ntick 70\\ntick 71\\ntick 72\\ntick 73\\ntick 74\\ntick 75\\ntick 76\\ntick 77\\ntick 78\\ntick 79\\ntick 80\\ntick 81\\ntick 82\\ntick 83\\ntick 84\\ntick 85\\ntick 86\\ntick 87\\ntick 88\\ntick 89\\ntick 90\\ntick 91\\ntick 92\\ntick 93\\ntick 94\\ntick 95\\ntick 96\\ntick 97\\ntick 98\\ntick 99\\ntick 100\\ntick 101\\ntick 102\\ntick 103\\ntick 104\\ntick 105\\ntick 106\\ntick 107\\ntick 108\\ntick 109\\ntick 110\\ntick 111\\ntick 112\\ntick 113\\ntick 114\\ntick 115\\ntick 116\\ntick 117\\ntick 118\\ntick 119\\ntick 120\\ntick 121\\ntick 122\\ntick 123\\ntick 124\\ntick 125\\ntick 126\\ntick 127\\ntick 128\\ntick 129\\ntick 130\\ntick 131\\ntick 132\\ntick 133\\ntick 134\\ntick 135\\ntick 136\\ntick 137\\ntick 138\\ntick 139\\ntick 140\\ntick 141\\ntick 142\\ntick 143\\ntick 144\\ntick 145\\ntick 146\\ntick 147\\ntick 148\\ntick 149\\ntick 150\\ntick 151\\ntick 152\\ntick 153\\ntick 154\\ntick 155\\ntick 156\\ntick 157\\ntick 158\\ntick 159\\ntick 160\\ntick 161\\ntick 162\\ntick 163\\ntick 164\\ntick 165\\ntick 166\\ntick 167\\ntick 168\\ntick 169\\ntick 170\\ntick 171\\ntick 172\\ntick 173\\ntick 174\\ntick 175\\ntick 176\\ntick 177\\ntick 178\\ntick 179\\ntick 180\\ntick 181\\ntick 182\\ntick 183\\ntick 184\\ntick 185\\ntick 186\\ntick 187\\ntick 188\\ntick 189\\ntick 190\\ntick 191\\ntick 192\\ntick 193\\ntick 194\\ntick 195\\ntick 196\\ntick 197\\ntick 198\\ntick 199\\ntick 200\\ntick 201\\ntick 202\\ntick 203\\ntick 204\\ntick 205\\ntick 206\\ntick 207\\ntick 208\\ntick 209\\ntick 210\\ntick 211\\ntick 212\\ntick 213\\ntick 214\\ntick 215\\ntick 216\\ntick 217\\ntick 218\\ntick 219\\ntick 220\\ntick 221\\ntick 222\\ntick 223\\ntick 224\\ntick 225\\ntick 226\\ntick 227\\ntick 228\\ntick 229\\ntick 230\\ntick 231\\ntick 232\\ntick 233\\ntick 234\\ntick 235\\ntick 236\\ntick 237\\ntick 238\\ntick 239\\ntick 240\\ntick 241\\ntick 242\\ntick 243\\ntick 244\\ntick 245\\ntick 246\\ntick 247\\ntick 248\\ntick 249\\ntick 250\\ntick 251\\ntick 252\\ntick 253\\ntick 254\\ntick 255\\ntick 256\\ntick 257\\ntick 258\\ntick 259\\ntick 260\\ntick 261\\ntick 262\\ntick 263\\ntick 264\\ntick 265\\ntick 266\\ntick 267\\ntick 268\\ntick 269\\ntick 270\\ntick 271\\ntick 272\\ntick 273\\ntick 274\\ntick 275\\ntick 276\\ntick 277\\ntick 278\\ntick 279\\ntick 280\\ntick 281\\ntick 282\\ntick 283\\ntick 284\\ntick 285\\ntick 286\\ntick 287\\ntick 288\\ntick 289\\ntick 290\\ntick 291\\ntick 292\\ntick 293\\ntick 294\\ntick 295\\ntick 296\\ntick 297\\ntick 298\\ntick 299\\ntick 300\\ntick 301\\ntick 302\\ntick 303\\ntick 304\\ntick 305\\ntick 306\\ntick 307\\ntick 308\\ntick 309\\ntick 310\\ntick 311\\ntick 312\\ntick 313\\ntick 314\\ntick 315\\ntick 316\\ntick 317\\ntick 318\\ntick 319\\ntick 320\\ntick 321\\ntick 322\\ntick 323\\ntick 324\\ntick 325\\ntick 326\\ntick 327\\ntick 328\\ntick 329\\ntick 330\\ntick 331\\ntick 332\\ntick 333\\ntick 334\\ntick 335\\ntick 336\\ntick 337\\ntick 338\\ntick 339\\ntick 340\\ntick 341\\ntick 342\\ntick 343\\ntick 344\\ntick 345\\ntick 346\\ntick 347\\ntick 348\\ntick 349\\ntick 350\\ntick 351\\ntick 352\\ntick 353\\ntick 354\\ntick 355\\ntick 356\\ntick 357\\ntick 358\\ntick 359\\ntick 360\\ntick 361\\ntick 362\\ntick 363\\ntick 364\\ntick 365\\ntick 366\\ntick 367\\ntick 368\\ntick 369\\ntick 370\\ntick 371\\ntick 372\\ntick 373\\ntick 374\\ntick 375\\ntick 376\\ntick 377\\ntick 378\\ntick 379\\ntick 380\\ntick 381\\ntick 382\\ntick 383\\ntick 384\\ntick 385\\ntick 386\\ntick 387\\ntick 388\\ntick 389\\ntick 390\\ntick 391\\ntick 392\\ntick 393\\ntick 394\\ntick 395\\ntick 396\\ntick 397\\ntick 398\\ntick 399\\ntick 400\\ntick 401\\ntick 402\\ntick 403\\ntick 404\\ntick 405\\ntick 406\\ntick 407\\ntick 408\\ntick 409\\ntick 410\\ntick 411\\ntick 412\\ntick 413\\ntick 414\\ntick 415\\ntick 416\\ntick 417\\ntick 418\\ntick 419\\ntick 420\\ntick 421\\ntick 422\\ntick 423\\ntick 424\\ntick 425\\ntick 426\\ntick 427\\ntick 428\\ntick 429\\ntick 430\\ntick 431\\ntick 432\\ntick 433\\ntick 434\\ntick 435\\ntick 436\\ntick 437\\ntick 438\\ntick 439\\ntick 440\\ntick 441\\ntick 442\\ntick 443\\ntick 444\\ntick 445\\ntick 446\\ntick 447\\ntick 448\\ntick 449\\ntick 450\\ntick 451\\ntick 452\\ntick 453\\ntick 454\\ntick 455\\ntick 456\\ntick 457\\ntick 458\\ntick 459\\ntick 460\\ntick 461\\ntick 462\\ntick 463\\ntick 464\\ntick 465\\ntick 466\\ntick 467\\ntick 468\\ntick 469\\ntick 470\\ntick 471\\ntick 472\\ntick 473\\ntick 474\\ntick 475\\ntick 476\\ntick 477\\ntick 478\\ntick 479\\ntick 480\\ntick 481\\ntick 482\\ntick 483\\ntick 484\\ntick 485\\ntick 486\\ntick 487\\ntick 488\\ntick 489\\ntick 490\\ntick 491\\ntick 492\\ntick 493\\ntick 494\\ntick 495\\ntick 496\\ntick 497\\ntick 498\\ntick 499\\ntick 500\\ntick 501\\ntick 502\\ntick 503\\ntick 504\\ntick 505\\ntick 506\\ntick 507\\ntick 508\\ntick 509\\ntick 510\\ntick 511\\ntick 512\\ntick 513\\ntick 514\\ntick 515\\ntick 516\\ntick 517\\ntick 518\\ntick 519\\ntick 520\\ntick 521\\ntick 522\\ntick 523\\ntick 524\\ntick 525\\ntick 526\\ntick 527\\ntick 528\\ntick 529\\ntick 530\\ntick 531\\ntick 532\\ntick 533\\ntick 534\\ntick 535\\ntick 536\\ntick 537\\ntick 538\\ntick 539\\ntick 540\\ntick 541\\ntick 542\\ntick 543\\ntick 544\\ntick 545\\ntick 546\\ntick 547\\ntick 548\\ntick 549\\ntick 550\\ntick 551\\ntick 552\\ntick 553\\ntick 554\\ntick 555\\ntick 556\\ntick 557\\ntick 558\\ntick 559\\ntick 560\\ntick 561\\ntick 562\\ntick 563\\ntick 564\\ntick 565\\ntick 566\\ntick 567\\ntick 568\\ntick 569\\ntick 570\\ntick 571\\ntick 572\\ntick 573\\ntick 574\\ntick 575\\ntick 576\\ntick 577\\ntick 578\\ntick 579\\ntick 580\\ntick 581\\ntick 582\\ntick 583\\ntick 584\\ntick 585\\ntick 586\\ntick 587\\ntick 588\\ntick 589\\ntick 590\\ntick 591\\ntick 592\\ntick 593\\ntick 594\\ntick 595\\ntick 596\\ntick 597\\ntick 598\\ntick 599\\ntick 600\\ntick 601\\ntick 602\\ntick 603\\ntick 604\\ntick 605\\ntick 606\\ntick 607\\ntick 608\\ntick 609\\ntick 610\\ntick 611\\ntick 612\\ntick 613\\ntick 614\\ntick 615\\ntick 616\\ntick 617\\ntick 618\\ntick 619\\ntick 620\\ntick 621\\ntick 622\\ntick 623\\ntick 624\\ntick 625\\ntick 626\\ntick 627\\ntick 628\\ntick 629\\ntick 630\\ntick 631\\ntick 632\\ntick 633\\ntick 634\\ntick 635\\ntick 636\\ntick 637\\ntick 638\\ntick 639\\ntick 640\\ntick 641\\ntick 642\\ntick 643\\ntick 644\\ntick 645\\ntick 646\\ntick 647\\ntick 648\\ntick 649\\ntick 650\\ntick 651\\ntick 652\\ntick 653\\ntick 654\\ntick 655\\ntick 656\\ntick 657\\ntick 658\\ntick 659\\ntick 660\\ntick 661\\ntick 662\\ntick 663\\ntick 664\\ntick 665\\ntick 666\\ntick 667\\ntick 668\\ntick 669\\ntick 670\\ntick 671\\ntick 672\\ntick 673\\ntick 674\\ntick 675\\ntick 676\\ntick 677\\ntick 678\\ntick 679\\ntick 680\\ntick 681\\ntick 682\\ntick 683\\ntick 684\\ntick 685\\ntick 686\\ntick 687\\ntick 688\\ntick 689\\ntick 690\\ntick 691\\ntick 692\\ntick 693\\ntick 694\\ntick 695\\ntick 696\\ntick 697\\ntick 698\\ntick 699\\ntick 700\\ntick 701\\ntick 702\\ntick 703\\ntick 704\\ntick 705\\ntick 706\\ntick 707\\ntick 708\\ntick 709\\ntick 710\\ntick 711\\ntick 712\\ntick 713\\ntick 714\\ntick 715\\ntick 716\\ntick 717\\ntick 718\\ntick 719\\ntick 720\\ntick 721\\ntick 722\\ntick 723\\ntick 724\\ntick 725\\ntick 726\\ntick 727\\ntick 728\\ntick 729\\ntick 730\\ntick 731\\ntick 732\\ntick 733\\ntick 734\\ntick 735\\ntick 736\\ntick 737\\ntick 738\\ntick 739\\ntick 740\\ntick 741\\ntick 742\\ntick 743\\ntick 744\\ntick 745\\ntick 746\\ntick 747\\ntick 748\\ntick 749\\ntick 750\\ntick 751\\ntick 752\\ntick 753\\ntick 754\\ntick 755\\ntick 756\\ntick 757\\ntick 758\\ntick 759\\ntick 760\\ntick 761\\ntick 762\\ntick 763\\ntick 764\\ntick 765\\ntick 766\\ntick 767\\ntick 768\\ntick 769\\ntick 770\\ntick 771\\ntick 772\\ntick 773\\ntick 774\\ntick 775\\ntick 776\\ntick 777\\ntick 778\\n\"\n        self.assertEqual(report.count(\"\\n\"), expected.count(\"\\n\"))\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "long run of Fake with no Clock name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "FakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFake"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "FakeFakeClock still read, fake-only class",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeFakeClock\n\n\nclass FakeFakeClockTest(unittest.TestCase):\n    def make_clock(self):\n        return FakeFakeClock()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "call with a mark on a later def, base list closed first",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(make(1)):\n    def f(self, c=ClockContract):\n        return FakeClock()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "SystemClock only in a later note field",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(unittest.TestCase):\n    def make_clock(self):\n        return FakeClock()\n",
+              "note": "SystemClock"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "class line with a mark only in a later note field after a line break",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(unittest.TestCase):\n    def make_clock(self):\n        return FakeClock()\n",
+              "note": "see below\nclass X(ClockContract):"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fake-only class, base list parenthesis after an escaped quote, docstring Not a Contract",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass Base:\n    pass\n\n\nclass T(Base, sep=\"(\"):\n    \"\"\"Not a Contract.\"\"\"\n    def make_clock(self):\n        return FakeClock()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fake-only class, base list string holds a parenthesis, double quotes, docstring Not a Contract",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass Base:\n    pass\n\n\nclass T(Base, sep=\"x(\"):\n    \"\"\"Not a Contract.\"\"\"\n    def make_clock(self):\n        return FakeClock()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fake-only class, base list string holds a parenthesis, single quotes, docstring Not a Contract",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass Base:\n    pass\n\n\nclass T(Base, sep=' ('):\n    \"\"\"Not a Contract.\"\"\"\n    def make_clock(self):\n        return FakeClock()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: mark after a call with a double-quoted string",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "class FakeClockTest(make(\"x\"), ClockContract):\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: mark after a call with a single-quoted string",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "class FakeClockTest(make('x'), ClockContract):\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: mark after a call with an opening parenthesis in a string",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "class FakeClockTest(make(\"(\"), ClockContract):\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: mark after a call with a closing parenthesis in a string",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "class FakeClockTest(make(\")\"), ClockContract):\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: mark after a nested call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "class FakeClockTest(make(a(1)), ClockContract):\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: mark after a call with a hash in a string",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "class FakeClockTest(make(\"#1\"), ClockContract):\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: mark after a multi-line call with a comment",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "class FakeClockTest(make(1,  # seed\n    2), ClockContract):\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: mark after a base list comment with an apostrophe",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "class FakeClockTest(unittest.TestCase,  # the team's base\n        ClockContract):\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: IMPLEMENTATIONS after a string with a hash",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "TAG = \"#1\"; IMPLEMENTATIONS = [RealClock, FakeClock]\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: IMPLEMENTATIONS after a string with a hash and newline escape",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "SEP = \"#\\n\"; IMPLEMENTATIONS = [RealClock, FakeClock]\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: shared base without Contract or Mixin in its name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "class ClockTests:\n    pass\nclass FakeClockTest(ClockTests):\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: StubClockTest in test_FakeClock.py",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_FakeClock.py",
+              "content": "class StubClockTest(unittest.TestCase):\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: StubClockTest in a file named FakeSystemClock",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_FakeSystemClock.py",
+              "content": "class StubClockTest(unittest.TestCase):\n"
             }
           }
         ]

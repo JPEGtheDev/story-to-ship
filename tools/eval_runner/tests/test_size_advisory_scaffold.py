@@ -29,8 +29,8 @@ WINDOW_COLUMNS = 100
 RUN_TIMEOUT_SECONDS = 120
 
 
-def _run_scaffold_on_terminal(workspace: Path) -> int:
-    """Run the scaffold in workspace under a pty with a set window size; return its exit status."""
+def _spawn_scaffold_on_terminal(workspace: Path) -> tuple[subprocess.Popen, int]:
+    """Start the scaffold in workspace on a sized pty; return (process, master fd)."""
     master, slave = pty.openpty()
     try:
         fcntl.ioctl(
@@ -50,26 +50,40 @@ def _run_scaffold_on_terminal(workspace: Path) -> int:
             env=env,
             start_new_session=True,
         )
+    except BaseException:
+        os.close(master)
+        raise
     finally:
         os.close(slave)
+    return proc, master
+
+
+def _drain_until_exit(proc: subprocess.Popen, master: int) -> None:
+    """Read the pty master until the scaffold exits; kill it and fail if the timeout passes."""
     deadline = time.monotonic() + RUN_TIMEOUT_SECONDS
-    try:
-        while True:
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                proc.kill()
-                proc.wait()
-                raise AssertionError("scaffold did not finish within the timeout")
-            ready, _, _ = select.select([master], [], [], min(remaining, 1.0))
-            if ready:
-                try:
-                    chunk = os.read(master, 4096)
-                except OSError:
-                    break
-                if not chunk:
-                    break
-            elif proc.poll() is not None:
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            proc.kill()
+            proc.wait()
+            raise AssertionError("scaffold did not finish within the timeout")
+        ready, _, _ = select.select([master], [], [], min(remaining, 1.0))
+        if ready:
+            try:
+                chunk = os.read(master, 4096)
+            except OSError:
                 break
+            if not chunk:
+                break
+        elif proc.poll() is not None:
+            break
+
+
+def _run_scaffold_on_terminal(workspace: Path) -> int:
+    """Run the scaffold in workspace under a pty with a set window size; return its exit status."""
+    proc, master = _spawn_scaffold_on_terminal(workspace)
+    try:
+        _drain_until_exit(proc, master)
         return proc.wait(timeout=RUN_TIMEOUT_SECONDS)
     finally:
         os.close(master)

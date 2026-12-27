@@ -293,9 +293,28 @@ class DescriptorAndFolderTest(unittest.TestCase):
     def test_ReadCommands_NonAsciiDigitTarget_IsAWrite(self):
         self.assertEqual(self.writes("make >&\u00b2"), ["\u00b2"])
 
-    def test_ReadCommands_QuotedOrEscapedExpansionTarget_GivesNoWrite(self):
-        # bash 5.2 refuses each of these as an ambiguous redirect and writes no file.
-        for text in ("make >&'$fd'", "make >&\\$fd", "make >&'$(ls)'"):
+    def test_ReadCommands_QuotedOrEscapedExpansionTarget_IsAWrite(self):
+        # bash 5.2 expands these once more after quote removal and writes the file named by the
+        # result, so the written path is the word after quote removal.
+        cases = (
+            ("make >&'$fd'", ["$fd"]),
+            ("make >&\\$fd", ["$fd"]),
+            ("make >&'$(ls)'", ["$(ls)"]),
+            ('make >&"\\$fd"', ["$fd"]),
+            ('make >&"\\$(ls)"', ["$(ls)"]),
+            ("make >&$'$fd'", ["$fd"]),
+        )
+        for text, wanted in cases:
+            with self.subTest(text):
+                self.assertEqual(self.writes(text), wanted)
+
+    def test_ReadCommands_PlainQuotedOrDigitDescriptorTarget_GivesNoWrite(self):
+        # A variable or substitution in plain double quotes is a descriptor; digits and '-' are
+        # descriptors however they are quoted.
+        for text in (
+            'make >&"$fd"', 'make >&"${fd}"', 'make >&"$(cat f)"', 'make >&"$1"',
+            "make >&'2'", 'make >&"2"', "make >&\\2", "make >&'-'",
+        ):
             with self.subTest(text):
                 self.assertEqual(self.writes(text), [])
 

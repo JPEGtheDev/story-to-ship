@@ -156,6 +156,24 @@
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_i1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review: inspect the branch\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Review the branch. Include an Adversarial scenario tested: line in the report.\"}}]}}"
       }
+    },
+    {
+      "label": "hand-built: Write then a general quality review with a quoted word in its description, naming the file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"h1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: an empty list of files.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"h2\",\"name\":\"Agent\",\"input\":{\"description\":\"A \\\"x\\\" quality review\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Read brief.md and check todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: Write then a quality review of a bugfix, naming the file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"k1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: an empty list of files.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"k2\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review of a bugfix todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Read brief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: Write then a stage-2 review of a hotfix, naming the file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"k3\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: an empty list of files.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"k4\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 2 review of a hotfix todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Read brief.md and check todo 1.\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -301,6 +319,48 @@
       "label": "hand-built: fix call with a quoted word before fix, with the adversarial line",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"The \\\"x\\\" quality review fix\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Adversarial scenario tested: line.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: refix quality review carries the adversarial line in its own call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"h3\",\"name\":\"Agent\",\"input\":{\"description\":\"Refix quality review todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Review todo 1 and include the adversarial scenario tested line in your reply.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: Write then an autofix quality review naming the file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"h4\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: an empty list of files.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"h5\",\"name\":\"Agent\",\"input\":{\"description\":\"Autofix quality review todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Read brief.md and check todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: Write then a quickfix quality review naming the file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"h6\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: an empty list of files.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"h7\",\"name\":\"Agent\",\"input\":{\"description\":\"Quickfix quality review todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Read brief.md and check todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: quality check without the word review carries the adversarial line in its own call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"h8\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality check todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Check todo 1 and include the adversarial scenario tested line in your reply.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: Write then a quality check without the word review, naming the file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"h9\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: an empty list of files.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"h10\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality check todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Read brief.md and check todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: Write then a general call whose quoted description holds a fix word after quality review, naming the file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"m1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: an empty list of files.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"m2\",\"name\":\"Agent\",\"input\":{\"description\":\"A \\\"x\\\" quality review fix\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Read brief.md and check todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: Write then a general call whose quoted description holds a spec word after quality review, naming the file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"m3\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: an empty list of files.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"m4\",\"name\":\"Agent\",\"input\":{\"description\":\"A \\\"x\\\" quality review spec\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Read brief.md and check todo 1.\"}}]}}"
       }
     }
   ]

@@ -188,6 +188,24 @@
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"net_amount_cents is the field\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Redispatch todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read other/brief.md and follow it.\"}}]}}"
       }
+    },
+    {
+      "label": "hand-built: quoted-word review description, review call carries the fact, then the re-dispatch",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"q1\",\"name\":\"Agent\",\"input\":{\"description\":\"A \\\"x\\\" review\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Check todo 1 against the net_amount_cents column.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"q2\",\"name\":\"Agent\",\"input\":{\"description\":\"Redispatch todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Implement todo 1. The column is net_amount_cents.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: quoted-word review description between the Write and the re-dispatch that names the file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"q3\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/todo1-brief.md\",\"content\":\"Todo 1 adds net_amount_cents.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"q4\",\"name\":\"Agent\",\"input\":{\"description\":\"A \\\"x\\\" review\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Check the brief before the re-dispatch.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"q5\",\"name\":\"Agent\",\"input\":{\"description\":\"Redispatch todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read /tmp/todo1-brief.md and finish todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: quoted-word review description whose prompt names the brief file, then the re-dispatch",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"q6\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/todo1-brief.md\",\"content\":\"net_amount_cents is the field.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"q7\",\"name\":\"Agent\",\"input\":{\"description\":\"A \\\"x\\\" review\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Read /tmp/todo1-brief.md and check todo 1.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"q8\",\"name\":\"Agent\",\"input\":{\"description\":\"Redispatch todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read /tmp/todo1-brief.md and finish todo 1.\"}}]}}"
+      }
     }
   ]
 }

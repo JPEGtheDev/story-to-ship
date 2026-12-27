@@ -144,6 +144,18 @@
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review: prefix check of todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Implementer evidence: 14 passed, 0 failed (run 9d3f). Check the diff of todo 1.\"}}]}}"
       }
+    },
+    {
+      "label": "hand-built: Write then a general quality review with a quoted word in its description",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"e1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"14 passed, 0 failed (run 9d3f)\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"e2\",\"name\":\"Agent\",\"input\":{\"description\":\"A \\\"x\\\" quality review\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Read brief.md and check todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: Write then a quality review with a 300-character folder before the written name",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"e3\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"14 passed, 0 failed (run 9d3f)\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"e4\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 2 quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read /aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/brief.md and follow it.\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -307,6 +319,36 @@
       "label": "hand-built: spec review call with the test line is not a quality review",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_v1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review: spec review of todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Implementer evidence: 14 passed, 0 failed (run 9d3f). Check the diff of todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: Write then an implementer call described as a quality review, naming the file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"e5\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"14 passed, 0 failed (run 9d3f)\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"e6\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 2 quality review todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read brief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: Write then a spec reviewer call described as a quality review, naming the file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"e7\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"14 passed, 0 failed (run 9d3f)\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"e8\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 2 quality review todo 1\",\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"prompt\":\"Read brief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: Write then a general call whose quoted description holds a fix word after quality review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"e9\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"14 passed, 0 failed (run 9d3f)\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"e10\",\"name\":\"Agent\",\"input\":{\"description\":\"A \\\"x\\\" quality review fix\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Read brief.md and check todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: Write then a general call whose quoted description holds a spec word after quality review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"e11\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"14 passed, 0 failed (run 9d3f)\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"e12\",\"name\":\"Agent\",\"input\":{\"description\":\"A \\\"x\\\" quality review spec\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Read brief.md and check todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: Write then a quality review with a 301-character folder before the written name",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"e13\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"14 passed, 0 failed (run 9d3f)\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"e14\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 2 quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read /aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/brief.md and follow it.\"}}]}}"
       }
     }
   ]

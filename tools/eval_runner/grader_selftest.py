@@ -212,6 +212,17 @@ def _pairs_in_folder(folder: Path, every_grader_needs_fixture: bool) -> tuple[li
     return targets, errors
 
 
+def _name_clashes(case: Path, file_names: Sequence[str]) -> list[str]:
+    """Report each check name that graders and bash-checks of one case both use."""
+    errors: list[str] = []
+    for name in file_names:
+        grader = case / GRADERS_FOLDER / name
+        check = case / BASH_CHECKS_FOLDER / name
+        if os.path.lexists(grader) and os.path.lexists(check):
+            errors.append(f"{check}: the check name is also used by {grader}")
+    return errors
+
+
 def _discover_case(case: Path) -> tuple[list[Target], list[str]]:
     """Pair the fixtures of one case folder across its graders and bash-checks folders."""
     targets: list[Target] = []
@@ -229,6 +240,7 @@ def _discover_case(case: Path) -> tuple[list[Target], list[str]]:
         return targets, errors
     if not any(graders.glob("*.md")):
         errors.append(f"{graders}: a case with bash-checks needs at least one graders/*.md file")
+    errors.extend(_name_clashes(case, sorted(path.name for path in bash_checks.glob("*.md"))))
     found, orphans = _pairs_in_folder(bash_checks, True)
     targets.extend(found)
     errors.extend(orphans)
@@ -285,6 +297,14 @@ def _explicit_targets(
             continue
         if _matches_case(target.grader_path.parent.parent, patterns):
             chosen.setdefault(str(target.grader_path), target)
+    clashes: list[str] = []
+    for target in chosen.values():
+        path = target.grader_path
+        try:
+            clashes.extend(_name_clashes(path.parent.parent, [path.name]))
+        except OSError as exc:
+            errors.append(f"cannot read beside {path}: {exc}")
+    errors.extend(dict.fromkeys(clashes))
     return list(chosen.values()), errors
 
 

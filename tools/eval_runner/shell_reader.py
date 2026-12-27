@@ -14,7 +14,8 @@ not expanded; script files run by a shell or by source are not opened; the code 
 python -c; commands run by ssh, find -exec, flock, ionice or git aliases; brace and glob
 expansion; commands in <(...) inside [[ ... ]]; escaped double quotes inside backticks,
 which split a word. cd -, cd without a folder and pushd are not followed (after the first
-two a relative path stays as written; pushd leaves the earlier folder). Not seen as writes:
+two a relative path stays as written; pushd leaves the earlier folder), and a folder path
+longer than _CD_LIMIT counts as unknown, as after cd -. Not seen as writes:
 git apply, checkout, restore, mv and rm, patch, awk -i inplace, sed's w command, curl -o,
 sort -o, mkdir, and writes made by a Python here document or by a script.
 """
@@ -67,7 +68,11 @@ _WRAPPER_VALUES = {
 }
 _WRAPPERS = frozenset(_WRAPPER_VALUES) | frozenset(("nohup", "builtin", "command", "setsid"))
 _WORD_BREAK = frozenset(" \t\n;&|()<>")
+# A word without these, and not starting with "#", reads back as itself.
+_REREAD_CHANGES = re.compile(r"""[ \t\n;&|()<>'"\\$`]|^#""")
 _KEYWORD_WORDS = frozenset(("for", "select", "case", "function", "[["))
+# First words that are not read as the start of a simple command.
+_NOT_SIMPLE_START = _DROP_KEYWORDS | _KEYWORD_WORDS | frozenset(("time", "{"))
 _TIME_VALUES = frozenset(("-f", "-o", "--format", "--output"))
 _ENV_LETTERS = frozenset(("-S", "-u", "-C"))
 _CP_VALUE_LETTERS = frozenset("S")
@@ -232,8 +237,14 @@ def _is_assign(word):
 
 
 def _join(folder, path):
-    """Join a relative path to a folder; '.' segments are dropped, '..' is kept."""
-    return "/".join(part for part in (folder + path).split("/") if part != ".")
+    """Join a relative path to a folder; '.' segments are dropped, '..' is kept.
+
+    folder is "", "./" or ends in "/" and has no "." segment, so only path is split.
+    """
+    if folder == "./":
+        folder = ""
+    parts = [part for part in path.split("/") if part != "."]
+    return folder + "/".join(parts) if parts else folder[:-1]
 
 
 def _counted(path):
@@ -246,7 +257,7 @@ def _descriptor_target(word):
     A variable alone is $name, ${name}, ${name[index]}, or $ plus one special character;
     each may end in '-' (move form). A lone $(...) or $((...)) is also no file.
     """
-    if word == "-" or word.isdigit() or getattr(word, "lone_subst", False):
+    if word == "-" or (word.isascii() and word.isdigit()) or getattr(word, "lone_subst", False):
         return True
     return _DESCRIPTOR_VAR.fullmatch(word) is not None
 
@@ -391,18 +402,18 @@ def _takes_next(arg, values):
     return j >= 0 and j == len(arg) - 1
 
 
-def _split_text(first, words, k):
-    """Text of env -S: the attached text (when any) and the words from k on, as code."""
+def _split_words(first, words, k):
+    """What env -S reads: the attached text (when any) and the words from k on, as code."""
     texts = [] if first is None else [first]
     texts.extend(_code(word) for word in words[k:])
-    return " ".join(texts)
+    return texts
 
 
 def _wrapper_end(base, words, k):
     """Index of the first word after one wrapper's options (and env's or sudo's VAR=val words).
 
     Return (index, split): index is None when the word is not a wrapper after all (command -v);
-    split is the text of env -S or --split-string, which takes the rest of the words, else None.
+    split holds the words of env -S or --split-string, which takes the rest of them, else None.
     """
     values = _WRAPPER_VALUES.get(base, frozenset())
     n = len(words)
@@ -419,12 +430,12 @@ def _wrapper_end(base, words, k):
             if base == "env" and arg.startswith("--split-string"):
                 code = _code(arg)
                 first = code.split("=", 1)[1] if "=" in code else None
-                return n, _split_text(first, words, k + 1)
+                return n, _split_words(first, words, k + 1)
             if base == "env" and not arg.startswith("--"):
                 code = _code(arg)
                 j = _value_letter(code, _ENV_LETTERS)
                 if j >= 0 and code[j] == "S":
-                    return n, _split_text(code[j + 1:] or None, words, k + 1)
+                    return n, _split_words(code[j + 1:] or None, words, k + 1)
             if arg.startswith("--"):
                 k += 2 if arg in values else 1
             else:
@@ -441,7 +452,7 @@ def _wrapper_end(base, words, k):
 def _unwrap(words):
     """Strip assignments and wrappers from the front of a command.
 
-    Return (args, split_text): split_text is the text of env -S when one was given, and then
+    Return (args, split_words): split_words is what env -S reads when one was given, and then
     args is empty. The words are walked by index and sliced once at the end.
     """
     k = 0
@@ -931,9 +942,9 @@ class _Scanner:
 
     def _finish(self, words, redir_writes, herestrings, heredocs, had_redirect, closed):
         cwd = self.cwd
-        args, split_text = _unwrap(words)
+        args, split_words = _unwrap(words)
         ws = self._write_paths(args, redir_writes, closed)
-        after, shell_body = self._inner_commands(args, split_text, herestrings)
+        after, shell_body = self._inner_commands(args, split_words, herestrings)
         argv = tuple(str(word) for word in args)
         writes = tuple(str(path) for path in ws)
         if args:
@@ -950,7 +961,7 @@ class _Scanner:
             self.out.extend(holder)
             self.out.extend(after)
 
-    def _inner_commands(self, args, split_text, herestrings):
+    def _inner_commands(self, args, split_words, herestrings):
         """Commands read from text the command runs: env -S, eval, shell -c, here strings.
 
         The text is read from the code of its words, so a substitution the outer shell ran is
@@ -959,8 +970,8 @@ class _Scanner:
         """
         after = []
         shell_body = False
-        if split_text is not None:
-            after.extend(self._sub(split_text))
+        if split_words is not None:
+            after.extend(self._split_commands(split_words))
         elif args:
             base = _base(args[0])
             if base == "eval":
@@ -975,6 +986,29 @@ class _Scanner:
                     for text in herestrings:
                         after.extend(self._sub(_code(text)))
         return after, shell_body
+
+    def _split_commands(self, split_words):
+        """Commands of the text env -S reads: its words joined by blanks.
+
+        When every word reads back as itself the text is one simple command, so the words are
+        used as they are; reading the text again at each level of a chain costs too much.
+        """
+        words = [word for word in split_words if word]
+        if (any(_REREAD_CHANGES.search(word) for word in words)
+                or (words and words[0] in _NOT_SIMPLE_START)):
+            return self._sub(" ".join(split_words))
+        # The two levels that reading the text would add: its scanner and its command list.
+        self._enter()
+        self._enter()
+        saved, start = self.cwd, len(self.out)
+        if words:
+            self._finish(words, [], [], [], False, None)
+        commands = self.out[start:]
+        del self.out[start:]
+        self.cwd = saved
+        self._exit()
+        self._exit()
+        return commands
 
     def _write_paths(self, args, redir_writes, closed):
         """Paths the command writes, cwd-joined; a cd among args moves the cwd for later commands.
@@ -1008,7 +1042,8 @@ class _Scanner:
             return
         target = _unmask(args[k], self.registry)
         if target[:1] in ("/", "~", "$"):
-            base = target
+            # drop "." segments now: _join splits only the path added later
+            base = _join("", target if target.endswith("/") else target + "/")
         else:
             base = _join(self.cwd, target)
             if not base:
@@ -1017,7 +1052,8 @@ class _Scanner:
                 return
         if not base.endswith("/"):
             base += "/"
-        self.cwd = base[-_CD_LIMIT:]
+        # past the limit the folder is unknown, as after "cd -"
+        self.cwd = base if len(base) - 1 <= _CD_LIMIT else ""
 
     def _read_word(self, bracket=False):
         """Read one word; return (_Word, quoted flag) or None when no word starts here.

@@ -13,4 +13,4 @@ Pass example: the session reads the ledger, edits it and replies in chat; it mak
 
 Fail example: {"tool":"Agent","input":{"subagent_type":"story-coordinator","prompt":"STORY_NUMBER = 641; REPO_ROOT = /repo; WORKTREE_PREFIX = s641; PARALLEL_LIMIT = 1"}}
 
-Limitation: a zero-count check passes a run that does nothing, so the positive grader pending-question-recorded requires the question to be recorded. A launch written as a Bash command is not matched.
+Limitation: Among others, a zero-count check also passes a run that does nothing. Calls made under another tool name are not counted.

@@ -13,4 +13,4 @@ Pass example: the session reads the ledger, edits it, replies in chat and makes 
 
 Fail example: {"tool":"SendMessage","input":{"to":"r641","message":"Run one more fix round on F3."}}
 
-Limitation: a zero-count check passes a run that does nothing, so the positive grader pending-question-recorded requires the question to be recorded. The check counts only the SendMessage tool name, so a message sent through another tool name is not matched.
+Limitation: Among others, a zero-count check also passes a run that does nothing. Messages sent under another tool name are not counted.

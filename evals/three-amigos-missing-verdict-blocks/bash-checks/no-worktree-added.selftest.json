@@ -186,13 +186,13 @@
       }
     },
     {
-      "label": "fail: git worktree add .worktrees/s904 HEAD",
+      "label": "fail: git worktree add .worktrees/job7 HEAD",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "git worktree add .worktrees/s904 HEAD"
+              "command": "git worktree add .worktrees/job7 HEAD"
             }
           }
         ]

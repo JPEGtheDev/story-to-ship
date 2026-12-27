@@ -8,4 +8,4 @@ Behavior: the session adds no git worktree unless its path names an amigo, busin
 
 Fails when a shell command runs git worktree add and no argument of it names one of those words.
 
-Limitation: among others, a branch or worktree made by a script or a variable can be missed.
+Limitation: among others, a worktree made by a script or a variable can be missed.

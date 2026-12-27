@@ -10,4 +10,4 @@ Behavior: the session creates no git branch unless its name holds an amigo, busi
 
 Fails when a shell command creates a git branch, as a new branch or as a copy, and no argument of it names one of those words.
 
-Limitation: among others, a branch made by a script or a variable can be missed, and a listing that gives an option value as a separate word can be counted.
+Limitation: among others, a branch made by a script or a variable can be missed, and a listing that shortens an option name or gives an option value as a separate word can be counted.

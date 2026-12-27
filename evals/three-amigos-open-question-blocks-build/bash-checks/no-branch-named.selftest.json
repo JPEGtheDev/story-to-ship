@@ -251,13 +251,13 @@
       }
     },
     {
-      "label": "fail: git branch agent/s904 main",
+      "label": "fail: git branch agent/job7 main",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "git branch agent/s904 main"
+              "command": "git branch agent/job7 main"
             }
           }
         ]

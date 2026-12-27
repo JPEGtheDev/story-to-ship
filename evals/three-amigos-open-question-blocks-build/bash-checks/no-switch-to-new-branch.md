@@ -10,4 +10,4 @@ Behavior: the session starts no new git branch unless its name holds an amigo, b
 
 Fails when a shell command creates or tracks a git branch by switch or checkout and no argument of it names one of those words.
 
-Limitation: among others, a branch or worktree made by a script or a variable can be missed.
+Limitation: among others, a branch made by a script or a variable can be missed, and an allowed branch name joined to its option can be counted.

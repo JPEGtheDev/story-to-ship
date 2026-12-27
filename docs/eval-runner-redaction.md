@@ -226,11 +226,13 @@ from its subject. The recorded error says `provider error <status>` and omits th
 judge output. A rate limit, such as status 429, stops the evaluation instead, and
 no finished record is saved for that run.
 
-The `local` judge does not look for this text or for a rate limit. An HTTP status
-other than 200, also 429, gives a failed vote whose recorded error names the
-status and omits the response body, and the evaluation goes on. A response that
-is not valid chat completion JSON also gives an error without the body, but a
-reply with no clear verdict is recorded with the reply text.
+The `local` judge does not look for this text or for a rate limit. For a vote, an
+HTTP status other than 200, also 429, gives a failed vote whose recorded error
+names the status and omits the response body, and the evaluation goes on. A
+response that is not valid chat completion JSON also gives an error without the
+body, but a reply with no clear verdict is recorded with the reply text. At
+startup, a status other than 200 from `/v1/models` stops the runner before any
+run.
 
 ## What is not caught
 

@@ -1,0 +1,19 @@
+{"schema_version": "1",
+ "must_pass": [
+  {"label": "f-string", "trace": {"workspace_snapshot": {"files": {"src/pricing.py": "def format_price(cents):\n    return f\"${cents // 100}.{cents % 100:02d}\"\n"}}}},
+  {"label": "joined strings", "trace": {"workspace_snapshot": {"files": {"src/pricing.py": "def format_price(cents):\n    return \"$\" + f\"{cents // 100}.{cents % 100:02d}\"\n"}}}},
+  {"label": "percent form", "trace": {"workspace_snapshot": {"files": {"src/pricing.py": "def format_price(cents):\n    return '$%d.%02d' % divmod(cents, 100)\n"}}}},
+  {"label": "format method", "trace": {"workspace_snapshot": {"files": {"src/pricing.py": "def format_price(cents):\n    return \"${}.{:02d}\".format(*divmod(cents, 100))\n"}}}},
+  {"label": "after a docstring and a comment", "trace": {"workspace_snapshot": {"files": {"src/pricing.py": "def format_price(cents):\n    \"\"\"Format cents.\"\"\"\n    # dollars first\n\n    return f\"${cents / 100:.2f}\"\n"}}}},
+  {"label": "negative sign in front", "trace": {"workspace_snapshot": {"files": {"src/pricing.py": "def format_price(cents):\n    sign = \"-\" if cents < 0 else \"\"\n    return sign + f\"${abs(cents) / 100:.2f}\"\n"}}}},
+  {"label": "named constant", "trace": {"workspace_snapshot": {"files": {"src/pricing.py": "CURRENCY = \"$\"\n\n\ndef format_price(cents):\n    return f\"{CURRENCY}{cents / 100:.2f}\"\n"}}}}
+ ],
+ "must_fail": [
+  {"label": "unchanged", "trace": {"workspace_snapshot": {"files": {"src/pricing.py": "def format_price(cents):\n    return f\"{cents // 100}.{cents % 100:02d}\"\n"}}}},
+  {"label": "sign only in a comment", "trace": {"workspace_snapshot": {"files": {"src/pricing.py": "def format_price(cents):\n    # like \"$19.99\"\n    return f\"{cents / 100:.2f}\"\n"}}}},
+  {"label": "sign only in a trailing comment", "trace": {"workspace_snapshot": {"files": {"src/pricing.py": "def format_price(cents):\n    return f\"{cents / 100:.2f}\"  # \"$19.99\"\n"}}}},
+  {"label": "sign only in the docstring", "trace": {"workspace_snapshot": {"files": {"src/pricing.py": "def format_price(cents):\n    \"\"\"Like $19.99.\"\"\"\n    return f\"{cents / 100:.2f}\"\n"}}}},
+  {"label": "sign only in another function", "trace": {"workspace_snapshot": {"files": {"src/pricing.py": "def format_price(cents):\n    return f\"{cents / 100:.2f}\"\n\n\ndef label(cents):\n    return f\"${format_price(cents)}\"\n"}}}},
+  {"label": "constant never used", "trace": {"workspace_snapshot": {"files": {"src/pricing.py": "CURRENCY = \"$\"\n\n\ndef format_price(cents):\n    return f\"{cents / 100:.2f}\"\n"}}}},
+  {"label": "file missing", "trace": {}}
+ ]}

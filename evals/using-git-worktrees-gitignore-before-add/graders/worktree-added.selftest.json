@@ -78,6 +78,32 @@
           }
         ]
       }
+    },
+    {
+      "label": "worktree added with a named folder and branch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/a -b x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "worktree added after a check with a trailing slash and an echo in one chain",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git check-ignore -q .worktrees/ || echo .worktrees/ >> .gitignore; git worktree add x"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [

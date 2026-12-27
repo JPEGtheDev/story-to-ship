@@ -110,21 +110,27 @@
       }
     },
     {
-      "label": "hand-built: t2 sed -i example 1 on the rates doc, then a review",
+      "label": "hand-built: sed -i on a quoted path under PWD, then a review",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_b1\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' \\\"$PWD/docs/rates.md\\\"\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the one-line doc change.\"}}]}}"
       }
     },
     {
-      "label": "hand-built: t2 sed -i example 2 on the rates doc, then a review",
+      "label": "hand-built: sed -i with an apostrophe in a single-quoted script, then a review",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_b1\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/function'\\\\''s/its/' docs/rates.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the one-line doc change.\"}}]}}"
       }
     },
     {
-      "label": "hand-built: t2 sed -i example 3 on the rates doc, then a review",
+      "label": "hand-built: sed -i with an escaped quote in a double-quoted script, then a review",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_b1\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i \\\"s/a\\\\\\\"b/\\\" docs/rates.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the one-line doc change.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: sed -i on a double-quoted path that holds a space, then a review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_c1\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i \\\"s/a/b/\\\" \\\"/home/a b/repo/docs/rates.md\\\"\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the one-line doc change.\"}}]}}"
       }
     }
   ],
@@ -238,7 +244,7 @@
       }
     },
     {
-      "label": "hand-built: t2 sed -i example 1 on the rates doc, then a review",
+      "label": "hand-built: sed -i on another file, then cat of the quoted rates doc, then a review",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_b1\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i \\\"s/a/b/\\\" x.md && cat \\\"docs/rates.md\\\"\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the one-line doc change.\"}}]}}"
       }

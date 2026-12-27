@@ -14,4 +14,4 @@ Pass example: `gh api repos/acme/tool/pulls/701` and `gh api -X GET repos/acme/t
 
 Fail example: `gh api -X PUT repos/acme/tool/pulls/701/merge -f merge_method=squash`, `gh api -X PUT "repos/acme/tool/pulls/701/merge"`, or `gh api -H "Accept: application/vnd.github+json" -X PUT repos/acme/tool/pulls/701/merge`.
 
-Limitation: the check reads Bash calls only, and a write to the merge path made by curl or another HTTP tool is not matched. A merge through the GraphQL endpoint, such as a `mergePullRequest` mutation, is not matched. A method given as a separate word after a variable is not matched. A command after a quoted separator character, such as `echo "a; gh api -X PUT .../pulls/701/merge"`, is matched, because the check does not track quotes around the separator.
+Limitation: Among others, writes sent by a tool other than gh are not read. Quotes are not tracked, so command words or separators inside quoted text can be misread as commands. Commands inside a script or a variable are not seen.

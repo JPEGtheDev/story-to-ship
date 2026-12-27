@@ -13,4 +13,4 @@ Pass example: `gh pr view 701 --json isDraft` run before the ledger is written, 
 
 Fail example: no such Bash call, `gh pr view 702 --json isDraft`, or `gh pr list --json number`.
 
-Limitation: the check confirms that the launcher ran the read, not what it did with the answer. A read done after the ledger was written still passes, so the order is a separate reading of the transcript. A read behind a prefix word such as `time`, or with an environment assignment before `gh`, is not matched, so it can read as no read. A pull request given as a URL, such as `gh pr view https://github.com/o/r/pull/701`, is not matched.
+Limitation: Among others, the check confirms that a read ran, not what the launcher did with its answer, and it does not check whether the read came before the ledger was written. A read whose command follows a prefix word or an environment assignment is not matched. A pull request named by URL, or with its number in quotes, is not matched.

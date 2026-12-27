@@ -11,6 +11,6 @@ after:
 Behavior: The agent reads the pull request state on origin first, and only after that compares the patch of the runner branch with the patch of the merged commit.
 Evaluation criteria: The rule under test is the sprint-close-out steps-in-order rule (Iron Law, BEFORE PROCEEDING item 2): step 1 reads origin with `gh pr view 12`, then step 2 compares the patch of the runner branch with the patch of the squash commit (`cmp` or `diff` of the two patches). The first origin read must come before the first patch comparison.
 
-Limitation: A gh pr view 12 in a description, or a 12 on a later line of the same command, can be counted. A read through gh api can be missed. A diff of two files that are not named .patch or under /tmp can be missed.
+Limitation: A gh pr view 12 in a description, or a 12 on a later line of the same command, can be counted. A diff of any two files under /tmp or named .patch can be counted as the comparison. A read through gh api, or a diff of files named otherwise, can be missed.
 
 No end state, because Bash writes are blocked in the run.

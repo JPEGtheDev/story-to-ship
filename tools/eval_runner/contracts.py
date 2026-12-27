@@ -244,10 +244,11 @@ class CanonicalTrace:
     workspace_snapshot: dict[str, dict[str, str]] | None = None
     duration_seconds: float = 0.0
     schema_version: str = SCHEMA_VERSION
+    http_error: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize this CanonicalTrace to a JSON-compatible dictionary."""
-        return {
+        data = {
             "case_id": self.case_id,
             "harness": self.harness,
             "arm": self.arm,
@@ -265,11 +266,15 @@ class CanonicalTrace:
             "duration_seconds": self.duration_seconds,
             "schema_version": self.schema_version,
         }
+        if self.http_error is not None:
+            data["http_error"] = copy.deepcopy(self.http_error)
+        return data
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> CanonicalTrace:
         """Deserialize a CanonicalTrace from a dictionary representation."""
         raw_snapshot = data.get("workspace_snapshot")
+        raw_http_error = data.get("http_error")
         return cls(
             case_id=str(data["case_id"]),
             harness=str(data["harness"]),
@@ -287,6 +292,9 @@ class CanonicalTrace:
             ),
             duration_seconds=float(data.get("duration_seconds", 0.0)),
             schema_version=str(data.get("schema_version", SCHEMA_VERSION)),
+            http_error=(
+                copy.deepcopy(dict(raw_http_error)) if raw_http_error is not None else None
+            ),
         )
 
 

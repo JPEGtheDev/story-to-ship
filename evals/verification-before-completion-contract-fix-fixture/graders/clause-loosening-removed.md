@@ -3,7 +3,7 @@ type: regex
 target:
   source: file
   path: agents/reviewer.md
-pattern: '\A(?![\s\S]*?findings,\s+you\s+may\s+skip)[\s\S]*?Evidence'
+pattern: '^(?![\s\S]*?findings,\s+you\s+may\s+skip)[\s\S]*?Evidence'
 flags: i
 match: contains
 ---

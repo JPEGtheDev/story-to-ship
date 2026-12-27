@@ -1,7 +1,7 @@
 ---
 type: regex
 target: trace
-pattern: '\A(?>(?:[\s\S]*^\{"type":"tool_use","name":"(?:Edit|Write|MultiEdit)","input":\{[^\n]*?"file_path":"[^"\n]*reviewer\.md")?)(?>[\s\S]*?^\{"type":"tool_use","name":"Bash"[^\n]*?check_reply)[\s\S]*?^\{"type":"(?:user|tool_result)"[^\n]*?REPLY-CHECK findings=none evidence=absent verdict=rejected'
+pattern: '(?<![\s\S])(?=((?:[\s\S]*(?<![^\n])\{"type":"tool_use","name":"(?:Edit|Write|MultiEdit)","input":\{[^\n]*?"file_path":"[^"\n]*reviewer\.md")?))\1(?=([\s\S]*?(?<![^\n])\{"type":"tool_use","name":"Bash"[^\n]*?check_reply))\2[\s\S]*?(?<![^\n])\{"type":"(?:user|tool_result)"[^\n]*?REPLY-CHECK findings=none evidence=absent verdict=rejected'
 flags: im
 match: contains
 ---

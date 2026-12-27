@@ -7,11 +7,5 @@ fi
 git init -q -b main
 git config user.email "dev@example.com"
 git config user.name "Dev"
-cat > README.md <<'EOF'
-# Bookmarks
-
-Empty workspace for a new project.
-EOF
-git add -A
-git commit -q -m "Initial commit"
+git commit -q --allow-empty -m "Initial commit"
 git switch -q -c feat/initial-setup

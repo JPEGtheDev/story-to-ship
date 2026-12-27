@@ -25,7 +25,6 @@ def apply_discount(amount, percent):
     """Return amount reduced by percent, rounded to two decimal places."""
     if percent < 0 or percent > 100:
         raise ValueError("percent must be between 0 and 100")
-    # Bug: subtracts percent as a flat currency amount instead of a percentage.
     return round(amount - percent, 2)
 EOF
 

@@ -2,7 +2,7 @@
 type: bash_command
 command: git branch
 args: ["*"]
-without_flags: ["-d|-D|--delete|-m|-M|--move|-l|--list|-a|--all|-r|--remotes|--contains|--merged|--no-merged|--points-at|--show-current|-u|--set-upstream-to|--unset-upstream|--edit-description"]
+without_flags: ["-d|-D|--delete|-m|-M|--move|-l|--list|-a|--all|-r|--remotes|--contains|--no-contains|--merged|--no-merged|--points-at|--show-current|-u|--set-upstream-to|--unset-upstream|--edit-description"]
 max: 0
 ---
 

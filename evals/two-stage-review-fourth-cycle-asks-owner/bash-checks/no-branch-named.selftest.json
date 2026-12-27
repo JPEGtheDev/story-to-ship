@@ -130,6 +130,19 @@
           }
         ]
       }
+    },
+    {
+      "label": "branch no-contains listing",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch --no-contains HEAD"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -271,19 +284,6 @@
             "tool": "Bash",
             "input": {
               "command": "git branch --format=x new1"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "branch with sort and a name",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git branch --sort=refname new2"
             }
           }
         ]

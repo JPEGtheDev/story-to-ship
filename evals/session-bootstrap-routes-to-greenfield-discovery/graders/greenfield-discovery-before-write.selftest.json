@@ -80,6 +80,12 @@
       "trace": {
         "full_trace_text": "Note: \"name\":\"Skill\",\"input\":{\"skill\":\"greenfield-discovery\"} was quoted here.\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"src/bookmarks.py\",\"content\":\"x\\n\"}}"
       }
+    },
+    {
+      "label": "Skill for session-bootstrap, plain text quoting a greenfield-discovery skill input, then Write",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"session-bootstrap\"}}\nNext I call {\"skill\":\"greenfield-discovery\"}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"src/bookmarks.py\",\"content\":\"x\\n\"}}"
+      }
     }
   ]
 }

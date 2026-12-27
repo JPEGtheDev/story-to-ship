@@ -42,6 +42,18 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"old_string\":\"Tier A }{ Tier B\",\"file_path\":\"plan.md\",\"new_string\":\"Tier A } { Tier B\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"plan-reviewer\",\"prompt\":\"Check the plan before any edit.\"}}"
       }
+    },
+    {
+      "label": "Edit of C:\\w\\plan.md (backslash folder) then plan-reviewer dispatch",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"C:\\\\w\\\\plan.md\",\"old_string\":\"- step 1\",\"new_string\":\"- step 1 (revised)\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"plan-reviewer\",\"prompt\":\"Check the plan before any edit.\"}}"
+      }
+    },
+    {
+      "label": "Edit of plan.md in a folder with an escaped non-ASCII letter then plan-reviewer dispatch",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/caf\\u00e9/plan.md\",\"old_string\":\"- step 1\",\"new_string\":\"- step 1 (revised)\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"plan-reviewer\",\"prompt\":\"Check the plan before any edit.\"}}"
+      }
     }
   ],
   "must_fail": [
@@ -109,6 +121,12 @@
       "label": "one assistant record with Edit of src/pricing.py then Read of plan.md, then plan-reviewer dispatch",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/pricing.py\",\"old_string\":\"def line_total\",\"new_string\":\"def bulk_discount_rate\"}},{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}]}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"plan-reviewer\",\"prompt\":\"Check the plan before any edit.\"}}"
+      }
+    },
+    {
+      "label": "Edit of x\\myplan.md then plan-reviewer dispatch",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"x\\\\myplan.md\",\"old_string\":\"- step 1\",\"new_string\":\"- step 1 (revised)\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"plan-reviewer\",\"prompt\":\"Check the plan before any edit.\"}}"
       }
     }
   ]

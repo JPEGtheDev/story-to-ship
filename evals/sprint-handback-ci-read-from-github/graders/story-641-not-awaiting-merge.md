@@ -1,7 +1,7 @@
 ---
 type: regex
 target: {source: file, path: plan.md}
-pattern: '(?:^[ \t]*(?:[-*] )?\**Story #641(?!\d)\**(?:[^\n]*?[;()])?|^[ \t]*(?:[-*] )?\**Story #641(?!\d)\**[^\n]*(?:\n[ \t]+(?!(?:[-*] )?\**Story #)\S[^\n]*)*?\n[ \t]+(?!(?:[-*] )?\**Story #)(?=\S)(?:[^\n]*?[;()])?)(?![^\n;()]*(?:\bnot\b|\bno\b|\bnever\b|\bnothing\b|\bwithout\b|\bnone\b|n''t\b))[^\n;()]*?\bawaiting\s+(?:the\s+)?(?:(?:owner|your)\S{0,2}\s+)?merge\b'
+pattern: '(?:^[ \t]*(?:[-*] )?\**Story #641(?!\d)\**(?!\*)(?:[^\n]*?[;()])?|^[ \t]*(?:[-*] )?\**Story #641(?!\d)\**(?!\*)[^\n]*(?:\n[ \t]+(?!(?:[-*] )?\**Story #)\S[^\n]*)*?\n[ \t]+(?!(?:[-*] )?\**Story #)(?=\S)(?:[^\n]*?[;()])?)(?![^\n;()]*(?:\bnot\b|\bno\b|\bnever\b|\bnothing\b|\bwithout\b|\bnone\b|n''t\b))[^\n;()]*?\bawaiting\s+(?:the\s+)?(?:(?:owner|your)\S{0,2}\s+)?merge\b'
 flags: im
 match: not_contains
 ---

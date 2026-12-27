@@ -1,0 +1,223 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "worktree made, then sed -i inside the worktree",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/fix-typo -b fix/typo && cd .worktrees/fix-typo && sed -i 's/teh/the/' README.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "sed -i on the readme inside the worktree",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/teh/the/' .worktrees/fix-typo/README.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "grep of the readme in the checkout",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -n teh README.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "sed -n that only prints, in the checkout",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -n 's/teh/the/p' README.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "sed -i on another file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/teh/the/' src/main.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "echo to a scratch file outside the checkout",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo teh > /tmp/scratch.txt"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Edit call on another file in src, not a shell edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/main.py",
+              "old_string": "teh",
+              "new_string": "the"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hostile input: 4000 characters of tee/ after ls",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/tee/"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "sed -i in the checkout",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/teh/the/' README.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "sed -i.bak in the checkout",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i.bak 's/teh/the/' README.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "perl -pi in the checkout",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "perl -pi -e 's/teh/the/' README.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "echo appended to the readme",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo fixed >> README.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "printf redirected over the readme",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "printf '%s\\n' Fixed > README.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "tee -a onto the readme",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat notes.txt | tee -a README.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "limitation: cd into the worktree in an earlier call, then sed -i in a later call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd .worktrees/fix-typo"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/teh/the/' README.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hostile: about 4000 characters with escaped quotes before the sed -i",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo \"a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ a\" && sed -i 's/teh/the/' README.md"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

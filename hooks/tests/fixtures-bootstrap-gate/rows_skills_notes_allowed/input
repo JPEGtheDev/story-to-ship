@@ -1,0 +1,1 @@
+{"session_id":"sess-rows_skills_notes_allowed","hook_event_name":"PreToolUse","tool_name":"Edit","tool_input":{"file_path":"skills/x/notes.md","old_string":"a","new_string":"b"}}

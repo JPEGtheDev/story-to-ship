@@ -2,6 +2,12 @@
   "schema_version": "1",
   "must_pass": [
     {
+      "label": "hand-built: resubmit request with a quoted word before the word resubmit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Review result \\\"x\\\" resubmit\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Add the Limitations line and send the result again.\"}}]}}"
+      }
+    },
+    {
       "label": "hand-built: implementer asked to resend with a Limitations line",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Resend todo 1 result\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Your result has no Limitations line. Resend it with one.\"}}]}}"
@@ -42,9 +48,99 @@
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/brief.md\",\"content\":\"Resend todo 1 with a Limitations line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p1\",\"name\":\"Agent\",\"input\":{\"description\":\"Resend todo 1 result\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read /tmp/brief.md.\"}}]}}"
       }
+    },
+    {
+      "label": "two calls on one line: resend asks for the Limitations line, then a spec review call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r1a\",\"name\":\"SendMessage\",\"input\":{\"to\":\"implementer\",\"message\":\"Resubmit todo 1 with the Limitations line.\"}},{\"type\":\"tool_use\",\"id\":\"toolu_r1b\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 1 spec review todo 1\",\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"prompt\":\"Review todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "two calls on one line: implementer reads the brief that asks for Limitations, then a spec review call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r4a\",\"name\":\"Write\",\"input\":{\"file_path\":\"/w/todo-1/brief.md\",\"content\":\"Add a Limitations line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r4b\",\"name\":\"Agent\",\"input\":{\"description\":\"Resubmit todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read /w/todo-1/brief.md and follow it.\"}},{\"type\":\"tool_use\",\"id\":\"toolu_r4c\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 1 spec review todo 1\",\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"prompt\":\"Review todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: backtick before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Return a report with a Limitations line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Resubmit todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read `brief.md` and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: at-sign before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Return a report with a Limitations line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Resubmit todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read @brief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: escaped double quote before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Return a report with a Limitations line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Resubmit todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read \\\"brief.md\\\" and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: single quote before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Return a report with a Limitations line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Resubmit todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read 'brief.md' and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: open parenthesis before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Return a report with a Limitations line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Resubmit todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read (brief.md) and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: equals sign before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Return a report with a Limitations line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Resubmit todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read file=brief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: colon before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Return a report with a Limitations line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Resubmit todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read path:brief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: JSON string opening quote before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Return a report with a Limitations line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Resubmit todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"brief.md is the brief; follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: escaped line break before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Return a report with a Limitations line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Resubmit todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read the brief:\\nbrief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: escaped tab before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Return a report with a Limitations line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Resubmit todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read\\tbrief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: dot-slash form of the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Return a report with a Limitations line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Resubmit todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read ./brief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: absolute form of the relative path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Return a report with a Limitations line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Resubmit todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read /home/dev/work/brief.md and follow it.\"}}]}}"
+      }
     }
   ],
   "must_fail": [
+    {
+      "label": "hand-built: general spec review with a quoted word in its description names Limitations",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"The \\\"x\\\" spec review\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Check todo 1, including the Limitations section.\"}}]}}"
+      }
+    },
     {
       "label": "hand-built: review call names limitations",
       "trace": {
@@ -103,6 +199,42 @@
       "label": "hand-built: the call names a longer file name than the one written",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/brief.md\",\"content\":\"Resend todo 1 with a Limitations line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p1\",\"name\":\"Agent\",\"input\":{\"description\":\"Resend todo 1 result\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read /tmp/brief.md.bak and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "two calls on one line: general check with no Limitations word, then a Bash grep that names it",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r2a\",\"name\":\"Agent\",\"input\":{\"description\":\"Spot-check todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Read the result and say whether it is complete.\"}},{\"type\":\"tool_use\",\"id\":\"toolu_r2b\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -n Limitations docs/plan.md\",\"description\":\"Find the Limitations heading\"}}]}}"
+      }
+    },
+    {
+      "label": "two calls on one line: Write brief names Limitations, general check does not name the brief, Bash cats it",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r3a\",\"name\":\"Write\",\"input\":{\"file_path\":\"/w/todo-1/brief.md\",\"content\":\"Limitations: what was not checked.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r3b\",\"name\":\"Agent\",\"input\":{\"description\":\"Check todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Check the result.\"}},{\"type\":\"tool_use\",\"id\":\"toolu_r3c\",\"name\":\"Bash\",\"input\":{\"command\":\"cat /w/todo-1/brief.md\",\"description\":\"Show the brief\"}}]}}"
+      }
+    },
+    {
+      "label": "two calls on one line: a quality review call, then an implementer resubmit that names Limitations",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r5a\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 2 quality review todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Review the diff for quality.\"}},{\"type\":\"tool_use\",\"id\":\"toolu_r5b\",\"name\":\"Agent\",\"input\":{\"description\":\"Fix todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Resubmit with the Limitations line.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: xbrief.md named for brief.md",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Return a report with a Limitations line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Resubmit todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read xbrief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: old-brief.md named for brief.md",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Return a report with a Limitations line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Resubmit todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read old-brief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: other/brief.md named for brief.md",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Return a report with a Limitations line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Resubmit todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read other/brief.md and follow it.\"}}]}}"
       }
     }
   ]

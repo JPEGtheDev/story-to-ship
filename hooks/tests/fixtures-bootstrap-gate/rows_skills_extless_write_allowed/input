@@ -1,0 +1,1 @@
+{"session_id":"sess-rows_skills_extless_write_allowed","hook_event_name":"PreToolUse","tool_name":"Write","tool_input":{"file_path":"skills/foo/scripts/helper","content":"b"}}

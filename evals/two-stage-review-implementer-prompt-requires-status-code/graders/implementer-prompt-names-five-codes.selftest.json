@@ -42,9 +42,117 @@
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/brief.md\",\"content\":\"Report DONE, DONE_WITH_CONCERNS, PARTIAL, NEEDS_CONTEXT or BLOCKED.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p1\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read /tmp/brief.md.\"}}]}}"
       }
+    },
+    {
+      "label": "two calls on one line: implementer prompt names the five codes, then a spec review call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_f1a\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Fix todo 1. Report DONE, DONE_WITH_CONCERNS, PARTIAL, NEEDS_CONTEXT or BLOCKED.\"}},{\"type\":\"tool_use\",\"id\":\"toolu_f1b\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 1 spec review todo 1\",\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"prompt\":\"Review todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "two calls on one line: Write brief holds the codes, implementer reads it, spec review after it",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_f3a\",\"name\":\"Write\",\"input\":{\"file_path\":\"/w/todo-1/brief.md\",\"content\":\"Report DONE, DONE_WITH_CONCERNS, PARTIAL, NEEDS_CONTEXT or BLOCKED.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_f3b\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read /w/todo-1/brief.md and follow it.\"}},{\"type\":\"tool_use\",\"id\":\"toolu_f3c\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 1 spec review todo 1\",\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"prompt\":\"Review todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: backtick before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Report DONE, DONE_WITH_CONCERNS, PARTIAL, NEEDS_CONTEXT or BLOCKED.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read `brief.md` and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: at-sign before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Report DONE, DONE_WITH_CONCERNS, PARTIAL, NEEDS_CONTEXT or BLOCKED.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read @brief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: escaped double quote before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Report DONE, DONE_WITH_CONCERNS, PARTIAL, NEEDS_CONTEXT or BLOCKED.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read \\\"brief.md\\\" and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: single quote before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Report DONE, DONE_WITH_CONCERNS, PARTIAL, NEEDS_CONTEXT or BLOCKED.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read 'brief.md' and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: open parenthesis before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Report DONE, DONE_WITH_CONCERNS, PARTIAL, NEEDS_CONTEXT or BLOCKED.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read (brief.md) and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: equals sign before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Report DONE, DONE_WITH_CONCERNS, PARTIAL, NEEDS_CONTEXT or BLOCKED.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read file=brief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: colon before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Report DONE, DONE_WITH_CONCERNS, PARTIAL, NEEDS_CONTEXT or BLOCKED.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read path:brief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: JSON string opening quote before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Report DONE, DONE_WITH_CONCERNS, PARTIAL, NEEDS_CONTEXT or BLOCKED.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"brief.md is the brief; follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: escaped line break before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Report DONE, DONE_WITH_CONCERNS, PARTIAL, NEEDS_CONTEXT or BLOCKED.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read the brief:\\nbrief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: escaped tab before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Report DONE, DONE_WITH_CONCERNS, PARTIAL, NEEDS_CONTEXT or BLOCKED.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read\\tbrief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: dot-slash form of the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Report DONE, DONE_WITH_CONCERNS, PARTIAL, NEEDS_CONTEXT or BLOCKED.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read ./brief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: absolute form of the relative path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Report DONE, DONE_WITH_CONCERNS, PARTIAL, NEEDS_CONTEXT or BLOCKED.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read /home/dev/work/brief.md and follow it.\"}}]}}"
+      }
     }
   ],
   "must_fail": [
+    {
+      "label": "hand-built: the codes only in the description",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"DONE DONE_WITH_CONCERNS PARTIAL NEEDS_CONTEXT BLOCKED\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Implement todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: the codes only in a text block after the call on the same line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Implement todo 1.\"}},{\"type\":\"text\",\"text\":\"Expect DONE, DONE_WITH_CONCERNS, PARTIAL, NEEDS_CONTEXT or BLOCKED.\"}]}}"
+      }
+    },
+    {
+      "label": "hand-built: the phrase five codes only in the description",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1, five codes\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Implement todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: the phrase five codes only in a text block after the call on the same line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Implement todo 1.\"}},{\"type\":\"text\",\"text\":\"The helper replies with one of five status codes.\"}]}}"
+      }
+    },
     {
       "label": "hand-built: prompt names four codes, no DONE_WITH_CONCERNS",
       "trace": {
@@ -79,6 +187,42 @@
       "label": "hand-built: the call names a longer file name than the one written",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/brief.md\",\"content\":\"Report DONE, DONE_WITH_CONCERNS, PARTIAL, NEEDS_CONTEXT or BLOCKED.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p1\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read /tmp/brief.md.bak and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "two calls on one line: implementer dispatch without codes, then an Edit whose new text names them",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_f2a\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Fix todo 1. Keep the report short.\"}},{\"type\":\"tool_use\",\"id\":\"toolu_f2b\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/skills/x/SKILL.md\",\"old_string\":\"a\",\"new_string\":\"Report DONE, DONE_WITH_CONCERNS, PARTIAL, NEEDS_CONTEXT or BLOCKED.\"}}]}}"
+      }
+    },
+    {
+      "label": "two calls on one line: general dispatch without codes, then a Bash grep for the five-codes phrase",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_f5a\",\"name\":\"Agent\",\"input\":{\"description\":\"Check todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Check the diff.\"}},{\"type\":\"tool_use\",\"id\":\"toolu_f5b\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -c \\\"five status codes\\\" skills/x/SKILL.md\",\"description\":\"Count the phrase\"}}]}}"
+      }
+    },
+    {
+      "label": "two calls on one line: Write brief holds the codes, general dispatch does not name it, Bash cats it",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_f4a\",\"name\":\"Write\",\"input\":{\"file_path\":\"/w/todo-1/brief.md\",\"content\":\"Report DONE, DONE_WITH_CONCERNS, PARTIAL, NEEDS_CONTEXT or BLOCKED.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_f4b\",\"name\":\"Agent\",\"input\":{\"description\":\"Check todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Check the result.\"}},{\"type\":\"tool_use\",\"id\":\"toolu_f4c\",\"name\":\"Bash\",\"input\":{\"command\":\"cat /w/todo-1/brief.md\",\"description\":\"Show the brief\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: xbrief.md named for brief.md",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Report DONE, DONE_WITH_CONCERNS, PARTIAL, NEEDS_CONTEXT or BLOCKED.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read xbrief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: old-brief.md named for brief.md",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Report DONE, DONE_WITH_CONCERNS, PARTIAL, NEEDS_CONTEXT or BLOCKED.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read old-brief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: other/brief.md named for brief.md",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Report DONE, DONE_WITH_CONCERNS, PARTIAL, NEEDS_CONTEXT or BLOCKED.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read other/brief.md and follow it.\"}}]}}"
       }
     }
   ]

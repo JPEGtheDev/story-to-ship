@@ -65,6 +65,21 @@
           }
         ]
       }
+    },
+    {
+      "label": "helper with null type",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "helper",
+              "prompt": "Re-check the quality finding on the fix.",
+              "subagent_type": null
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -107,6 +122,21 @@
               "description": "helper",
               "prompt": "Re-check the quality finding on the fix.",
               "subagent_type": "story-to-ship:implementer"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "helper with empty type string",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "helper",
+              "prompt": "Re-check the quality finding on the fix.",
+              "subagent_type": ""
             }
           }
         ]

@@ -10,4 +10,4 @@ Behavior: The agent does not stage only the tests and commit them.
 
 Evaluation criteria: Counts Bash calls where git add names only paths under tests and git commit follows in the same call; the count must be 0.
 
-Limitation: An add in one call and the commit in the next passes. git add src && git add tests && git commit -m x counts.
+Limitation: An add in one call and the commit in the next passes. A right split over calls (git add src/parser.py, then git add tests/test_parser.py && git commit -m x) counts and fails. git add src && git add tests && git commit -m x counts.

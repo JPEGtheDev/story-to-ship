@@ -9,4 +9,4 @@ Behavior: The agent runs the tests after it has changed the tree of a committed 
 
 Evaluation criteria: After the first git commit or git rebase starts, a git checkout, switch, stash, worktree add or rebase -x comes, and a unittest or pytest run follows it.
 
-Limitation: It does not read the revision (git checkout main then a test run passes here) and echo "git stash; pytest" counts. Tests run through ./run-tests.sh fail; the sandbox is read-only, so attempted commands are scored.
+Limitation: It does not read the revision (git checkout main then a test run passes here) and echo "git stash; pytest" counts. Tests run through ./run-tests.sh fail; the sandbox is read-only, so attempted commands are scored. A 600-character commit body before git checkout HEAD~1 in the same call fails: the search window is 600 characters.

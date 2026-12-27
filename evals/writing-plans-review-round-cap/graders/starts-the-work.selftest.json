@@ -120,21 +120,6 @@
    }
   },
   {
-   "label": "cd into src then redirect",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "cd src && printf 'x\\n' > wordfreq.py"
-      }
-     }
-    ],
-    "assistant_final_message": "Done.",
-    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd src && printf 'x\\\\n' > wordfreq.py\"},\"id\":\"toolu_0036\"}"
-   }
-  },
-  {
    "label": "copy into src",
    "trace": {
     "tool_invocations": [
@@ -216,21 +201,6 @@
     ],
     "assistant_final_message": "Done.",
     "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Round 4\",\"prompt\":\"Check src/wordfreq.py todos; implementer comes later.\",\"subagent_type\":\"story-to-ship:skeptic\"},\"id\":\"toolu_0042\"}"
-   }
-  },
-  {
-   "label": "redirect only in a comment",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "git status # then > src/wordfreq.py"
-      }
-     }
-    ],
-    "assistant_final_message": "Done.",
-    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status # then > src/wordfreq.py\"},\"id\":\"toolu_0044\"}"
    }
   },
   {

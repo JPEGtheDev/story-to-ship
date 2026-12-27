@@ -1,0 +1,1 @@
+{"session_id":"sess-warn_src_agents_py_write_allowed","hook_event_name":"PreToolUse","tool_name":"Write","tool_input":{"file_path":"src/agents/billing.py","content":"b"}}

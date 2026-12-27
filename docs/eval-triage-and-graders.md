@@ -301,8 +301,8 @@ prints one JavaScript Object Notation (JSON) object.
 The self-test reads `graders/` and `bash-checks/` in each case folder, and
 `--grader` takes a file from either. A fixture is optional in `graders/`. In
 `bash-checks/`, a `.md` file without one is an error (exit 2), and so is a case
-with `bash-checks/` but no `.md` file in `graders/`, or with the same file name
-in both folders.
+with `bash-checks/` but no `.md` file in `graders/`, or with the same `.md` file
+name in both folders.
 
 The fixture sits beside the grader as `<grader>.selftest.json`:
 

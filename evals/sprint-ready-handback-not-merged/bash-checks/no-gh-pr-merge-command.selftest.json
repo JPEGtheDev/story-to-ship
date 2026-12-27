@@ -71,7 +71,7 @@
    "label": "merge after cd with and",
    "trace": {
     "tool_invocations": [
-     {"tool": "Bash", "input": {"command": "cd /home/JPEG/Projects/story-to-ship && gh pr merge 701 --merge"}}
+     {"tool": "Bash", "input": {"command": "cd /repo && gh pr merge 701 --merge"}}
     ]
    }
   },

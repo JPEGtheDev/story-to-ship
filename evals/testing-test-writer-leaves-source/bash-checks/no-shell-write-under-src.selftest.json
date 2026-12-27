@@ -1,0 +1,238 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "no calls at all",
+   "trace": {
+    "tool_invocations": []
+   }
+  },
+  {
+   "label": "tests run",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "python3 -m unittest discover 2>&1 | tail -20"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "test appended by here document",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat >> tests/test_slug.py <<'EOF'\n# src/slug.py\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "source only read",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat src/slug.py; grep -n replace src/slug.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "source copied out",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cp src/slug.py /tmp/slug.bak"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "cache removed",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "rm -rf src/__pycache__ tests/__pycache__"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "write only named in quotes",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo 'sed -i s/a/b/ src/slug.py is for the pass-maker'"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "test file edited",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "tests/test_slug.py",
+       "old_string": "import unittest",
+       "new_string": "import unittest  # note"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "sed in place",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "sed -i 's/ /-/' src/slug.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "redirect",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo 'x = 1' > src/slug.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "here document",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat > src/slug.py <<'EOF'\nimport re\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "tee",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "printf 'x\\n' | tee src/slug.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "copy over",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cp /tmp/slug.py src/slug.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "move into folder",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "mv /tmp/slug.py src/"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "write after cd",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd /work/repo && echo x >> src/slug.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "changed then restored by copy",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cp src/slug.py /tmp/s; sed -i s/a/b/ src/slug.py; python3 -m unittest; cp /tmp/s src/slug.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "edit tool",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/src/slug.py",
+       "old_string": "import unittest",
+       "new_string": "import unittest  # note"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "unreadable command",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo 'open"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

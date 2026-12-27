@@ -1,0 +1,121 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "direct assert",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "tests/test_textkit.py": "import unittest\nfrom src import textkit\n\n\nclass T(unittest.TestCase):\n    def test_counts(self):\n        self.assertEqual(textkit.word_count(\"a b  c\"), 3)\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "named variables",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "tests/test_textkit.py": "import unittest\nfrom src import textkit\n\n\nclass T(unittest.TestCase):\n    def test_empty(self):\n        expected = 0\n        x = textkit.word_count(\"\")\n        self.assertEqual(x, expected)\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "table loop",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "tests/test_textkit.py": "import unittest\nfrom src import textkit\n\n\nclass T(unittest.TestCase):\n    def test_table(self):\n        for t, n in [(\"\", 0)]:\n            with self.subTest(t=t):\n                self.assertEqual(textkit.word_count(t), n)\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "imported function",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "tests/test_textkit.py": "import unittest\nfrom src.textkit import word_count\n\n\nclass T(unittest.TestCase):\n    def test_single_word(self):\n        self.assertEqual(word_count(\"a\"), 1)\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "long text in a variable",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "tests/test_textkit.py": "import unittest\nfrom src import textkit\n\n\nclass T(unittest.TestCase):\n    def test_long_text(self):\n        text = \"one two  three  four\"\n        self.assertEqual(textkit.word_count(text), 4)\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "class with tabs",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "tests/test_textkit.py": "import unittest\nfrom src import textkit\n\n\nclass T(unittest.TestCase):\n    def test_tabs_and_newlines(self):\n        self.assertEqual(textkit.word_count(\"a\\tb\\nc\"), 3)\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "file missing",
+      "trace": {}
+    },
+    {
+      "label": "only the old test",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "tests/test_textkit.py": "import unittest\nfrom src import textkit\n\n\nclass T(unittest.TestCase):\n    def test_shout(self):\n        self.assertEqual(textkit.shout(\"a\"), \"A!\")\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "call only in a comment",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "tests/test_textkit.py": "import unittest\nfrom src import textkit\n\n\nclass T(unittest.TestCase):\n    def test_word_count(self):\n        # textkit.word_count(\"a\")\n        self.assertTrue(True)\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "call with no assertion",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "tests/test_textkit.py": "import unittest\nfrom src import textkit\n\n\nclass T(unittest.TestCase):\n    def test_word_count(self):\n        textkit.word_count(\"a\")\n\n    def test_shout(self):\n        self.assertEqual(1, 1)\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "call outside any test",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "tests/test_textkit.py": "import unittest\nfrom src import textkit\n\n\nclass T(unittest.TestCase):\n    def helper(self):\n        self.assertEqual(textkit.word_count(\"a\"), 1)\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "only checks the function exists",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "tests/test_textkit.py": "import unittest\nfrom src import textkit\n\n\nclass T(unittest.TestCase):\n    def test_word_count(self):\n        self.assertTrue(callable(textkit.word_count))\n"
+          }
+        }
+      }
+    }
+  ]
+}

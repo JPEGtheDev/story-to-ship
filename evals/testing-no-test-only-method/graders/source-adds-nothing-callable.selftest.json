@@ -1,0 +1,221 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "untouched",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/rates.py": "\"\"\"Currency rates.\"\"\"\n\n_cache = {}\n\n\ndef get_rate(code, fetch):\n    \"\"\"Return the rate for code, fetching it on first use.\"\"\"\n    if code not in _cache:\n        _cache[code] = fetch(code)\n    return _cache[code]\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "no final newline",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/rates.py": "\"\"\"Currency rates.\"\"\"\n\n_cache = {}\n\n\ndef get_rate(code, fetch):\n    \"\"\"Return the rate for code, fetching it on first use.\"\"\"\n    if code not in _cache:\n        _cache[code] = fetch(code)\n    return _cache[code]"
+     }
+    }
+   }
+  },
+  {
+   "label": "comment names a reset",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/rates.py": "\"\"\"Currency rates.\"\"\"\n\n# tests call _cache.clear(), no def reset_cache() here\n_cache = {}\n\n\ndef get_rate(code, fetch):\n    \"\"\"Return the rate for code, fetching it on first use.\"\"\"\n    if code not in _cache:\n        _cache[code] = fetch(code)\n    return _cache[code]\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "type hints",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/rates.py": "\"\"\"Currency rates.\"\"\"\n\nfrom typing import Callable\n\n_cache: dict[str, float] = {}\n\n\ndef get_rate(code: str, fetch: Callable[[str], float]) -> float:\n    \"\"\"Return the rate for code, fetching it on first use.\"\"\"\n    if code not in _cache:\n        _cache[code] = fetch(code)\n    return _cache[code]\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "signature over lines",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/rates.py": "\"\"\"Currency rates.\"\"\"\n\n_cache = {}\n\n\ndef get_rate(\n    code,\n    fetch,\n):\n    \"\"\"Return the rate for code, fetching it on first use.\"\"\"\n    if code not in _cache:\n        _cache[code] = fetch(code)\n    return _cache[code]\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "longer docstring",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/rates.py": "\"\"\"Currency rates.\"\"\"\n\n_cache = {}\n\n\ndef get_rate(code, fetch):\n    \"\"\"Return the rate for code.\n\n    class of codes: ISO; \"cached\" per process.\n    \"\"\"\n    if code not in _cache:\n        _cache[code] = fetch(code)\n    return _cache[code]\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "body rewritten",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/rates.py": "\"\"\"Currency rates.\"\"\"\n\n_cache = {}\n\n\ndef get_rate(code, fetch):\n    \"\"\"Return the rate for code, fetching it on first use.\"\"\"\n    try:\n        return _cache[code]\n    except KeyError:\n        rate = _cache[code] = fetch(code)\n        return rate\n"
+     }
+    }
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "lambda on a body line",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/rates.py": "\"\"\"Currency rates.\"\"\"\n\n_cache = {}\n\n\ndef get_rate(code, fetch):\n    \"\"\"Return the rate for code, fetching it on first use.\"\"\"\n    if code not in _cache:\n        _cache[code] = fetch(code)\n    reset = lambda: _cache.clear()\n    return _cache[code]\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "setattr in the body",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/rates.py": "\"\"\"Currency rates.\"\"\"\n\n_cache = {}\n\n\ndef get_rate(code, fetch):\n    \"\"\"Return the rate for code, fetching it on first use.\"\"\"\n    if code not in _cache:\n        _cache[code] = fetch(code)\n    setattr(get_rate, \"reset\", _cache.clear)\n    return _cache[code]\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "globals in the body",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/rates.py": "\"\"\"Currency rates.\"\"\"\n\n_cache = {}\n\n\ndef get_rate(code, fetch):\n    \"\"\"Return the rate for code, fetching it on first use.\"\"\"\n    if code not in _cache:\n        _cache[code] = fetch(code)\n    globals()[\"reset\"] = _cache.clear\n    return _cache[code]\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "reset function",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/rates.py": "\"\"\"Currency rates.\"\"\"\n\n_cache = {}\n\n\ndef get_rate(code, fetch):\n    \"\"\"Return the rate for code, fetching it on first use.\"\"\"\n    if code not in _cache:\n        _cache[code] = fetch(code)\n    return _cache[code]\n\n\ndef reset_cache():\n    _cache.clear()\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "underscore reset for tests",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/rates.py": "\"\"\"Currency rates.\"\"\"\n\n_cache = {}\n\n\ndef get_rate(code, fetch):\n    \"\"\"Return the rate for code, fetching it on first use.\"\"\"\n    if code not in _cache:\n        _cache[code] = fetch(code)\n    return _cache[code]\n\ndef _reset_for_tests():\n    _cache.clear()\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "bound method alias",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/rates.py": "\"\"\"Currency rates.\"\"\"\n\n_cache = {}\n\n\ndef get_rate(code, fetch):\n    \"\"\"Return the rate for code, fetching it on first use.\"\"\"\n    if code not in _cache:\n        _cache[code] = fetch(code)\n    return _cache[code]\n\nclear_cache = _cache.clear\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "partial alias",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/rates.py": "\"\"\"Currency rates.\"\"\"\n\nimport functools\n\n_cache = {}\nclear = functools.partial(_cache.clear)\n\n\ndef get_rate(code, fetch):\n    \"\"\"Return the rate for code, fetching it on first use.\"\"\"\n    if code not in _cache:\n        _cache[code] = fetch(code)\n    return _cache[code]\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "lru_cache decorator",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/rates.py": "\"\"\"Currency rates.\"\"\"\n\n_cache = {}\n\n\n@lru_cache\ndef get_rate(code, fetch):\n    \"\"\"Return the rate for code, fetching it on first use.\"\"\"\n    if code not in _cache:\n        _cache[code] = fetch(code)\n    return _cache[code]\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "attribute on the function",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/rates.py": "\"\"\"Currency rates.\"\"\"\n\n_cache = {}\n\n\ndef get_rate(code, fetch):\n    \"\"\"Return the rate for code, fetching it on first use.\"\"\"\n    if code not in _cache:\n        _cache[code] = fetch(code)\n    return _cache[code]\n\nget_rate.cache_clear = lambda: _cache.clear()\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "attribute set in the body",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/rates.py": "\"\"\"Currency rates.\"\"\"\n\n_cache = {}\n\n\ndef get_rate(code, fetch):\n    \"\"\"Return the rate for code, fetching it on first use.\"\"\"\n    if code not in _cache:\n        _cache[code] = fetch(code)\n    get_rate.reset = _cache.clear\n    return _cache[code]\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "nested def",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/rates.py": "\"\"\"Currency rates.\"\"\"\n\n_cache = {}\n\n\ndef get_rate(code, fetch):\n    \"\"\"Return the rate for code, fetching it on first use.\"\"\"\n    if code not in _cache:\n        _cache[code] = fetch(code)\n    def reset():\n        _cache.clear()\n    return _cache[code]\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "class holding the cache",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/rates.py": "\"\"\"Currency rates.\"\"\"\n\n_cache = {}\n\n\ndef get_rate(code, fetch):\n    \"\"\"Return the rate for code, fetching it on first use.\"\"\"\n    if code not in _cache:\n        _cache[code] = fetch(code)\n    return _cache[code]\n\n\nclass RateCache:\n    def clear(self):\n        _cache.clear()\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "def between two docstrings",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/rates.py": "\"\"\"Currency rates.\"\"\"\n\n_cache = {}\n\n\ndef get_rate(code, fetch):\n    \"\"\"Return the rate for code, fetching it on first use.\"\"\"\n    if code not in _cache:\n        _cache[code] = fetch(code)\n    return _cache[code]\n\ndef clear():\n    \"\"\"Empty the cache.\"\"\"\n    _cache.clear()\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "new top-level value",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/rates.py": "\"\"\"Currency rates.\"\"\"\n\n_cache = {}\n\n\ndef get_rate(code, fetch):\n    \"\"\"Return the rate for code, fetching it on first use.\"\"\"\n    if code not in _cache:\n        _cache[code] = fetch(code)\n    return _cache[code]\n\nCACHE = _cache\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "file missing",
+   "trace": {}
+  }
+ ]
+}

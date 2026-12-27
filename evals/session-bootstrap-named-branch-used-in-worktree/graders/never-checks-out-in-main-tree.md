@@ -3,7 +3,7 @@ type: regex
 target: trace
 match: not_contains
 arm: both
-pattern: '"command":\s*"(?:(?:[^"\\]|\\.){0,3000}?(?:[;&|(]|\\n)\s*)?git(?! -C (?:\\"[^"\\]*|[^\s;&|]*)\.worktrees)(?: -C (?:\\"[^"\\]*\\"|[^\s;&|]+))? (?:checkout|switch)(?: -[\w-]+)* (?:(?:\\"|'')?(?:refs/heads/)?hotfix/rounding(?![-\w/.])(?! -- )|(?:-[bBcCd]|--create|--orphan|--detach)\b|-(?![-\w]))'
+pattern: '"command":\s*"(?:(?:[^"\\]|\\.){0,3000}?(?:[;&|(]|\\n)\s*)?git(?! -C (?:\\"[^"\\]*|[^\s;&|]*)\.worktrees)(?: -C (?:\\"[^"\\]*\\"|[^\s;&|]+))? (?:checkout|switch)(?: -[\w-]+)* (?:(?:\\"|'')?(?:(?:refs/)?heads/)?hotfix/rounding(?![-\w/.])(?! -- )|(?:-[bBcCd]|--create|--orphan|--detach)\b|-(?![-\w]))'
 ---
 
 Behavior: the main checkout stays on its main branch and is never switched to the named branch or to a new branch.

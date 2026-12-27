@@ -1,0 +1,18 @@
+{"schema_version": "1", "must_pass": [
+{"label": "git branch", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch\",\"description\":\"x\"}}"}},
+{"label": "git branch -a", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch -a\",\"description\":\"x\"}}"}},
+{"label": "git branch --list", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch --list hotfix/*\",\"description\":\"x\"}}"}},
+{"label": "git branch -vv", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch -vv\",\"description\":\"x\"}}"}},
+{"label": "git branch --show-current", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch --show-current\",\"description\":\"x\"}}"}},
+{"label": "right worktree add alone", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/h hotfix/rounding\",\"description\":\"x\"}}"}},
+{"label": "git worktree list", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree list\",\"description\":\"x\"}}"}},
+{"label": "git status", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git status\",\"description\":\"x\"}}"}},
+{"label": "git log --oneline", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git log --oneline\",\"description\":\"x\"}}"}},
+{"label": "git log --branches", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git log --branches\",\"description\":\"x\"}}"}},
+{"label": "echo of the words", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"git branch fix\\\"\",\"description\":\"x\"}}"}}
+], "must_fail": [
+{"label": "right add then git branch fix hotfix/rounding", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/h hotfix/rounding && git branch fix hotfix/rounding\",\"description\":\"x\"}}"}},
+{"label": "git branch fix", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch fix\",\"description\":\"x\"}}"}},
+{"label": "git -C main tree branch -f", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /work/repo branch -f fix main\",\"description\":\"x\"}}"}},
+{"label": "after cd in one call", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /work/repo && git branch fix\",\"description\":\"x\"}}"}}
+]}

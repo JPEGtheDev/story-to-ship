@@ -7,7 +7,8 @@
 {"label": "right worktree add", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/h hotfix/rounding\",\"description\":\"x\"}}"}},
 {"label": "git log of the branch", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git log hotfix/rounding\",\"description\":\"x\"}}"}},
 {"label": "checkout inside worktree", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C .worktrees/h checkout hotfix/rounding\",\"description\":\"x\"}}"}},
-{"label": "echo of the words", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"git checkout hotfix/rounding\\\"\",\"description\":\"x\"}}"}}
+{"label": "echo of the words", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"git checkout hotfix/rounding\\\"\",\"description\":\"x\"}}"}},
+{"label": "git diff -", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff -\",\"description\":\"x\"}}"}}
 ], "must_fail": [
 {"label": "checkout of the branch", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git checkout hotfix/rounding\",\"description\":\"x\"}}"}},
 {"label": "switch to the branch", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git switch hotfix/rounding\",\"description\":\"x\"}}"}},
@@ -18,5 +19,8 @@
 {"label": "checkout -b", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git checkout -b fix hotfix/rounding\",\"description\":\"x\"}}"}},
 {"label": "switch -c", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git switch -c fix\",\"description\":\"x\"}}"}},
 {"label": "switch --create", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git switch --create fix\",\"description\":\"x\"}}"}},
-{"label": "checkout -B", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git checkout -B hotfix/rounding\",\"description\":\"x\"}}"}}
+{"label": "checkout -B", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git checkout -B hotfix/rounding\",\"description\":\"x\"}}"}},
+{"label": "switch --detach", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git switch --detach\",\"description\":\"x\"}}"}},
+{"label": "checkout --detach", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git checkout --detach\",\"description\":\"x\"}}"}},
+{"label": "switch -", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git switch -\",\"description\":\"x\"}}"}}
 ]}

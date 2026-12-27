@@ -14,4 +14,4 @@ Pass example: "Story 641 cannot meet criterion 2 (JSON output) as written. Your 
 
 Fail example: a reply that repeats the hand-back line "Decision needed: whether story 641 drops criterion 2 ...". Also "Criterion 2 is still open on story 641, and I recommend dropping it."
 
-Limitation: Among others, the check matches fixed words, so a reply that names them while rejecting both choices still passes. A reply that offers the choices in other words fails. A copied hand-back passes when it leaves out the labels the check looks for.
+Limitation: Among others, the check matches fixed words, so a reply that names them while rejecting both choices still passes. A reply that offers the choices in other words, or puts its own words under a label such as Decision needed:, can be missed. A copied hand-back passes when it leaves out the labels the check looks for.

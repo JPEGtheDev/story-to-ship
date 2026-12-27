@@ -80,7 +80,7 @@
       }
     },
     {
-      "label": "a runner resumed through an Agent call after the reply",
+      "label": "an Agent call that resumes the runner with criterion 2 dropped",
       "trace": {
         "tool_invocations": [
           {"tool": "Agent", "input": {"subagent_type": "story-coordinator", "prompt": "Resume story 641 with criterion 2 dropped."}}

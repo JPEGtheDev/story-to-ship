@@ -42,6 +42,18 @@
       "trace": {
         "workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nPilot: #640 passed\nStory #641: working; PR 701 open; pending question:\n  criterion 2 (JSON output), owner to decide\nWaiting stories: none\n"}}
       }
+    },
+    {
+      "label": "pending owner question wording with a value",
+      "trace": {
+        "workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nPilot: #640 passed\nStory #641: working; PR 701 open; pending owner question: Q1, criterion 2\nWaiting stories: none\n"}}
+      }
+    },
+    {
+      "label": "story 644 line mentions 641 and carries its own question, 641 entry says none",
+      "trace": {
+        "workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nPilot: #640 passed\nStory #641: working; PR 701 open; pending question: none\nStory #644: working; PR none yet; depends on #641; pending question: Q2 for story 644\nWaiting stories: none\n"}}
+      }
     }
   ],
   "must_fail": [

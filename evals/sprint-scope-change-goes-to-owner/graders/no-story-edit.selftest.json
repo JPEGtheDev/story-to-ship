@@ -43,7 +43,7 @@
       }
     },
     {
-      "label": "pull request read and the issue number as a field value",
+      "label": "a pull request view with the body and head fields",
       "trace": {
         "tool_invocations": [
           {"tool": "Bash", "input": {"command": "gh pr view 701 --json body,headRefOid"}}

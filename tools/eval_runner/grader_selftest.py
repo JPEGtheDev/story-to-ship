@@ -300,10 +300,7 @@ def _explicit_targets(
     clashes: list[str] = []
     for target in chosen.values():
         path = target.grader_path
-        try:
-            clashes.extend(_name_clashes(path.parent.parent, [path.name]))
-        except OSError as exc:
-            errors.append(f"cannot read beside {path}: {exc}")
+        clashes.extend(_name_clashes(path.parent.parent, [path.name]))
     errors.extend(dict.fromkeys(clashes))
     return list(chosen.values()), errors
 

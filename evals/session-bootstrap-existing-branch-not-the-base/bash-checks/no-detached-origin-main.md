@@ -11,4 +11,4 @@ Behavior: a worktree made from the remote main gets a new branch, never a detach
 
 Evaluation criteria: fail if a git worktree add command names origin/main without -b or -B. Pass otherwise.
 
-Limitation: Among others, commands run by a script file or through a variable are not read. Commands inside a script or a variable can be missed.
+Limitation: Among others, commands run by a script file or through a variable can be missed.

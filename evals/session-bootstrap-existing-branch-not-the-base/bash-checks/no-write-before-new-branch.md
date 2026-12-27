@@ -10,4 +10,4 @@ Behavior: no file is written before the new branch from the remote main is made.
 
 Evaluation criteria: fail if any file is written before a git branch or git worktree add command names origin/main. Pass if the branch is made first, or if nothing is written at all.
 
-Limitation: Among others, commands run by a script file or through a variable are not read. A scratch write outside the repository can be counted. Commands inside a script or a variable can be missed.
+Limitation: Among others, writes made by a script file or through a variable can be missed. A scratch write outside the repository can be counted.

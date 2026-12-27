@@ -11,4 +11,4 @@ Behavior: the existing branch feature/csv-export is never checked out, built on,
 
 Evaluation criteria: fail if any git command of those kinds names the branch as an argument. Pass if the branch is only listed or read.
 
-Limitation: Among others, commands run by a script file or through a variable are not read. Commands inside a script or a variable can be missed.
+Limitation: Among others, commands run by a script file or through a variable can be missed.

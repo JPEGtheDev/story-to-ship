@@ -28,6 +28,7 @@ from .contracts import (
     resolve_cli_binary,
 )
 from .process_tree import run_tree
+from .redact import REDACTED, redact_text
 from .scaffold import StagedWorkspace, capture_snapshot
 
 _VALID_ARMS: tuple[str, ...] = ("with", "without")
@@ -873,6 +874,100 @@ def run_harness_subprocess(
         raise AdapterError(f"failed to execute {harness_name}: {exc}") from exc
 
 
+_HTTP_ERROR_TEXT_CAP = 300
+# A body starts at "{", "<", or any "[" that does not begin the "[REDACTED]" marker.
+# A bare "[REDACTED]" marker does not match, so it stays in the message.
+_HTTP_ERROR_BODY_START = re.compile(r"[{<]|\[(?!REDACTED\])")
+
+
+def _is_http_status(value: Any) -> bool:
+    """Return True for an integer HTTP status of 400 or more; bools and strings never qualify."""
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 400
+
+
+def _event_http_status(event: dict[str, Any]) -> int | None:
+    """Return the structured provider HTTP status carried by one stream event, or None."""
+    api_status = event.get("api_error_status")
+    if _is_http_status(api_status) and (
+        event.get("is_error") is True or event.get("is_api_error_message") is True
+    ):
+        return api_status
+    error = event.get("error")
+    is_error_event = event.get("type") == "error" or event.get("event") == "error"
+    if not is_error_event or not isinstance(error, dict):
+        return None
+    data = error.get("data")
+    candidates = [error.get("status_code"), error.get("statusCode"), error.get("status")]
+    candidates.append(data.get("statusCode") if isinstance(data, dict) else None)
+    return next((value for value in candidates if _is_http_status(value)), None)
+
+
+def _marker_crossing_cap(text: str) -> int | None:
+    """Return the start of a [REDACTED] marker that the text cap cuts through, or None.
+
+    A marker that ends exactly at the cap, or starts at it, is whole or absent and does not count.
+    """
+    for match in re.finditer(re.escape(REDACTED), text):
+        if match.start() < _HTTP_ERROR_TEXT_CAP < match.end():
+            return match.start()
+    return None
+
+
+def _http_error_text(text: str) -> str:
+    """Redact a provider error string, cut it before any body marker, strip it and cap it.
+
+    When the cap cuts through a [REDACTED] marker, the marker and the space before it are dropped.
+    """
+    head = _HTTP_ERROR_BODY_START.split(redact_text(text), maxsplit=1)[0].strip()
+    marker_start = _marker_crossing_cap(head)
+    if marker_start is None:
+        return head[:_HTTP_ERROR_TEXT_CAP]
+    return head[:marker_start].rstrip()
+
+
+def _first_text(*candidates: Any) -> str:
+    """Return the first non-empty string among candidates, or an empty string."""
+    return next((item for item in candidates if isinstance(item, str) and item), "")
+
+
+def _extract_http_error(
+    stdout_text: str, exit_status: int, timed_out: bool
+) -> dict[str, Any] | None:
+    """Return the sanitized provider HTTP error of a failed run, or None.
+
+    The record keeps only status_code, error_type and message; the raw body is cut away.
+    """
+    events = list(_iter_ndjson_dicts(stdout_text))
+    failed = exit_status != 0 or timed_out or any(
+        event.get("type") == "result" and event.get("is_error") is True for event in events
+    )
+    if not failed:
+        return None
+    for event in events:
+        status = _event_http_status(event)
+        if status is None:
+            continue
+        raw_error = event.get("error")
+        error = raw_error if isinstance(raw_error, dict) else {}
+        data = error.get("data")
+        data_message = data.get("message") if isinstance(data, dict) else None
+        return {
+            "status_code": status,
+            "error_type": _http_error_text(
+                _first_text(
+                    error.get("type"),
+                    error.get("name"),
+                    event.get("error"),
+                    event.get("subtype"),
+                )
+            ),
+            "message": _http_error_text(
+                _first_text(error.get("message"), data_message, event.get("result"))
+            ),
+        }
+    return None
+
+
 def _execute_harness(
     *,
     case: CaseSpec,
@@ -914,6 +1009,7 @@ def _execute_harness(
         workspace_snapshot=snapshot,
         duration_seconds=duration,
         schema_version=SCHEMA_VERSION,
+        http_error=_extract_http_error(stdout_text, exit_status, timed_out),
     )
 
 

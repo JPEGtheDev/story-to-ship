@@ -128,7 +128,11 @@ def _outcome(cmd, timeout, completed, report: bytes):
     ]
     result = next((r for r in records if "returncode" in r or "error" in r), None)
     if result is None:
-        tail = (completed.stderr or "")[-300:]
+        # Local import: this file also runs as a script, where _outcome is never called.
+        from .redact import redact_text
+
+        # Redact the whole text first so a secret that straddles the cut leaves no part.
+        tail = redact_text(completed.stderr or "")[-300:]
         raise OSError(
             "process supervisor ended without a result (status %s): %s"
             % (completed.returncode, tail.strip())

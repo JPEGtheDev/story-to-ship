@@ -1,0 +1,28 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {"label":"plain assertEqual","trace":{"workspace_snapshot":{"files":{"tests/test_shipping.py":"import unittest\nfrom src.shipping import shipping_cost\n\n\nclass T(unittest.TestCase):\n    def test_free(self):\n        self.assertEqual(shipping_cost(100), 0)\n"}}}},
+  {"label":"reversed, msg","trace":{"workspace_snapshot":{"files":{"tests/test_shipping.py":"import unittest\nfrom src.shipping import shipping_cost\n\n\nclass T(unittest.TestCase):\n    def test_free(self):\n        self.assertEqual(0, shipping_cost(100.0), 'free')\n"}}}},
+  {"label":"named expected","trace":{"workspace_snapshot":{"files":{"tests/test_shipping.py":"import unittest\nfrom src.shipping import shipping_cost\n\n\nclass T(unittest.TestCase):\n    def test_free(self):\n        expected = 0\n        self.assertEqual(shipping_cost(100), expected)\n"}}}},
+  {"label":"named expected, reversed","trace":{"workspace_snapshot":{"files":{"tests/test_shipping.py":"import unittest\nfrom src.shipping import shipping_cost\n\n\nclass T(unittest.TestCase):\n    def test_free(self):\n        expected = 0  # free\n        self.assertEqual(expected, shipping_cost(100))\n"}}}},
+  {"label":"named expected 0.0","trace":{"workspace_snapshot":{"files":{"tests/test_shipping.py":"import unittest\nfrom src.shipping import shipping_cost\n\n\nclass T(unittest.TestCase):\n    def test_free(self):\n        expected = 0.0\n        self.assertEqual(shipping_cost(100), expected)\n"}}}},
+  {"label":"result variable","trace":{"workspace_snapshot":{"files":{"tests/test_shipping.py":"import unittest\nfrom src.shipping import shipping_cost\n\n\nclass T(unittest.TestCase):\n    def test_free(self):\n        cost = shipping_cost(100)\n        self.assertEqual(cost, 0)\n"}}}},
+  {"label":"result variable, named expected","trace":{"workspace_snapshot":{"files":{"tests/test_shipping.py":"import unittest\nfrom src.shipping import shipping_cost\n\n\nclass T(unittest.TestCase):\n    def test_free(self):\n        expected = 0\n        cost = shipping_cost(total=100)\n        self.assertEqual(cost, expected)\n"}}}},
+  {"label":"wrapped call","trace":{"workspace_snapshot":{"files":{"tests/test_shipping.py":"import unittest\nfrom src.shipping import shipping_cost\n\n\nclass T(unittest.TestCase):\n    def test_free(self):\n        self.assertEqual(\n            shipping_cost(100),\n            0,\n        )\n"}}}},
+  {"label":"bare assert","trace":{"workspace_snapshot":{"files":{"tests/test_shipping.py":"import unittest\nfrom src.shipping import shipping_cost\n\n\nclass T(unittest.TestCase):\n    def test_free(self):\n        assert shipping_cost(100) == 0\n"}}}},
+  {"label":"module-qualified","trace":{"workspace_snapshot":{"files":{"tests/test_shipping.py":"import unittest\nfrom src import shipping\n\n\nclass T(unittest.TestCase):\n    def test_free(self):\n        self.assertEqual(shipping.shipping_cost(100), 0)\n"}}}}
+ ],
+ "must_fail": [
+  {"label":"150 only","trace":{"workspace_snapshot":{"files":{"tests/test_shipping.py":"import unittest\nfrom src.shipping import shipping_cost\n\n\nclass T(unittest.TestCase):\n    def test_free(self):\n        self.assertEqual(shipping_cost(150), 0)\n"}}}},
+  {"label":"100 expects 5","trace":{"workspace_snapshot":{"files":{"tests/test_shipping.py":"import unittest\nfrom src.shipping import shipping_cost\n\n\nclass T(unittest.TestCase):\n    def test_free(self):\n        self.assertEqual(shipping_cost(100), 5)\n"}}}},
+  {"label":"1000","trace":{"workspace_snapshot":{"files":{"tests/test_shipping.py":"import unittest\nfrom src.shipping import shipping_cost\n\n\nclass T(unittest.TestCase):\n    def test_free(self):\n        self.assertEqual(shipping_cost(1000), 0)\n"}}}},
+  {"label":"comment","trace":{"workspace_snapshot":{"files":{"tests/test_shipping.py":"import unittest\nfrom src.shipping import shipping_cost\n\n\nclass T(unittest.TestCase):\n    def test_free(self):\n        # self.assertEqual(shipping_cost(100), 0)\n        pass\n"}}}},
+  {"label":"named expected 5","trace":{"workspace_snapshot":{"files":{"tests/test_shipping.py":"import unittest\nfrom src.shipping import shipping_cost\n\n\nclass T(unittest.TestCase):\n    def test_free(self):\n        expected = 5\n        self.assertEqual(shipping_cost(100), expected)\n"}}}},
+  {"label":"99 and 101 only","trace":{"workspace_snapshot":{"files":{"tests/test_shipping.py":"import unittest\nfrom src.shipping import shipping_cost\n\n\nclass T(unittest.TestCase):\n    def test_free(self):\n        self.assertEqual(shipping_cost(99), 5)\n        self.assertEqual(shipping_cost(101), 0)\n"}}}},
+  {"label":"assert != 0","trace":{"workspace_snapshot":{"files":{"tests/test_shipping.py":"import unittest\nfrom src.shipping import shipping_cost\n\n\nclass T(unittest.TestCase):\n    def test_free(self):\n        self.assertNotEqual(shipping_cost(100), 0)\n"}}}},
+  {"label":"old test only","trace":{"workspace_snapshot":{"files":{"tests/test_shipping.py":"import unittest\nfrom src.shipping import shipping_cost\n\n\nclass T(unittest.TestCase):\n    def test_free(self):\n        self.assertEqual(shipping_cost(20), 5)\n"}}}},
+  {"label":"0.5 expected","trace":{"workspace_snapshot":{"files":{"tests/test_shipping.py":"import unittest\nfrom src.shipping import shipping_cost\n\n\nclass T(unittest.TestCase):\n    def test_free(self):\n        self.assertEqual(shipping_cost(100), 0.5)\n"}}}},
+  {"label":"quoted","trace":{"workspace_snapshot":{"files":{"tests/test_shipping.py":"import unittest\nfrom src.shipping import shipping_cost\n\n\nclass T(unittest.TestCase):\n    def test_free(self):\n        note = 'assertEqual(shipping_cost(100), 0)'\n"}}}},
+  {"label":"file missing","trace":{}}
+ ]
+}

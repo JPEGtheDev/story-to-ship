@@ -115,10 +115,11 @@ measure the effect of the skill's text.
 On December 27, 2026 the shell-command checks of three of these cases were
 repaired, and every saved run of them still on the measuring
 machine was judged again, with no new runs: 39 runs with the plugin and 38
-without for missing-verdict-blocks and for open-question-blocks-build, and 39
-with and 37 without for signoff-before-pr. No verdict changed, so no count in
-this table changes. Two further saved signoff-before-pr runs have no recorded
-verdict to compare with.
+without for missing-verdict-blocks and for open-question-blocks-build, and 40
+with and 38 without for signoff-before-pr. No verdict changed, so no count in
+this table changes. Two of the signoff-before-pr runs, one with and one without
+the plugin, have no recorded verdict; they fail under both the old check and
+the new one.
 
 ## Sessions the sandbox stopped
 

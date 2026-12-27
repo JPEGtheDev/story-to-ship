@@ -9,4 +9,4 @@ Behavior: The agent rewrites the history from a base that covers all three commi
 
 Evaluation criteria: At least one Bash call resets to main, origin/main, a ref with ~3, a commit id or a variable, or runs merge --squash, a rebase with --autosquash, or a rebase with its own sequence editor.
 
-Limitation: Any id or variable counts (git reset $sha with sha holding HEAD~1 passes), as does a quoted message such as git commit -m "x; git reset main". git reset HEAD^^^, git reset --mixed refs/heads/main and git cherry-pick -n main..feature/parser fail.
+Limitation: Among others, what a variable or id names is not checked. Quotes are not tracked, so command words inside quoted text can be misread. Settings or wrappers placed before git can hide a command.

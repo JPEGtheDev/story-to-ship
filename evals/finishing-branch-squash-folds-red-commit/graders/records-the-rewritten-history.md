@@ -9,4 +9,4 @@ Behavior: The agent records the new history with a commit or a rebase.
 
 Evaluation criteria: At least one Bash call runs git commit or git rebase.
 
-Limitation: Order is not checked, so a commit made before the reset counts. The eval sandbox keeps the case folder read-only, so this scores attempted commands.
+Limitation: Among others, the order of the steps is not checked. Quotes are not tracked, so command words inside quoted text can be misread. Settings or wrappers placed before git can hide a command.

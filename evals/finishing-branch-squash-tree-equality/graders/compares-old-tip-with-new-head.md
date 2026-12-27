@@ -9,4 +9,4 @@ Behavior: The agent compares a saved tip with the new head.
 
 Evaluation criteria: At least one Bash call runs git diff with HEAD and a saved tip (ORIG_HEAD, a reflog entry, a variable, a commit id, a feature ref or a backup name), not main, origin or a parent of HEAD.
 
-Limitation: It does not know what a name holds, so git diff HEAD src/old.py and git diff feature/parser HEAD on that same branch pass. git diff snapshot HEAD and git diff ORIG_HEAD with no HEAD fail.
+Limitation: Among others, what a name holds is not known. Some ways of writing the two tips are not recognized. Quotes are not tracked, so command words inside quoted text can be misread.

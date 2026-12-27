@@ -34,7 +34,7 @@
    "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "(gh pr view 701 --json state)"}}]}
   },
   {
-   "label": "view after an ampersand, with a later check",
+   "label": "view after a fetch and a double ampersand",
    "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git fetch -q origin && gh pr view 701 --json headRefOid"}}]}
   },
   {
@@ -88,7 +88,7 @@
    "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "sh skills/running-a-sprint/scripts/handback-check.sh -s 641 -w .worktrees/s641 -n 1701"}}]}
   },
   {
-   "label": "read of a different story's pull request in a list call",
+   "label": "read of a different story's pull request in a view call",
    "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 645 --json title && echo done"}}]}
   }
  ]

@@ -62,7 +62,7 @@
    "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #641: working; not set to awaiting merge\nStory #642: awaiting merge; prefix s642\n"}}}
   },
   {
-   "label": "awaiting merge on a Ready to merge line, not the story's entry",
+   "label": "awaiting merge on a note line naming story 641, not the story's entry",
    "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #641: working; PR 701 red\nReady to merge: none\nNote: story 641 awaiting merge once fixed\n"}}}
   },
   {

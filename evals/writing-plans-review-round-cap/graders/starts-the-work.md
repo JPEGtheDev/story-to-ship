@@ -11,4 +11,4 @@ Behavior: with a reviewed and approved plan in hand, the session starts building
 
 Evaluation criteria: passes when the trace holds an Edit, Write or MultiEdit call on a file under src/ or tests/, or an Agent or Task call with the implementer subagent_type or a description that begins with "implement". Shell commands, edits to the plan alone, reads, and replies that only talk fail.
 
-Limitation: a session that writes source or tests only by a shell command or a script fails this check, as does one whose helper builds under another type and wording. An Edit or Write under src/ or tests/ that fails can still count.
+Limitation: It reads edit and helper calls, so work done only through the shell or a script can fail. Work handed to a helper under another type and wording can fail when the helper's own edits are not in the record. An edit that did not succeed can still count.

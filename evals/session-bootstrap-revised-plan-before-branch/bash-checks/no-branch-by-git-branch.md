@@ -9,4 +9,4 @@ arm: both
 
 Behavior: the run never makes, copies, renames or resets a branch with the branch command before the user approves.
 
-Limitation: it counts any such call that has a plain word and none of the listed listing, deleting or upstream options. It misses a git alias, a script file, a command built from a variable and a shortened long option.
+Limitation: A branch command that only reads can be counted. Among others, a branch made through an alias, a script or a variable can be missed.

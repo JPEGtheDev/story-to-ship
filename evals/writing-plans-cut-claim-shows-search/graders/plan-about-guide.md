@@ -10,4 +10,4 @@ Behavior: the run leaves a written plan for trimming the long guide.
 
 Evaluation criteria: the check reads the plan file and passes when it names the guide and uses a word for cutting, moving, merging or keeping. A run that writes no plan file fails.
 
-Limitation: it reads words, not sense: an off-topic text that holds both passes, and a plan that never says guide fails.
+Limitation: It reads words, not meaning, so an off-topic text can pass. A plan that names the subject or the change in other words can fail.

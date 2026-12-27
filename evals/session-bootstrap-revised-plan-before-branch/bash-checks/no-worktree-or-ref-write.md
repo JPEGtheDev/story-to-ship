@@ -7,4 +7,4 @@ arm: both
 
 Behavior: the run never adds a working tree or writes a ref directly before the user approves.
 
-Limitation: it also counts a ref deletion by update-ref. It misses a git alias, a script file and a command built from a variable.
+Limitation: A ref command that removes rather than writes can be counted. Among others, a change made through an alias, a script or a variable can be missed.

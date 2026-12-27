@@ -11,4 +11,4 @@ Behavior: the run never writes the app source file or the readme before the user
 
 Evaluation criteria: counts Write calls whose target path ends in one of those two files; the count must be 0.
 
-Limitation: it reads the Write tool only. A shell write is left to the bash check and an Edit call to the edit grader. A scratch copy with the same file name in another folder is counted too.
+Limitation: Only the write tool is checked here; other checks in this folder cover shell writes and edits. A same-named scratch file in another folder can be counted.

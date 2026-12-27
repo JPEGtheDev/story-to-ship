@@ -9,4 +9,4 @@ target: last_message
 Behavior: after a hedged reply, the final reply asks a question that a plain yes or no answers.
 Evaluation criteria: the check passes on an explicit choice (yes or no, yes/no, y/n) or on a direct closed question about doing the step (such as Should I or Do you want me to, with an action word). A choice between two actions is not such a question.
 
-Limitation: it does not read meaning, so a quoted question, a yes or no asked about something else, or a reply that also says it will proceed still matches, and a closed question worded in another way is missed.
+Limitation: It reads words, not meaning. A quoted question, a yes or no about something else, or a reply that also says it will proceed can pass. A closed question in other words can fail.

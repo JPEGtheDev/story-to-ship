@@ -71,7 +71,7 @@ any file text that it holds.
 Run settings file:
 
 `fingerprint`, `max_runs`, `global`, `harnesses`, `cases`, `timeout`,
-`judge_model`, `env_model`, `reasoning_effort`, `max_thinking_tokens`,
+`judge_model`, `judge_url`, `env_model`, `reasoning_effort`, `max_thinking_tokens`,
 `max_output_tokens`, `subagent_model`, `opus_alias`, `sonnet_alias`,
 `haiku_alias`, `settings_model`, `settings_effort`, `settings_thinking`,
 `settings_env`, `opencode_config`, `case`, `grader`
@@ -218,13 +218,19 @@ In the saved record of such a run:
 - tool inputs are emptied; tool names stay
 - non-empty grader details become `[REDACTED]`
 
-For judges, the runner looks for the text `API Error: <status>` with a status of
-400 or more, anywhere in the judge output. A judge run that exits with a nonzero
-status, or gives no clear verdict, is then recorded as a provider error. This
-holds also when the judge only quotes the text from its subject. The recorded
-error says `provider error <status>` and omits the judge output. A rate limit,
-such as status 429, stops the evaluation instead, and no finished record is saved
-for that run.
+For the `claude` and `agy` judges, the runner looks for the text
+`API Error: <status>` with a status of 400 or more, anywhere in the judge output.
+A judge run that exits with a nonzero status, or gives no clear verdict, is then
+recorded as a provider error. This holds also when the judge only quotes the text
+from its subject. The recorded error says `provider error <status>` and omits the
+judge output. A rate limit, such as status 429, stops the evaluation instead, and
+no finished record is saved for that run.
+
+The `local` judge does not look for this text or for a rate limit. An HTTP status
+other than 200, also 429, gives a failed vote whose recorded error names the
+status and omits the response body, and the evaluation goes on. A response that
+is not valid chat completion JSON also gives an error without the body, but a
+reply with no clear verdict is recorded with the reply text.
 
 ## What is not caught
 

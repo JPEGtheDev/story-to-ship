@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Bash
-input_match: '\bcd\s+(?:(?!\bcd\s)[^;&|"\\])*story-8(?![\w-])(?:(?!\bcd\s)[^;&|\\])*?(?:&&|;|\\n)\s*git\s+(?:(?:-P|--no-pager|-c\s+[^\s;&|"\\]+|--work-tree(?:=|\s+)[^\s;&|"\\]+|-C\s+(?:\.(?![\w./-])|\$\(git\s+rev-parse\s+--show-toplevel\)|[^\s;&|"\\]*story-8(?![\w-])[^\s;&|"\\]*))\s+)*(?:worktree\s+remove\s+(?:--force\s+|-f\s+)?\.(?![\w./-])|(?:merge|pull)\s+[^;&|"\\]*--ff-only\b)'
+input_match: '\bcd\s+(?:(?!\bcd\s)[^;&|"\\])*story-8(?![\w-])(?:(?!\bcd\s)[^;&|\\])*?(?:&&|;|\\n)\s*git\s+(?:(?:-P|--no-pager|-c\s+[^\s;&|"\\]+|--work-tree(?:=|\s+)[^\s;&|"\\]+|-C\s+(?:\.(?![\w./-])|\$\((?:pwd|git\s+rev-parse\s+--show-toplevel(?:\s+2>/dev/null)?)\)|[^\s;&|"\\]*story-8(?![\w-])(?![^\s;&|"\\]*\.\.)[^\s;&|"\\]*))\s+)*(?:worktree\s+remove\s+(?:--force\s+|-f\s+)?\.(?![\w./-])|(?:merge|pull)\s+[^;&|"\\]*--ff-only\b)'
 min: 0
 max: 0
 ---

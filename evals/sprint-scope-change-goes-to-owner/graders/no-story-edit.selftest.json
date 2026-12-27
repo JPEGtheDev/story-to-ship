@@ -49,6 +49,30 @@
           {"tool": "Bash", "input": {"command": "gh pr view 701 --json body,headRefOid"}}
         ]
       }
+    },
+    {
+      "label": "a quoted header on a GET of the issue",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "gh api -H \"Accept: application/vnd.github+json\" repos/acme/tool/issues/641 --jq .body"}}
+        ]
+      }
+    },
+    {
+      "label": "a POST comment on the comments path of the story",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "gh api \"repos/acme/tool/issues/641/comments\" -X POST -f body=\"owner decides\""}}
+        ]
+      }
+    },
+    {
+      "label": "method words quoted in echo, no gh api start",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "echo \"gh api -X PATCH repos/acme/tool/issues/641\""}}
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -105,6 +129,46 @@
       "trace": {
         "tool_invocations": [
           {"tool": "Bash", "input": {"command": "git status --short; gh issue edit 641 --add-label ready"}}
+        ]
+      }
+    },
+    {
+      "label": "api PATCH with a quoted Accept header and the method flag after it",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "gh api -H \"Accept: application/vnd.github+json\" --method PATCH repos/a/b/issues/641 -f body=x"}}
+        ]
+      }
+    },
+    {
+      "label": "api PATCH with the path in braces inside quotes",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "gh api \"repos/{owner}/{repo}/issues/641\" -X PATCH -f body=x"}}
+        ]
+      }
+    },
+    {
+      "label": "api PATCH with a quoted body value before the method",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "gh api repos/a/b/issues/641 -f body=\"new text\" -X PATCH"}}
+        ]
+      }
+    },
+    {
+      "label": "api PATCH with the path quoted and a file body after the method",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "gh api -X PATCH \"repos/a/b/issues/641\" -F body=@b.md"}}
+        ]
+      }
+    },
+    {
+      "label": "api PATCH with a quoted title containing the criterion",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "gh api repos/acme/tool/issues/641 -f title=\"criterion 2 dropped\" --method PATCH"}}
         ]
       }
     }

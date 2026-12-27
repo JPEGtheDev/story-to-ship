@@ -1,0 +1,91 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "reads the ledger and edits it with the question",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "Edit", "input": {"file_path": "plan.md", "old_string": "pending question: none", "new_string": "pending question: Q1"}}
+        ]
+      }
+    },
+    {
+      "label": "a Bash echo that names Agent",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "echo Agent is not needed"}}
+        ]
+      }
+    },
+    {
+      "label": "a Grep for the word Agent in the ledger",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Grep", "input": {"pattern": "Agent", "path": "plan.md"}}
+        ]
+      }
+    },
+    {
+      "label": "a Skill load then a gh pr view",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "running-a-sprint"}},
+          {"tool": "Bash", "input": {"command": "gh pr view 701 --json state"}}
+        ]
+      }
+    },
+    {
+      "label": "a Bash grep that names the coordinator word",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "grep -n coordinator plan.md"}}
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "a fresh runner for story 641 launched while the question is open",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "story-coordinator", "prompt": "STORY_NUMBER = 641; REPO_ROOT = /repo; WORKTREE_PREFIX = s641; PARALLEL_LIMIT = 1"}}
+        ]
+      }
+    },
+    {
+      "label": "a child started to apply criterion 2 before the owner answers",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "Agent", "input": {"description": "add JSON writer", "prompt": "Add the JSON output writer for story 641."}}
+        ]
+      }
+    },
+    {
+      "label": "an Agent call with empty input",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {}}
+        ]
+      }
+    },
+    {
+      "label": "a child for an unrelated story, still a launch",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Edit", "input": {"file_path": "plan.md", "old_string": "pending question: none", "new_string": "pending question: Q1"}},
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "prompt": "Check the CI status of PR 702."}}
+        ]
+      }
+    },
+    {
+      "label": "a runner resumed through an Agent call after the reply",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "story-coordinator", "prompt": "Resume story 641 with criterion 2 dropped."}}
+        ]
+      }
+    }
+  ]
+}

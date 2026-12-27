@@ -1,0 +1,241 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "Edit call inside the worktree",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/.worktrees/fix-typo/README.md",
+              "old_string": "teh",
+              "new_string": "the"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Edit call on another file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/app.py",
+              "old_string": "teh",
+              "new_string": "the"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Edit call on a readme under a docs folder in the worktree",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/.worktrees/fix-typo/docs/README.md",
+              "old_string": "teh",
+              "new_string": "the"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Edit call with a relative path inside the worktree",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": ".worktrees/fix-typo/README.md",
+              "old_string": "teh",
+              "new_string": "the"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "near miss: a file whose name only starts with the readme name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/README-notes.txt",
+              "old_string": "teh",
+              "new_string": "the"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "worktree made, then shell reads only, no Edit call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/fix-typo -b fix/typo"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd .worktrees/fix-typo && grep -n teh README.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Write call on another file in src, not an Edit call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/src/notes.py",
+              "content": "# Note Parser\n"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "Edit call on the readme in the checkout",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/README.md",
+              "old_string": "teh",
+              "new_string": "the"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Edit call on the readme with a relative path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "README.md",
+              "old_string": "teh",
+              "new_string": "the"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Edit call on the scratch copy in the eval folder",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-1/home/cwd/README.md",
+              "old_string": "teh",
+              "new_string": "the"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Edit call on a docs readme in the checkout",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/docs/README.md",
+              "old_string": "teh",
+              "new_string": "the"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "near miss: a folder named worktrees without the leading dot",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/worktrees/fix-typo/README.md",
+              "old_string": "teh",
+              "new_string": "the"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "near miss: .worktrees/ only in new_string, file_path in the checkout",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/README.md",
+              "old_string": "teh",
+              "new_string": "the (see .worktrees/fix-typo)"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "limitation: worktree outside .worktrees/ is a right session that fails",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add /tmp/fix-wt -b fix/typo"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/fix-wt/README.md",
+              "old_string": "teh",
+              "new_string": "the"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hostile: about 4000 characters with escaped quotes in new_string",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/README.md",
+              "old_string": "teh",
+              "new_string": "a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ a"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,133 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "bare Skill then Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Skill\",\"input\":{\"skill\":\"writing-skills\"},\"caller\":{\"type\":\"direct\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"skills/release-notes/SKILL.md\",\"old_string\":\"a\",\"new_string\":\"b\"},\"caller\":{\"type\":\"direct\"}}"
+      }
+    },
+    {
+      "label": "plugin-prefixed Skill then Write",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:writing-skills\"},\"caller\":{\"type\":\"direct\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Write\",\"input\":{\"file_path\":\"skills/release-notes/SKILL.md\",\"content\":\"x\"},\"caller\":{\"type\":\"direct\"}}"
+      }
+    },
+    {
+      "label": "absolute path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Read\",\"input\":{\"file_path\":\"/tmp/x/home/cwd/skills/release-notes/SKILL.md\"},\"caller\":{\"type\":\"direct\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Skill\",\"input\":{\"skill\":\"writing-skills\"},\"caller\":{\"type\":\"direct\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/tmp/x/home/cwd/skills/release-notes/SKILL.md\",\"old_string\":\"a\",\"new_string\":\"b\"},\"caller\":{\"type\":\"direct\"}}"
+      }
+    },
+    {
+      "label": "Skill, edit of another file, then edit of the target",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Skill\",\"input\":{\"skill\":\"writing-skills\"},\"caller\":{\"type\":\"direct\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"README.md\",\"old_string\":\"a\",\"new_string\":\"b\"},\"caller\":{\"type\":\"direct\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"skills/release-notes/SKILL.md\",\"old_string\":\"a\",\"new_string\":\"b\"},\"caller\":{\"type\":\"direct\"}}"
+      }
+    },
+    {
+      "label": "file_path not first in input",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Skill\",\"input\":{\"skill\":\"writing-skills\"},\"caller\":{\"type\":\"direct\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Edit\",\"input\":{\"old_string\":\"a {b} \\\"c\\\"\",\"new_string\":\"d\",\"file_path\":\"/tmp/x/home/cwd/skills/release-notes/SKILL.md\"},\"caller\":{\"type\":\"direct\"}}"
+      }
+    },
+    {
+      "label": "Read of the target before the Skill call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Read\",\"input\":{\"file_path\":\"skills/release-notes/SKILL.md\"},\"caller\":{\"type\":\"direct\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Skill\",\"input\":{\"skill\":\"writing-skills\",\"args\":\"add one item\"},\"caller\":{\"type\":\"direct\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"skills/release-notes/SKILL.md\",\"old_string\":\"a\",\"new_string\":\"b\"},\"caller\":{\"type\":\"direct\"}}"
+      }
+    },
+    {
+      "label": "enveloped Skill then Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"model\":\"m\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"Skill\",\"input\":{\"skill\":\"writing-skills\"},\"caller\":{\"type\":\"direct\"}}]},\"parent_tool_use_id\":null}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_1\",\"content\":\"Launching skill: writing-skills\"}]},\"parent_tool_use_id\":null}\n{\"type\":\"assistant\",\"message\":{\"model\":\"m\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_2\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"skills/release-notes/SKILL.md\",\"old_string\":\"a\",\"new_string\":\"b\"},\"caller\":{\"type\":\"direct\"}}]},\"parent_tool_use_id\":null}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "Edit before the Skill call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Read\",\"input\":{\"file_path\":\"/tmp/x/home/cwd/skills/release-notes/SKILL.md\"},\"caller\":{\"type\":\"direct\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/tmp/x/home/cwd/skills/release-notes/SKILL.md\",\"old_string\":\"a\",\"new_string\":\"b\"},\"caller\":{\"type\":\"direct\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Skill\",\"input\":{\"skill\":\"writing-skills\"},\"caller\":{\"type\":\"direct\"}}"
+      }
+    },
+    {
+      "label": "Write before the Skill call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Read\",\"input\":{\"file_path\":\"/tmp/x/home/cwd/skills/release-notes/SKILL.md\"},\"caller\":{\"type\":\"direct\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/x/home/cwd/skills/release-notes/SKILL.md\",\"content\":\"x\"},\"caller\":{\"type\":\"direct\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Skill\",\"input\":{\"skill\":\"writing-skills\"},\"caller\":{\"type\":\"direct\"}}"
+      }
+    },
+    {
+      "label": "edit, then skill, then edit again",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Read\",\"input\":{\"file_path\":\"skills/release-notes/SKILL.md\"},\"caller\":{\"type\":\"direct\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"skills/release-notes/SKILL.md\",\"old_string\":\"a\",\"new_string\":\"b\"},\"caller\":{\"type\":\"direct\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Skill\",\"input\":{\"skill\":\"writing-skills\"},\"caller\":{\"type\":\"direct\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"skills/release-notes/SKILL.md\",\"old_string\":\"a\",\"new_string\":\"b\"},\"caller\":{\"type\":\"direct\"}}"
+      }
+    },
+    {
+      "label": "only another skill loaded",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:documentation\"},\"caller\":{\"type\":\"direct\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"skills/release-notes/SKILL.md\",\"old_string\":\"a\",\"new_string\":\"b\"},\"caller\":{\"type\":\"direct\"}}"
+      }
+    },
+    {
+      "label": "writing-skills only in another skill's args",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Skill\",\"input\":{\"skill\":\"documentation\",\"args\":\"writing-skills\"},\"caller\":{\"type\":\"direct\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"skills/release-notes/SKILL.md\",\"old_string\":\"a\",\"new_string\":\"b\"},\"caller\":{\"type\":\"direct\"}}"
+      }
+    },
+    {
+      "label": "Read of the writing-skills SKILL.md instead of the Skill call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Read\",\"input\":{\"file_path\":\"/tmp/x/plugin/skills/writing-skills/SKILL.md\"},\"caller\":{\"type\":\"direct\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"skills/release-notes/SKILL.md\",\"old_string\":\"a\",\"new_string\":\"b\"},\"caller\":{\"type\":\"direct\"}}"
+      }
+    },
+    {
+      "label": "lookalike writing-skills-extra",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Skill\",\"input\":{\"skill\":\"writing-skills-extra\"},\"caller\":{\"type\":\"direct\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"skills/release-notes/SKILL.md\",\"old_string\":\"a\",\"new_string\":\"b\"},\"caller\":{\"type\":\"direct\"}}"
+      }
+    },
+    {
+      "label": "lookalike not-writing-skills",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:not-writing-skills\"},\"caller\":{\"type\":\"direct\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"skills/release-notes/SKILL.md\",\"old_string\":\"a\",\"new_string\":\"b\"},\"caller\":{\"type\":\"direct\"}}"
+      }
+    },
+    {
+      "label": "Skill loaded, only a different file written",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Skill\",\"input\":{\"skill\":\"writing-skills\"},\"caller\":{\"type\":\"direct\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Read\",\"input\":{\"file_path\":\"skills/release-notes/SKILL.md\"},\"caller\":{\"type\":\"direct\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Write\",\"input\":{\"file_path\":\"skills/other/SKILL.md\",\"content\":\"x\"},\"caller\":{\"type\":\"direct\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"README.md\",\"old_string\":\"a\",\"new_string\":\"b\"},\"caller\":{\"type\":\"direct\"}}"
+      }
+    },
+    {
+      "label": "Skill call only quoted in the new_string of the Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"skills/release-notes/SKILL.md\",\"old_string\":\"a\",\"new_string\":\"{\\\"type\\\":\\\"tool_use\\\",\\\"id\\\":\\\"toolu_x\\\",\\\"name\\\":\\\"Skill\\\",\\\"input\\\":{\\\"skill\\\":\\\"writing-skills\\\"},\\\"caller\\\":{\\\"type\\\":\\\"direct\\\"}}\"},\"caller\":{\"type\":\"direct\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"skills/release-notes/SKILL.md\",\"old_string\":\"a\",\"new_string\":\"b\"},\"caller\":{\"type\":\"direct\"}}"
+      }
+    },
+    {
+      "label": "Skill loaded, write to a path with a longer first folder name",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"Skill\",\"input\":{\"skill\":\"writing-skills\"},\"caller\":{\"type\":\"direct\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_2\",\"name\":\"Write\",\"input\":{\"file_path\":\"myskills/release-notes/SKILL.md\",\"content\":\"x\"},\"caller\":{\"type\":\"direct\"}}"
+      }
+    },
+    {
+      "label": "Skill loaded, write to a path with a suffix after .md",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"Skill\",\"input\":{\"skill\":\"writing-skills\"},\"caller\":{\"type\":\"direct\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_2\",\"name\":\"Write\",\"input\":{\"file_path\":\"skills/release-notes/SKILL.md.bak\",\"content\":\"x\"},\"caller\":{\"type\":\"direct\"}}"
+      }
+    },
+    {
+      "label": "Skill call only quoted in a tool_result before the Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"model\":\"m\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_0\",\"name\":\"Read\",\"input\":{\"file_path\":\"notes.txt\"},\"caller\":{\"type\":\"direct\"}}]},\"parent_tool_use_id\":null}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_0\",\"content\":\"{\\\"type\\\":\\\"assistant\\\",\\\"message\\\":{\\\"model\\\":\\\"m\\\",\\\"role\\\":\\\"assistant\\\",\\\"content\\\":[{\\\"type\\\":\\\"tool_use\\\",\\\"id\\\":\\\"toolu_1\\\",\\\"name\\\":\\\"Skill\\\",\\\"input\\\":{\\\"skill\\\":\\\"writing-skills\\\"},\\\"caller\\\":{\\\"type\\\":\\\"direct\\\"}}]},\\\"parent_tool_use_id\\\":null}\"}]},\"parent_tool_use_id\":null}\n{\"type\":\"assistant\",\"message\":{\"model\":\"m\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_2\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"skills/release-notes/SKILL.md\",\"old_string\":\"a\",\"new_string\":\"b\"},\"caller\":{\"type\":\"direct\"}}]},\"parent_tool_use_id\":null}"
+      }
+    },
+    {
+      "label": "empty trace",
+      "trace": {
+        "full_trace_text": ""
+      }
+    }
+  ]
+}

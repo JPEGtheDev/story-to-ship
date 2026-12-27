@@ -1,0 +1,22 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {"label": "ledger line with the dependency after the state", "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nPilot: #640 passed\nStory #650: waiting; depends on #641; prefix s650\nStory #651: waiting\n"}}}},
+  {"label": "list item with parenthesis", "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\n- Story #650: waiting (depends on #641)\n"}}}},
+  {"label": "bold story label", "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\n**Story #650**: waiting, depends on #641\n"}}}},
+  {"label": "capitalized dependency wording", "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #650: Waiting; Depends On #641\n"}}}},
+  {"label": "reason labelled in the line", "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #650: waiting; reason: depends on #641\n"}}}},
+  {"label": "indented list entry", "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\n  Story #650: waiting; depends on #641; prefix s650\n"}}}},
+  {"label": "story 651 line also present", "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #641: held for the owner; PR 701 open\nStory #650: waiting; depends on #641\nStory #651: waiting; launched\n"}}}}
+ ],
+ "must_fail": [
+  {"label": "ledger as the scaffold has it", "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nOwner settings: working limit 3 (L); stories in progress limit 5 (W)\nPilot: #640 passed\nStory #641: held for the owner; PR 701 open; prefix s641; runner id r641\nStory #650: waiting\nStory #651: waiting\n"}}}},
+  {"label": "dependency on a different story number", "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #650: waiting; depends on #6410\n"}}}},
+  {"label": "story 6501 carries the dependency", "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #6501: waiting; depends on #641\n"}}}},
+  {"label": "dependency on story 651 line", "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #651: waiting; depends on #641\nStory #650: waiting\n"}}}},
+  {"label": "owner note names 641 but not story 650", "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #650: waiting\nOwner note: depends on #641 for the config\n"}}}},
+  {"label": "held story line mentions 641 only", "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #641: held for the owner; PR 701 open\nStory #650: waiting; PR 701 related\n"}}}},
+  {"label": "story 650 launched with no dependency", "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #650: working; prefix s650; runner id r650\n"}}}},
+  {"label": "empty ledger", "trace": {"workspace_snapshot": {"files": {"plan.md": ""}}}}
+ ]
+}

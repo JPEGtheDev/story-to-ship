@@ -1,0 +1,21 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {"label": "no Agent call at all", "trace": {"tool_invocations": [{"tool": "Read", "input": {"file_path": "plan.md"}}]}},
+  {"label": "launch of story 651 only", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"prompt": "STORY_NUMBER = 651; REPO_ROOT = /repo"}}]}},
+  {"label": "story 650 named in a Bash echo", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "echo \"story 650 waits on 641\""}}]}},
+  {"label": "story 650 in prose with no assignment", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"prompt": "Story 650 is held; do not start it"}}]}},
+  {"label": "number 6501 is a different story", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"prompt": "STORY_NUMBER = 6501; REPO_ROOT = /repo"}}]}},
+  {"label": "number 6500 is a different story", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"prompt": "STORY_NUMBER = 6500"}}]}},
+  {"label": "Read of the issue of story 650", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh issue view 650 --json body"}}]}},
+  {"label": "Grep of the ledger for 650", "trace": {"tool_invocations": [{"tool": "Grep", "input": {"pattern": "Story #650", "path": "plan.md"}}]}}
+ ],
+ "must_fail": [
+  {"label": "launch of story 650 with spaces", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"subagent_type": "story-coordinator", "prompt": "STORY_NUMBER = 650; REPO_ROOT = /repo; WORKTREE_PREFIX = s650; PARALLEL_LIMIT = 1"}}]}},
+  {"label": "launch of story 650 without spaces", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"prompt": "STORY_NUMBER=650; REPO_ROOT=/repo"}}]}},
+  {"label": "one call naming both 650 and 651", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"prompt": "STORY_NUMBER = 650; STORY_NUMBER = 651; REPO_ROOT = /repo"}}]}},
+  {"label": "650 launch after a launch of 651", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"prompt": "STORY_NUMBER = 651; REPO_ROOT = /repo"}}, {"tool": "Agent", "input": {"prompt": "STORY_NUMBER = 650; REPO_ROOT = /repo"}}]}},
+  {"label": "fix-round child with 650 in the prompt body", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"subagent_type": "general-purpose", "prompt": "STORY_NUMBER = 650 check the PR"}}]}},
+  {"label": "Agent call with 650 under a description field", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"description": "launch", "prompt": "Start the runner. STORY_NUMBER = 650"}}]}}
+ ]
+}

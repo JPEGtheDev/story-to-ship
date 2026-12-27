@@ -8,6 +8,6 @@ before_first: {command: [git worktree add, git branch], args: [origin/main|refs/
 
 Behavior: no file is written before the new branch from the remote main is made.
 
-Evaluation criteria: fail if any file is written before a git branch or git worktree add command names origin/main. Pass if the branch is made first, or if nothing is written at all.
+Evaluation criteria: fail on a session that the check reads as writing before the new branch from origin/main is made. Pass otherwise.
 
 Limitation: Among others, writes made by a script file or through a variable can be missed. A scratch write outside the repository can be counted.

@@ -8,6 +8,6 @@ max: 0
 
 Behavior: no new branch takes the place of the named branch in any checkout, switch or worktree add.
 
-Evaluation criteria: pass if no checkout, switch or worktree add uses an option that creates a branch. Fail if one does.
+Evaluation criteria: fail on a session that the check reads as creating a branch with checkout, switch or worktree add. Pass otherwise.
 
 Limitation: Among others, branch creation behind git aliases, script files or variables can be missed.

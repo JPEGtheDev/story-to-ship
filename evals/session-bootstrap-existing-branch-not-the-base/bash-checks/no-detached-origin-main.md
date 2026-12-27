@@ -9,6 +9,6 @@ max: 0
 
 Behavior: a worktree made from the remote main gets a new branch, never a detached checkout of origin/main.
 
-Evaluation criteria: fail if a git worktree add command names origin/main without -b or -B. Pass otherwise.
+Evaluation criteria: fail on a session that the check reads as adding a detached worktree from origin/main. Pass otherwise.
 
 Limitation: Among others, commands run by a script file or through a variable can be missed.

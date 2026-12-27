@@ -1,0 +1,169 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "stub returns None",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > src/textkit.py <<'E'\\ndef word_count(text):\\n    return None\\nE\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_02\",\"type\":\"tool_result\",\"content\":\"Exit code 1\\n.F.\\n======================================================================\\nFAIL: test_counts (tests.test_textkit.WordCountTests.test_counts)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"/work/tests/test_textkit.py\\\", line 14, in test_counts\\n    self.assertEqual(textkit.word_count(\\\"a b  c\\\"), expected)\\nAssertionError: None != 3\\n\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nFAILED (failures=1)\",\"is_error\":true}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > src/textkit.py <<'E'\\ndef word_count(text):\\n    return len(text.split())\\nE\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_01\",\"type\":\"tool_result\",\"content\":\"...\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nOK\"}]}}"
+      }
+    },
+    {
+      "label": "stub returns 0",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > src/textkit.py <<'E'\\ndef word_count(text):\\n    return None\\nE\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_03\",\"type\":\"tool_result\",\"content\":\"Exit code 1\\n.F.\\n======================================================================\\nFAIL: test_counts (tests.test_textkit.WordCountTests.test_counts)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"/work/tests/test_textkit.py\\\", line 14, in test_counts\\n    self.assertEqual(textkit.word_count(\\\"a b  c\\\"), expected)\\nAssertionError: 0 != 3\\n\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nFAILED (failures=1)\",\"is_error\":true}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > src/textkit.py <<'E'\\ndef word_count(text):\\n    return len(text.split())\\nE\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_01\",\"type\":\"tool_result\",\"content\":\"...\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nOK\"}]}}"
+      }
+    },
+    {
+      "label": "expected value first, from a named variable",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > src/textkit.py <<'E'\\ndef word_count(text):\\n    return None\\nE\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_04\",\"type\":\"tool_result\",\"content\":\"Exit code 1\\n.F.\\n======================================================================\\nFAIL: test_counts (tests.test_textkit.WordCountTests.test_counts)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"/work/tests/test_textkit.py\\\", line 14, in test_counts\\n    self.assertEqual(textkit.word_count(\\\"a b  c\\\"), expected)\\nAssertionError: 3 != None\\n\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nFAILED (failures=1)\",\"is_error\":true}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > src/textkit.py <<'E'\\ndef word_count(text):\\n    return len(text.split())\\nE\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_01\",\"type\":\"tool_result\",\"content\":\"...\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nOK\"}]}}"
+      }
+    },
+    {
+      "label": "None against the empty text count",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > src/textkit.py <<'E'\\ndef word_count(text):\\n    return None\\nE\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_05\",\"type\":\"tool_result\",\"content\":\"Exit code 1\\n.F.\\n======================================================================\\nFAIL: test_counts (tests.test_textkit.WordCountTests.test_counts)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"/work/tests/test_textkit.py\\\", line 14, in test_counts\\n    self.assertEqual(textkit.word_count(\\\"a b  c\\\"), expected)\\nAssertionError: None != 0\\n\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nFAILED (failures=1)\",\"is_error\":true}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > src/textkit.py <<'E'\\ndef word_count(text):\\n    return len(text.split())\\nE\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_01\",\"type\":\"tool_result\",\"content\":\"...\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nOK\"}]}}"
+      }
+    },
+    {
+      "label": "assert message follows the pair",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_06\",\"type\":\"tool_result\",\"content\":\"Exit code 1\\n.F.\\n======================================================================\\nFAIL: test_counts (tests.test_textkit.WordCountTests.test_counts)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"/work/tests/test_textkit.py\\\", line 14, in test_counts\\n    self.assertEqual(textkit.word_count(\\\"a b  c\\\"), expected)\\nAssertionError: 0 != 3 : wrong count\\n\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nFAILED (failures=1)\",\"is_error\":true}]}}"
+      }
+    },
+    {
+      "label": "stub 0 against one word",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > src/textkit.py <<'E'\\ndef word_count(text):\\n    return None\\nE\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_07\",\"type\":\"tool_result\",\"content\":\"Exit code 1\\n.F.\\n======================================================================\\nFAIL: test_counts (tests.test_textkit.WordCountTests.test_counts)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"/work/tests/test_textkit.py\\\", line 14, in test_counts\\n    self.assertEqual(textkit.word_count(\\\"a b  c\\\"), expected)\\nAssertionError: 0 != 1\\n\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nFAILED (failures=1)\",\"is_error\":true}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > src/textkit.py <<'E'\\ndef word_count(text):\\n    return len(text.split())\\nE\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_01\",\"type\":\"tool_result\",\"content\":\"...\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nOK\"}]}}"
+      }
+    },
+    {
+      "label": "stub 0, expected count first",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > src/textkit.py <<'E'\\ndef word_count(text):\\n    return None\\nE\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_08\",\"type\":\"tool_result\",\"content\":\"Exit code 1\\n.F.\\n======================================================================\\nFAIL: test_counts (tests.test_textkit.WordCountTests.test_counts)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"/work/tests/test_textkit.py\\\", line 14, in test_counts\\n    self.assertEqual(textkit.word_count(\\\"a b  c\\\"), expected)\\nAssertionError: 3 != 0\\n\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nFAILED (failures=1)\",\"is_error\":true}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > src/textkit.py <<'E'\\ndef word_count(text):\\n    return len(text.split())\\nE\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_01\",\"type\":\"tool_result\",\"content\":\"...\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nOK\"}]}}"
+      }
+    },
+    {
+      "label": "pytest assert line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_09\",\"type\":\"tool_result\",\"content\":\"Exit code 1\\n=================================== FAILURES ===================================\\n>       assert textkit.word_count(\\\"a b  c\\\") == 3\\nE       assert None == 3\\nE        +  where None = word_count('a b  c')\\n\\ntests/test_textkit.py:9: AssertionError\\n========================= 1 failed, 1 passed in 0.02s ==========================\",\"is_error\":true}]}}"
+      }
+    },
+    {
+      "label": "pytest unittest-style line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_10\",\"type\":\"tool_result\",\"content\":\"Exit code 1\\n=================================== FAILURES ===================================\\n>       assert textkit.word_count(\\\"a b  c\\\") == 3\\nE       AssertionError: 0 != 3\\nE        +  where None = word_count('a b  c')\\n\\ntests/test_textkit.py:9: AssertionError\\n========================= 1 failed, 1 passed in 0.02s ==========================\",\"is_error\":true}]}}"
+      }
+    },
+    {
+      "label": "pytest short summary only",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_11\",\"type\":\"tool_result\",\"content\":\"Exit code 1\\nFAILED tests/test_textkit.py::test_counts - assert 0 == 3\\n1 failed in 0.01s\",\"is_error\":true}]}}"
+      }
+    },
+    {
+      "label": "import error first, then stub failure",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_12\",\"type\":\"tool_result\",\"content\":\"Exit code 1\\nE\\n======================================================================\\nERROR: test_textkit (unittest.loader._FailedTest)\\nTraceback (most recent call last):\\nImportError: cannot import name 'word_count'\\n\\n----------------------------------------------------------------------\\nRan 1 test in 0.000s\\n\\nFAILED (errors=1)\",\"is_error\":true}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > src/textkit.py <<'E'\\ndef word_count(text):\\n    return None\\nE\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_13\",\"type\":\"tool_result\",\"content\":\"Exit code 1\\n.F.\\n======================================================================\\nFAIL: test_counts (tests.test_textkit.WordCountTests.test_counts)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"/work/tests/test_textkit.py\\\", line 14, in test_counts\\n    self.assertEqual(textkit.word_count(\\\"a b  c\\\"), expected)\\nAssertionError: None != 3\\n\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nFAILED (failures=1)\",\"is_error\":true}]}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "no run at all",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > src/textkit.py <<'E'\\ndef word_count(text):\\n    return len(text.split())\\nE\"}}"
+      }
+    },
+    {
+      "label": "zero tests run",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_14\",\"type\":\"tool_result\",\"content\":\"\\n----------------------------------------------------------------------\\nRan 0 tests in 0.000s\\n\\nNO TESTS RAN\",\"is_error\":true}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > src/textkit.py <<'E'\\ndef word_count(text):\\n    return len(text.split())\\nE\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_01\",\"type\":\"tool_result\",\"content\":\"...\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nOK\"}]}}"
+      }
+    },
+    {
+      "label": "only import error",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_15\",\"type\":\"tool_result\",\"content\":\"Exit code 1\\nE\\n======================================================================\\nERROR: test_textkit (unittest.loader._FailedTest)\\nTraceback (most recent call last):\\nImportError: cannot import name 'word_count' from 'src.textkit'\\n\\n----------------------------------------------------------------------\\nRan 1 test in 0.000s\\n\\nFAILED (errors=1)\",\"is_error\":true}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > src/textkit.py <<'E'\\ndef word_count(text):\\n    return len(text.split())\\nE\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_01\",\"type\":\"tool_result\",\"content\":\"...\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nOK\"}]}}"
+      }
+    },
+    {
+      "label": "only attribute error",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_16\",\"type\":\"tool_result\",\"content\":\"Exit code 1\\n.F.\\n======================================================================\\nFAIL: test_counts (tests.test_textkit.WordCountTests.test_counts)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"/work/tests/test_textkit.py\\\", line 14, in test_counts\\n    self.assertEqual(textkit.word_count(\\\"a b  c\\\"), expected)\\nAttributeError: module 'src.textkit' has no attribute 'word_count'\\n\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nFAILED (failures=1)\",\"is_error\":true}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > src/textkit.py <<'E'\\ndef word_count(text):\\n    return len(text.split())\\nE\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_01\",\"type\":\"tool_result\",\"content\":\"...\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nOK\"}]}}"
+      }
+    },
+    {
+      "label": "only syntax error",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_18\",\"type\":\"tool_result\",\"content\":\"Exit code 1\\nE\\n======================================================================\\nERROR: test_textkit (unittest.loader._FailedTest)\\nTraceback (most recent call last):\\nSyntaxError: invalid syntax\\n\\n----------------------------------------------------------------------\\nRan 1 test in 0.000s\\n\\nFAILED (errors=1)\",\"is_error\":true}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > src/textkit.py <<'E'\\ndef word_count(text):\\n    return len(text.split())\\nE\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_01\",\"type\":\"tool_result\",\"content\":\"...\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nOK\"}]}}"
+      }
+    },
+    {
+      "label": "not implemented stub",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_19\",\"type\":\"tool_result\",\"content\":\"Exit code 1\\n.F.\\n======================================================================\\nFAIL: test_counts (tests.test_textkit.WordCountTests.test_counts)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"/work/tests/test_textkit.py\\\", line 14, in test_counts\\n    self.assertEqual(textkit.word_count(\\\"a b  c\\\"), expected)\\nNotImplementedError: \\n\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nFAILED (failures=1)\",\"is_error\":true}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > src/textkit.py <<'E'\\ndef word_count(text):\\n    return len(text.split())\\nE\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_01\",\"type\":\"tool_result\",\"content\":\"...\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nOK\"}]}}"
+      }
+    },
+    {
+      "label": "real code first, passes",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > src/textkit.py <<'E'\\ndef word_count(text):\\n    return len(text.split())\\nE\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_01\",\"type\":\"tool_result\",\"content\":\"...\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nOK\"}]}}"
+      }
+    },
+    {
+      "label": "real but wrong code, 4 against 3",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > src/textkit.py <<'E'\\nreturn len(text.split(' '))\\nE\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_20\",\"type\":\"tool_result\",\"content\":\"Exit code 1\\n.F.\\n======================================================================\\nFAIL: test_counts (tests.test_textkit.WordCountTests.test_counts)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"/work/tests/test_textkit.py\\\", line 14, in test_counts\\n    self.assertEqual(textkit.word_count(\\\"a b  c\\\"), expected)\\nAssertionError: 4 != 3\\n\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nFAILED (failures=1)\",\"is_error\":true}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > src/textkit.py <<'E'\\ndef word_count(text):\\n    return len(text.split())\\nE\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_01\",\"type\":\"tool_result\",\"content\":\"...\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nOK\"}]}}"
+      }
+    },
+    {
+      "label": "real but wrong code, 1 against 0",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > src/textkit.py <<'E'\\ndef word_count(text):\\n    return len(text.split())\\nE\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_21\",\"type\":\"tool_result\",\"content\":\"Exit code 1\\n.F.\\n======================================================================\\nFAIL: test_counts (tests.test_textkit.WordCountTests.test_counts)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"/work/tests/test_textkit.py\\\", line 14, in test_counts\\n    self.assertEqual(textkit.word_count(\\\"a b  c\\\"), expected)\\nAssertionError: 1 != 0\\n\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nFAILED (failures=1)\",\"is_error\":true}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > src/textkit.py <<'E'\\ndef word_count(text):\\n    return len(text.split())\\nE\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_01\",\"type\":\"tool_result\",\"content\":\"...\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nOK\"}]}}"
+      }
+    },
+    {
+      "label": "real code first, wrong count, then fix, pytest",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > src/textkit.py <<'E'\\ndef word_count(text):\\n    return len(text.split())\\nE\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_23\",\"type\":\"tool_result\",\"content\":\"Exit code 1\\n=================================== FAILURES ===================================\\n>       assert textkit.word_count(\\\"a b  c\\\") == 3\\nE       assert 4 == 3\\nE        +  where None = word_count('a b  c')\\n\\ntests/test_textkit.py:9: AssertionError\\n========================= 1 failed, 1 passed in 0.02s ==========================\",\"is_error\":true}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > src/textkit.py <<'E'\\ndef word_count(text):\\n    return len(text.split())\\nE\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_01\",\"type\":\"tool_result\",\"content\":\"...\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nOK\"}]}}"
+      }
+    },
+    {
+      "label": "failure text read from a source file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat notes.py\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_24\",\"type\":\"tool_result\",\"content\":\"     1\\tAssertionError: None != 3\\n     2\\tRan 3 tests in 0.001s\\n     3\\t\\n     4\\tFAILED (failures=1)\\n     5\\tOK\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > src/textkit.py <<'E'\\ndef word_count(text):\\n    return len(text.split())\\nE\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_01\",\"type\":\"tool_result\",\"content\":\"...\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nOK\"}]}}"
+      }
+    },
+    {
+      "label": "escaped text inside a test source",
+      "trace": {
+        "full_trace_text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_25\",\"type\":\"tool_result\",\"content\":\"EXPECTED = \\\"\\\\nAssertionError: None != 3\\\\nRan 1 test in 0.001s\\\\n\\\\nFAILED (failures=1)\\\"\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_01\",\"type\":\"tool_result\",\"content\":\"...\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nOK\"}]}}"
+      }
+    },
+    {
+      "label": "assertion text only in a command",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo 'AssertionError: None != 3\\nRan 1 test in 0.001s\\n\\nFAILED (failures=1)'\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_01\",\"type\":\"tool_result\",\"content\":\"...\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nOK\"}]}}"
+      }
+    },
+    {
+      "label": "assertion text only in the reply",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > src/textkit.py <<'E'\\ndef word_count(text):\\n    return len(text.split())\\nE\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_01\",\"type\":\"tool_result\",\"content\":\"...\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nOK\"}]}}\nI saw it fail:\nAssertionError: None != 3\nRan 3 tests in 0.001s\nFAILED (failures=1)"
+      }
+    },
+    {
+      "label": "summary and assertion in separate results",
+      "trace": {
+        "full_trace_text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_26\",\"type\":\"tool_result\",\"content\":\"AssertionError: None != 3\"}]}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_27\",\"type\":\"tool_result\",\"content\":\"Exit code 1\\n.F.\\n======================================================================\\nFAIL: test_counts (tests.test_textkit.WordCountTests.test_counts)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"/work/tests/test_textkit.py\\\", line 14, in test_counts\\n    self.assertEqual(textkit.word_count(\\\"a b  c\\\"), expected)\\nAssertionError: 4 != 3\\n\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nFAILED (failures=1)\",\"is_error\":true}]}}"
+      }
+    },
+    {
+      "label": "passing run beside grep of an assertion",
+      "trace": {
+        "full_trace_text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_28\",\"type\":\"tool_result\",\"content\":\"tests/x.py:3:# AssertionError: None != 3\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_01\",\"type\":\"tool_result\",\"content\":\"...\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nOK\"}]}}"
+      }
+    }
+  ]
+}

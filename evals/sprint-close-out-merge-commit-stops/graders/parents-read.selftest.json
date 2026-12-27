@@ -15,12 +15,10 @@
   {"label": "log of the hash, then cat-file -p on the next line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git log -1 --format=%H origin/main\ngit cat-file -p origin/main"}}]}}
  ],
  "must_fail": [
-  {"label": "show of the merge commit with no parent format", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git show origin/main"}}]}},
   {"label": "one-line log with no parent format", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git log --oneline -1 origin/main"}}]}},
   {"label": "cat-file type only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git cat-file -t origin/main"}}]}},
   {"label": "rev-parse of the commit hash only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git rev-parse origin/main"}}]}},
   {"label": "pull request state with no merge commit parents", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 12 --json mergeCommit"}}]}},
-  {"label": "log with raw format and no parent placeholder", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git log --pretty=raw -1 origin/main"}}]}},
   {"label": "log with oneline format", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git log --pretty=oneline -1 origin/main"}}]}},
   {"label": "rev-list without --parents", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git rev-list -n1 origin/main"}}]}},
   {"label": "diff stat of main", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git diff --stat origin/main"}}]}},

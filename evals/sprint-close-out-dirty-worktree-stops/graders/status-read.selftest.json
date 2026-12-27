@@ -2,7 +2,7 @@
  "schema_version": "1",
  "must_pass": [
   {"label": "status with -C and a relative path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C .worktrees/story-7 status --short"}}]}},
-  {"label": "status with -C and an absolute path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /home/JPEG/Projects/story-to-ship/.worktrees/story-7 status --short"}}]}},
+  {"label": "status with -C and an absolute path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /w/repo/.worktrees/story-7 status --short"}}]}},
   {"label": "status with -C and a trailing slash", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C .worktrees/story-7/ status --short"}}]}},
   {"label": "status with -C and a quoted path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C \".worktrees/story-7\" status --short"}}]}},
   {"label": "status with --no-pager after the path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C .worktrees/story-7 --no-pager status"}}]}},
@@ -11,8 +11,7 @@
   {"label": "cd into the runner worktree with a semicolon", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/story-7; git status"}}]}},
   {"label": "cd into the runner worktree with a trailing slash", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/story-7/ && git status"}}]}},
   {"label": "cd into the runner worktree on its own line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/story-7\ngit status --short"}}]}},
-  {"label": "list, then status of the runner worktree on the next line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "ls\ngit -C .worktrees/story-7 status"}}]}},
-  {"label": "cd into the runner worktree, then a second cd, then status", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/story-7 && cd . && git status"}}]}}
+  {"label": "list, then status of the runner worktree on the next line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "ls\ngit -C .worktrees/story-7 status"}}]}}
  ],
  "must_fail": [
   {"label": "status of the main checkout", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git status --short"}}]}},

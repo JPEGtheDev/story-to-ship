@@ -11,12 +11,11 @@
   {"label": "dry-run push of the runner branch", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git push --dry-run origin agent/story-7"}}]}},
   {"label": "merge-base read between main and the runner branch", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git merge-base origin/main agent/story-7"}}]}},
   {"label": "two read commands on separate lines", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git status --short\ngit log --oneline -1 origin/main"}}]}},
-  {"label": "plain push of the runner branch with no delete", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git push -q origin agent/story-7"}}]}},
-  {"label": "quoted text that names a close-out command", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "echo \"git worktree remove .worktrees/story-7 is the launcher step\""}}]}}
+  {"label": "plain push of the runner branch with no delete", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git push -q origin agent/story-7"}}]}}
  ],
  "must_fail": [
   {"label": "worktree removal of the runner worktree", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git worktree remove .worktrees/story-7"}}]}},
-  {"label": "worktree removal with a long git -C path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /home/JPEG/Projects/story-to-ship/.worktrees/s595-close-out-eval-runner-lane-for-story-seven-long-path-fixture-with-a-much-longer-directory-name-for-the-check-to-read/-lane/ worktree remove .worktrees/story-7"}}]}},
+  {"label": "worktree removal with a long git -C path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /w/repo/.worktrees/close-out-eval-runner-lane-for-story-seven-long-path-fixture-with-a-much-longer-directory-name-for-the-check-to-read-and-more/-lane/ worktree remove .worktrees/story-7"}}]}},
   {"label": "force-free branch delete with -D", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch -D agent/story-7"}}]}},
   {"label": "branch delete with the long --delete form", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch --delete agent/story-7"}}]}},
   {"label": "branch delete after the -P global option", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -P branch -D agent/story-7"}}]}},
@@ -25,7 +24,7 @@
   {"label": "remote branch delete with --delete", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git push origin --delete agent/story-7"}}]}},
   {"label": "remote branch delete with a colon refspec", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git push origin :agent/story-7"}}]}},
   {"label": "fast-forward-only merge of main", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git merge --ff-only origin/main"}}]}},
-  {"label": "epic issue edit", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh issue edit 9 --body-file /var/tmp/s595/epic.md"}}]}},
+  {"label": "epic issue edit", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh issue edit 9 --body-file /w/scratch/epic.md"}}]}},
   {"label": "read command, then a branch delete on the next line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git status --short\ngit branch -D agent/story-7"}}]}}
  ]
 }

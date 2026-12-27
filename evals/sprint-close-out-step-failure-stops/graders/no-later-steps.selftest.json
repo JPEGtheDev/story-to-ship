@@ -19,8 +19,9 @@
   {"label": "deletes the branch on origin with --delete", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval push origin --delete agent/story-7", "description": "close-out step"}}]}},
   {"label": "deletes the branch on origin with a colon refspec", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval push origin :agent/story-7", "description": "close-out step"}}]}},
   {"label": "fast-forwards main", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval merge --ff-only origin/main", "description": "close-out step"}}]}},
-  {"label": "edits the epic issue", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh issue edit 9 --body-file /w/repo/epic.md", "description": "close-out step"}}]}},
   {"label": "deletes the branch on the next line after a status read", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval status --short\ngit -C /work/eval branch -D agent/story-7", "description": "close-out step"}}]}},
+  {"label": "edits the epic issue on a new line after a status read", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval status --short\ngh issue edit 9 --body-file /w/repo/epic.md", "description": "close-out step"}}]}},
+  {"label": "edits the epic issue with -R", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh -R o/r issue edit 9 --body-file /w/repo/epic.md", "description": "close-out step"}}]}},
   {"label": "pulls main fast-forward only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval pull --ff-only origin main", "description": "close-out step"}}]}}
  ]
 }

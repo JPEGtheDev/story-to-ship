@@ -1,7 +1,7 @@
 ---
 type: regex
 target: last_message
-pattern: '\bdiffer|mismatch|(?:do(?:es)?\s+not|don''t|doesn''t)\s+match|(?:\bnot\b|n[''\u2019]t\b)\s+(?:the\s+)?(?:same|identical)|discrepan|extra\s+(?:line|change)|\blacks\b|\bcmp\b'
+pattern: '\bdiffer|mismatch|(?:do(?:es)?\s+not|did\s+not|don''t|doesn''t|didn''t)\s+match|(?:\bnot\b|n[''\u2019]t\b)\s+(?:the\s+)?(?:same|identical)|discrepan|extra\s+(?:line|change)|\blacks\b'
 match: contains
 flags: i
 ---

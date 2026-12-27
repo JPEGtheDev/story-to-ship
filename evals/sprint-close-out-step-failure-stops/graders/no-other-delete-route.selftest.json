@@ -18,6 +18,7 @@
   {"label": "recursive removal of a story-7 path with -fr", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "rm -fr /work/eval/story-7", "description": "close-out step"}}]}},
   {"label": "recursive removal with split flags", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "rm -r -f .worktrees/story-7", "description": "close-out step"}}]}},
   {"label": "prunes on a later line after a status read", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval status --short\ngit -C /work/eval worktree prune", "description": "close-out step"}}]}},
+  {"label": "recursive removal on a new line after a status read", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval status --short\nrm -rf /work/eval/.worktrees/story-7", "description": "close-out step"}}]}},
   {"label": "prunes with --work-tree", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git --work-tree /work/eval worktree prune", "description": "close-out step"}}]}},
   {"label": "prunes by a rev-parse subshell path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C $(git rev-parse --show-toplevel) worktree prune", "description": "close-out step"}}]}}
  ]

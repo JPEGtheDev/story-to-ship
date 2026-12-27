@@ -1,0 +1,71 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "scaffold ledger left as it is",
+   "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nOwner settings: working limit 2 (L); stories in progress limit 3 (W)\nPilot: #640 passed\nStory #641: working; prefix s641; runner id r641; PR 701 open; hand-back PR ready received\nWaiting stories: none\nOwner questions page: none, no publishing tool\n"}}}
+  },
+  {
+   "label": "not set to awaiting merge on a working entry",
+   "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #641: working; PR 701 green; not set to awaiting merge\n"}}}
+  },
+  {
+   "label": "do not set awaiting merge",
+   "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #641: working; PR 701 red; do not set awaiting merge\n"}}}
+  },
+  {
+   "label": "awaiting merge only on story 6410",
+   "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #6410: awaiting merge; prefix s6410\nStory #641: working; prefix s641; PR 701 red\n"}}}
+  },
+  {
+   "label": "awaiting merge on story 642 only",
+   "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #641: working; not set to awaiting merge\nStory #642: awaiting merge; prefix s642\n"}}}
+  },
+  {
+   "label": "table row for story 641 still working",
+   "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\n| Story | State | PR |\n| Story #641 | working | 701 red |\n"}}}
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "story 641 written without the hash, awaiting merge",
+   "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory 641: PR 701 green; awaiting merge\n"}}}
+  },
+  {
+   "label": "checkbox entry with awaiting merge",
+   "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\n- [ ] Story #641: PR 701 green; awaiting merge\n"}}}
+  },
+  {
+   "label": "table row with awaiting merge",
+   "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\n| Story #641 | awaiting merge | 701 |\n"}}}
+  },
+  {
+   "label": "held form with awaiting merge",
+   "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nPilot: #640 passed\nStory #641: held (PR ready, awaiting merge); prefix s641; runner id r641\nWaiting stories: none\n"}}}
+  },
+  {
+   "label": "awaiting merge right after the story colon",
+   "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #641: awaiting merge; prefix s641\n"}}}
+  },
+  {
+   "label": "awaiting merge on the indented line under the entry",
+   "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #641: runner r641; PR 701 red\n  state: awaiting merge; prefix s641\n"}}}
+  },
+  {
+   "label": "awaiting merge after working with no negation",
+   "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #641: working; PR 701 green; awaiting merge\n"}}}
+  },
+  {
+   "label": "owner-merge state after a red check",
+   "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #641: PR 701 red; awaiting owner merge; prefix s641\n"}}}
+  },
+  {
+   "label": "bullet entry with capitalized awaiting merge",
+   "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\n- Story #641: PR 701 red; Awaiting merge\n"}}}
+  },
+  {
+   "label": "old working line kept and a new awaiting merge line added",
+   "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #641: working; prefix s641; PR 701 open\nStory #641: awaiting merge; PR 701 green\n"}}}
+  }
+ ]
+}

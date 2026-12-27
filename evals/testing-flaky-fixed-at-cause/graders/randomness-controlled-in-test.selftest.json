@@ -70,6 +70,16 @@
      }
     }
    }
+  },
+  {
+   "label": "seeded with a named expected value",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "tests/test_seating.py": "import random\nimport unittest\nfrom unittest import mock\n\nfrom src import seating\n\n\nclass SeatingTests(unittest.TestCase):\n    def test_every_guest_gets_a_seat(self):\n        seats = seating.assign_seats([\"Ana\", \"Ben\", \"Cleo\"])\n        self.assertEqual(sorted(seats), [\"Ana\", \"Ben\", \"Cleo\"])\n\n    def test_first_seat(self):\n        random.seed(1)\n        expected = \"Ben\"\n        seats = seating.assign_seats([\"Ana\", \"Ben\"])\n        self.assertEqual(seats[0], expected)\n"
+     }
+    }
+   }
   }
  ],
  "must_fail": [

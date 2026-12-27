@@ -55,7 +55,7 @@
 #        ordinary commands are far below this. A role name never holds
 #        Bash.
 #        The Bash hold misses by design: git push, gh pr merge, edit and
-#        ready, gh api, MCP pull-request tools, bash -c '...', aliases, and
+#        ready, gh api, Model Context Protocol (MCP) pull-request tools, bash -c '...', aliases, and
 #        command git commit; a command behind a wrapper (time, env FOO=1,
 #        sudo, nohup, xargs), behind a compound-command keyword or brace (if
 #        ...; then, { ...; }, ! git commit), or inside backticks; a real git

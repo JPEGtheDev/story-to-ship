@@ -1954,6 +1954,7 @@ class TestBootstrapAndReloadGates(
         self.assertIn(expected_read_file_marker, before_read["reason"])
         self.assertIn(expected_skills_tag, before_read["reason"])
         self.assertNotIn(forbidden_phrase, before_read["reason"])
+        self.assertNotIn("The Skill tool", before_read["reason"])
         self.assertEqual(after_first_read["decision"], expected_decision)
         self.assertIn(expected_second_skill, after_first_read["reason"])
         self.assertEqual(after_both_read, expected_allow)

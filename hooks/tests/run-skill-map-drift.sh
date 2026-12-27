@@ -51,8 +51,8 @@ require_file "gates file (hooks/pre-message-gates.md)" "$GATES_FILE"
 require_file "bootstrap skill (skills/session-bootstrap/SKILL.md)" "$BOOTSTRAP_SKILL"
 
 # Extract core-tagged skill names: a pipe-table row whose Tier cell (the
-# second of three columns in the Core Skill Tags table, matched by
-# `^\|.*\|[[:space:]]*core[[:space:]]*\|`) is the literal word "core",
+# second of three columns in the Core Skill Tags table) is the literal
+# word "core" (matched across any non-first cell by `^\|.*\|[[:space:]]*core[[:space:]]*\|`),
 # with the skill name as the first backtick-quoted token on that line.
 # Dedup preserves first-seen order. A core-tagged row whose skill name
 # cannot be extracted is a loud FAIL, not a silent skip -- an unextractable

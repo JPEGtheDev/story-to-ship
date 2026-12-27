@@ -29,8 +29,8 @@
 # flag files, the loaded-skills list, or the pending list, so this hook
 # allows silently.
 #
-# Concurrency: updates to .skills-loaded-<session_id> and
-# .reload-pending-<session_id> are serialized per session under an advisory
+# Concurrency: updates to .skills-loaded-<session_id>,
+# .reload-pending-<session_id>, and .reload-fresh-<session_id> are serialized per session under an advisory
 # exclusive lock on $STATE_DIR/.reload-lock-<session_id> (never unlinked).
 # Uses flock(1) when available, otherwise falls back to Python's
 # fcntl.flock(LOCK_EX) around the entire read-modify-write, or to unlocked

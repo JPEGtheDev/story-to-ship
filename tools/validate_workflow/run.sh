@@ -543,6 +543,7 @@ result_stem() {
 # and .rc); the pair ID:PID is appended to RUN_PAIRS, which keeps the pid until reap_one has waited
 # for it. TMP/go.ID marks the job as started.
 start_job() {
+  # Case par-kill-worker kills the wrapper, the grandparent of the probe's shell: keep both subshell layers here.
   sj_id=$1 sj_kind=$2
   shift 2
   result_stem "$sj_id"

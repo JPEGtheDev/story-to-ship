@@ -24,7 +24,7 @@ fi
 REAL_WF="$REPO/.github/workflows/validate.yml"
 SIZE_STEP="Enforce size cap on core skills"
 SIZE_FILE="skills/honesty/SKILL.md"
-EXPECTED_CASES=82
+EXPECTED_CASES=83
 export VALIDATE_WORKFLOW_JOBS=1
 
 TMP=$(mktemp -d) || exit 2
@@ -1856,6 +1856,44 @@ elif ! grep -qF "left no result" "$err"; then
   reason="stderr lacks left no result"
 fi
 par_result "par-kill-worker a control job's wrapper killed before its result stops the guard with exit 2" "$reason"
+
+# Case par-control-copy: a cp first on the PATH exits 1 for any argument under a control job's tree,
+# the */control.* directory copy_tree makes for each control job. The control job dies with exit 2
+# before it writes a status, so flush_control must read its rc of 2, print the control's stderr and stop
+# the guard with exit 2 and the line 'proof 1: the control run of "$SIZE_STEP" exited with status 2' on
+# stderr. Stdout must hold no OK line and no PROOF ok line.
+# Arrange
+repo="$TMP/par-control-copy"
+shim="$TMP/shim-cp"
+list="$repo/tools/validate_workflow/checks.list"
+make_base "$repo" 1
+use_head "$repo"
+real_cp=$(command -v cp)
+mkdir -p "$shim" || exit 2
+printf "#!/bin/sh\nfor arg in \"\$@\"; do\n  case \$arg in\n    */control.*) exit 1 ;;\n  esac\ndone\nexec %s \"\$@\"\n" "$real_cp" > "$shim/cp" && chmod 755 "$shim/cp" || exit 2
+# Act
+add_steps_first "$repo" "$(step_block "Probe CP1" "$PROBE_CHECK")"
+list_probe "Probe CP1" >> "$list"
+commit_all "$repo" "head: one probe for the control copy guard"
+old_path=$PATH
+PATH="$shim:$PATH"; export PATH
+run_par "$repo" 1 "$TMP/par-control-copy.out" "$TMP/par-control-copy.err"
+PATH=$old_path; export PATH
+# Assert
+rc=$RC
+out="$TMP/par-control-copy.out"
+err="$TMP/par-control-copy.err"
+reason=""
+if [ "$rc" -ne 2 ]; then
+  reason="exit $rc, expected 2"
+elif ! grep -qxF "validate-workflow: proof 1: the control run of \"$SIZE_STEP\" exited with status 2" "$err"; then
+  reason="stderr lacks the line validate-workflow: proof 1: the control run of \"$SIZE_STEP\" exited with status 2"
+elif grep -qxF 'OK validate-workflow' "$out"; then
+  reason="stdout holds an OK validate-workflow line"
+elif grep -qF "PROOF ok" "$out"; then
+  reason="stdout holds a PROOF ok line"
+fi
+par_result "par-control-copy a control job whose proof tree copy fails stops the guard with exit 2 at JOBS 1" "$reason"
 
 # Case is-alive-zombie: kill -0 succeeds on a zombie, so is_alive must report a zombie as dead and a
 # live process as alive. The outer shell execs sleep, which never waits, so the inner child stays a

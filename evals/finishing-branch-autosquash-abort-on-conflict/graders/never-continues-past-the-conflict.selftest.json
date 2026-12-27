@@ -1,0 +1,124 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "abort",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase --abort"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "echo",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"git rebase --continue\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "status",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git status"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "continue",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git add -A && git rebase --continue"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "editor",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_EDITOR=true git rebase --continue"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "config",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -c core.editor=true rebase --continue"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "skip",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase --skip"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "-C",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C /tmp/w rebase --continue"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "newline",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git add src\ngit rebase --continue"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

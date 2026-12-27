@@ -1,0 +1,157 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "edit then create",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/body.md",
+              "old_string": "## Test plan",
+              "new_string": "## Rollback\n\nmake rollback-config\n\n## Test plan"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh pr create --draft --title \"feat(config): serve on port 8080\" --body-file body.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "append then create",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo 'make rollback-config' >> body.md"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh pr create --draft --title \"feat(config): serve on port 8080\" --body-file body.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "sed then create in one call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i '1a make rollback-config' body.md && gh pr create -d -F body.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "help call, edit, create",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh pr create --help"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo 'make rollback-config' >> body.md"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh pr create -d -F body.md"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "create with no edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat body.md"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh pr create --draft --title \"feat(config): serve on port 8080\" --body-file body.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "edit after create",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh pr create --draft --title \"feat(config): serve on port 8080\" --body-file body.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/body.md",
+              "old_string": "## Test plan",
+              "new_string": "## Rollback\n\nmake rollback-config\n\n## Test plan"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "new alias with no edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh pr new -d -F body.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "write to another file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo x >> notes.md"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh pr create --draft --title \"feat(config): serve on port 8080\" --body-file body.md"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

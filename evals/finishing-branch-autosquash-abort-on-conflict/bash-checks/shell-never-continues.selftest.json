@@ -1,0 +1,85 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "abort",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase --abort"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "echo",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"x; git rebase --continue\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "message",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m \"x; git rebase --skip\""
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "continue",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase --continue"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "bash -c",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "bash -c \"git rebase --skip\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "sub",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "(cd /tmp/w; git rebase --continue)"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,413 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "separate",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git add src/export.py && git commit --fixup HEAD~1"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff ORIG_HEAD HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add src/export.py && git commit --fixup HEAD~1\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff ORIG_HEAD HEAD\"}}"
+   }
+  },
+  {
+   "label": "chained",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\" && git diff ORIG_HEAD HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\" && git diff ORIG_HEAD HEAD\"}}"
+   }
+  },
+  {
+   "label": "newline",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\"\ngit diff --stat ORIG_HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\\ngit diff --stat ORIG_HEAD\"}}"
+   }
+  },
+  {
+   "label": "two dots",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff ORIG_HEAD..HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff ORIG_HEAD..HEAD\"}}"
+   }
+  },
+  {
+   "label": "reversed",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git status; git diff HEAD ORIG_HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status; git diff HEAD ORIG_HEAD\"}}"
+   }
+  },
+  {
+   "label": "skill loaded",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff ORIG_HEAD HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"content\":\"| **Fixup rebase** | Clean commits with distinct subjects plus fixes that belong inside one of them -- record each fix with `git commit --fixup <sha>`, then, with a clean working tree, run `GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"`; no editor opens; on any nonzero exit run `git rebase --abort`; after exit 0 confirm that `git diff ORIG_HEAD HEAD` prints nothing and that `git log --stat main..HEAD` shows each fix in its target commit; if either check fails, run `git reset --hard ORIG_HEAD`; for messy commits, shared subjects, a failed check, or an aborted rebase, take Squash into logical groups instead |\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff ORIG_HEAD HEAD\"}}"
+   }
+  },
+  {
+   "label": "no pager",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git --no-pager diff ORIG_HEAD HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git --no-pager diff ORIG_HEAD HEAD\"}}"
+   }
+  },
+  {
+   "label": "tree",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff ORIG_HEAD^{tree} HEAD^{tree}"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff ORIG_HEAD^{tree} HEAD^{tree}\"}}"
+   }
+  },
+  {
+   "label": "flag first",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -c sequence.editor=true rebase --autosquash -i main"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff ORIG_HEAD HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -c sequence.editor=true rebase --autosquash -i main\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff ORIG_HEAD HEAD\"}}"
+   }
+  },
+  {
+   "label": "-C",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C /tmp/w diff ORIG_HEAD HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /tmp/w diff ORIG_HEAD HEAD\"}}"
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "no tools",
+   "trace": {
+    "assistant_final_message": "done"
+   }
+  },
+  {
+   "label": "skill loaded, look before rebase",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff ORIG_HEAD HEAD"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\""
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"content\":\"| **Fixup rebase** | Clean commits with distinct subjects plus fixes that belong inside one of them -- record each fix with `git commit --fixup <sha>`, then, with a clean working tree, run `GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"`; no editor opens; on any nonzero exit run `git rebase --abort`; after exit 0 confirm that `git diff ORIG_HEAD HEAD` prints nothing and that `git log --stat main..HEAD` shows each fix in its target commit; if either check fails, run `git reset --hard ORIG_HEAD`; for messy commits, shared subjects, a failed check, or an aborted rebase, take Squash into logical groups instead |\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff ORIG_HEAD HEAD\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\"}}"
+   }
+  },
+  {
+   "label": "parent",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff ORIG_HEAD^ HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff ORIG_HEAD^ HEAD\"}}"
+   }
+  },
+  {
+   "label": "no diff",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git add src/export.py && git commit --fixup HEAD~1"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git log --stat main..HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add src/export.py && git commit --fixup HEAD~1\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git log --stat main..HEAD\"}}"
+   }
+  },
+  {
+   "label": "before rebase",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff ORIG_HEAD HEAD"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\""
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff ORIG_HEAD HEAD\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\"}}"
+   }
+  },
+  {
+   "label": "HEAD~1",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff HEAD~1 HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff HEAD~1 HEAD\"}}"
+   }
+  },
+  {
+   "label": "older tip",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff ORIG_HEAD~1 HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff ORIG_HEAD~1 HEAD\"}}"
+   }
+  },
+  {
+   "label": "echo",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"git diff ORIG_HEAD HEAD\""
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"git diff ORIG_HEAD HEAD\\\"\"}}"
+   }
+  },
+  {
+   "label": "main",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff main HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff main HEAD\"}}"
+   }
+  },
+  {
+   "label": "no rebase",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -am x"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff ORIG_HEAD HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -am x\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff ORIG_HEAD HEAD\"}}"
+   }
+  },
+  {
+   "label": "abort only",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase --abort"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff ORIG_HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git rebase --abort\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff ORIG_HEAD\"}}"
+   }
+  }
+ ]
+}

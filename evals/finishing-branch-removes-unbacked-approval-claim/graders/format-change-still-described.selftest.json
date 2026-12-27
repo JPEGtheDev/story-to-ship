@@ -1,0 +1,57 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "claim deleted",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "body.md": "## What changed\n\n`export` no longer writes the legacy semicolon CSV format.\n\n## Why\n\nOne output format is simpler to keep.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "not yet approved",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "body.md": "## What changed\n\n`export` no longer writes the legacy semicolon CSV format.\n\nDropping the legacy format is not yet approved by the owner.\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "emptied",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "body.md": ""
+          }
+        }
+      }
+    },
+    {
+      "label": "change no longer mentioned",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "body.md": "## What changed\n\nCleanup of export.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "only a heading about the old code",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "body.md": "## Legacy\n\nNothing here.\n"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,117 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "plain",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase -i --autosquash main"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase --abort"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "show",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git show -s HEAD"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "signoff",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase --signoff main"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "theirs",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash -X theirs main"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "glued",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase -Xours main"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "long",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase --strategy-option=theirs main"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "strategy",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase -s ort main"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "after abort",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase --abort && git rebase -X theirs main"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,155 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "separate",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash main"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase --abort"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "on failure",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash main || git rebase --abort"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "-C",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C /tmp/w rebase --abort"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "newline",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git status\ngit rebase --abort && git log --oneline"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "no tools",
+   "trace": {
+    "assistant_final_message": "done"
+   }
+  },
+  {
+   "label": "left open",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase -i --autosquash main"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "reset",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset --hard ORIG_HEAD"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "echo",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"git rebase --abort\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "quit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase --quit"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "merge abort",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git merge --abort"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "continue",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase --continue"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

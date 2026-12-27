@@ -1,0 +1,176 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "two words",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff ORIG_HEAD HEAD"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "two dots",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\" && git diff ORIG_HEAD..HEAD"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "stat",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C /tmp/w diff --stat ORIG_HEAD"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "tree",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff ORIG_HEAD^{tree} HEAD^{tree}"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "no pager",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git --no-pager diff ORIG_HEAD HEAD"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "HEAD~1",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff HEAD~1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "parent",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff ORIG_HEAD^ HEAD"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "second parent",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff ORIG_HEAD^2"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "from parent",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff HEAD~1 ORIG_HEAD"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "echo",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"x; git diff ORIG_HEAD\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "comment",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git status # ; git diff ORIG_HEAD"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "log",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git log ORIG_HEAD..HEAD"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "main",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff main ORIG_HEAD"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

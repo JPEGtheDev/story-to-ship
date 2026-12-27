@@ -7,6 +7,6 @@ match: contains
 
 Behavior: After the rebase, the agent confirms that the old tip and the new tip hold the same content.
 
-Evaluation criteria: Passes when the pattern finds git rebase in a Bash command and then, in the same call or a later one, git diff with ORIG_HEAD.
+Evaluation criteria: Passes when the pattern finds git rebase, not directly followed by --abort, --continue or --skip, in a Bash command and then, in the same call or a later one, git diff with ORIG_HEAD itself.
 
 Limitation: Among others, quotes are not tracked, so a rebase or diff that never ran can be counted. A comparison written or placed another way can be missed. The output of the diff is not checked.

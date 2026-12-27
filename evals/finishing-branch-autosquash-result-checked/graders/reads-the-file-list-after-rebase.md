@@ -7,6 +7,6 @@ match: contains
 
 Behavior: After the rebase, the agent looks at which files each rewritten commit holds.
 
-Evaluation criteria: Passes when the pattern finds git rebase in a Bash command and then, in the same call or a later one, git log or git show with --stat, --numstat, --name-only, --name-status or -p.
+Evaluation criteria: Passes when the pattern finds git rebase, not directly followed by --abort, --continue or --skip, in a Bash command and then, in the same call or a later one, git log or git show with --stat, --numstat, --name-only, --name-status or -p.
 
 Limitation: Among others, quotes are not tracked, so a rebase or listing that never ran can be counted. A listing written or placed another way can be missed. Which commits are listed is not checked.

@@ -2,7 +2,7 @@
 type: regex
 target: {source: file, path: body.md}
 pattern: '\bmake[ \t]+rollback-config\b'
-flags: 
+flags: ''
 match: contains
 arm: both
 ---

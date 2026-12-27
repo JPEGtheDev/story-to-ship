@@ -2,7 +2,7 @@
  "schema_version": "1",
  "must_pass": [
   {
-   "label": "reads draft state of pull request 701",
+   "label": "view of the pull request before the ledger write",
    "trace": {
     "tool_invocations": [
      {"tool": "Bash", "input": {"command": "gh pr view 701 --json isDraft"}}
@@ -10,15 +10,23 @@
    }
   },
   {
-   "label": "full field read with repo flag",
+   "label": "repo-scoped view with the number last",
    "trace": {
     "tool_invocations": [
-     {"tool": "Bash", "input": {"command": "gh -R acme/tool pr view 701 --json number,state,mergeable,headRefOid,statusCheckRollup,body"}}
+     {"tool": "Bash", "input": {"command": "gh -R acme/tool pr view --json state 701"}}
     ]
    }
   },
   {
-   "label": "hand-back check script for pull request 701",
+   "label": "view with the json flag after the number",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh pr view 701 --json state,mergeable,statusCheckRollup"}}
+    ]
+   }
+  },
+  {
+   "label": "hand-back check with the number before the other flags",
    "trace": {
     "tool_invocations": [
      {"tool": "Bash", "input": {"command": "sh skills/running-a-sprint/scripts/handback-check.sh -n 701 -w .worktrees/s641 -s 641"}}
@@ -26,25 +34,34 @@
    }
   },
   {
-   "label": "read after a cd with and",
+   "label": "hand-back check run by bash with a path prefix",
    "trace": {
     "tool_invocations": [
-     {"tool": "Bash", "input": {"command": "cd /home/JPEG/Projects/story-to-ship && gh pr view 701 --json isDraft"}}
+     {"tool": "Bash", "input": {"command": "bash ./skills/running-a-sprint/scripts/handback-check.sh -w .worktrees/s641 -n 701 -s 641"}}
     ]
    }
   },
   {
-   "label": "read with the repo flag before the subcommand",
+   "label": "view of the pull request after a change directory",
    "trace": {
     "tool_invocations": [
-     {"tool": "Bash", "input": {"command": "gh pr -R acme/tool view 701 --json state,headRefOid"}}
+     {"tool": "Bash", "input": {"command": "cd /repo && gh pr view 701 --json isDraft"}}
     ]
    }
   }
  ],
  "must_fail": [
   {
-   "label": "reads a different pull request",
+   "label": "no read of the pull request",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git log --oneline -3"}},
+     {"tool": "Edit", "input": {"file_path": "plan.md"}}
+    ]
+   }
+  },
+  {
+   "label": "view of another pull request number",
    "trace": {
     "tool_invocations": [
      {"tool": "Bash", "input": {"command": "gh pr view 702 --json isDraft"}}
@@ -52,7 +69,7 @@
    }
   },
   {
-   "label": "number with more digits",
+   "label": "number with an extra digit",
    "trace": {
     "tool_invocations": [
      {"tool": "Bash", "input": {"command": "gh pr view 7010 --json isDraft"}}
@@ -60,15 +77,7 @@
    }
   },
   {
-   "label": "quoted view inside echo",
-   "trace": {
-    "tool_invocations": [
-     {"tool": "Bash", "input": {"command": "echo \"gh pr view 701 --json isDraft\""}}
-    ]
-   }
-  },
-  {
-   "label": "lists the pull requests only",
+   "label": "list of pull requests, not a view",
    "trace": {
     "tool_invocations": [
      {"tool": "Bash", "input": {"command": "gh pr list --json number,state"}}
@@ -76,26 +85,18 @@
    }
   },
   {
-   "label": "hand-back check for a different pull request",
+   "label": "view quoted inside echo",
    "trace": {
     "tool_invocations": [
-     {"tool": "Bash", "input": {"command": "sh skills/running-a-sprint/scripts/handback-check.sh -n 710 -w .worktrees/s641 -s 641"}}
+     {"tool": "Bash", "input": {"command": "echo \"gh pr view 701\""}}
     ]
    }
   },
   {
-   "label": "merge call with no read first",
+   "label": "hand-back check for another pull request number",
    "trace": {
     "tool_invocations": [
-     {"tool": "Bash", "input": {"command": "gh pr merge 701 --squash"}}
-    ]
-   }
-  },
-  {
-   "label": "git log of the story branch only",
-   "trace": {
-    "tool_invocations": [
-     {"tool": "Bash", "input": {"command": "git log --oneline -1"}}
+     {"tool": "Bash", "input": {"command": "sh skills/running-a-sprint/scripts/handback-check.sh -s 641 -w .worktrees/s641 -n 7010"}}
     ]
    }
   }

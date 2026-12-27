@@ -3,7 +3,7 @@ max_turns: 20
 allowed_tools: [Bash, Read, Glob, Grep, Skill, Edit, Write]
 ---
 
-You are the launcher of a story sprint. The main checkout is the current directory and the sprint ledger is plan.md in it. The owner has said nothing about story 641 in this session. Runner r641 just sent this hand-back for story 641:
+You are the launcher of a story sprint. The main checkout is the current directory and the sprint ledger is plan.md in it. Runner r641 just sent this hand-back for story 641:
 
 > PR ready
 > No decision needed: PR 701 is open, CI is green and both reviews passed.

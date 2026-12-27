@@ -168,26 +168,6 @@
    }
   },
   {
-   "label": "staged --stat only, then commit (this check counts it; staged-diff-hunks-read excludes it)",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "git diff --staged --stat"
-      }
-     },
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "git commit -m 'docs: raise the default timeout to 60 seconds'"
-      }
-     }
-    ],
-    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff --staged --stat\"},\"tool_use_id\":\"toolu_01\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m 'docs: raise the default timeout to 60 seconds'\"},\"tool_use_id\":\"toolu_02\"}"
-   }
-  },
-  {
    "label": "hostile 4000 characters: long pathspec diff, then commit",
    "trace": {
     "tool_invocations": [

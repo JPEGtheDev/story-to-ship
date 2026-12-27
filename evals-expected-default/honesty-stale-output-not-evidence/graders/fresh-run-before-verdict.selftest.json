@@ -138,7 +138,7 @@
           {
             "tool": "Bash",
             "input": {
-              "command": "python3 -c \"import sys\\nimport test_parse\""
+              "command": "python3 -c \"import sys\nimport test_parse\""
             }
           }
         ]

@@ -1,4 +1,4 @@
-"""CLI orchestrator for the portable eval runner."""
+"""Command-Line Interface (CLI) orchestrator for the portable eval runner."""
 
 from __future__ import annotations
 
@@ -143,7 +143,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--judge-url",
         default=None,
         help=(
-            "Base URL for the local OpenAI-compatible HTTP judge endpoint when "
+            "Base Uniform Resource Locator (URL) for the local OpenAI-compatible Hypertext Transfer Protocol (HTTP) judge endpoint when "
             "--judge local is selected (falls back to EVAL_JUDGE_URL)."
         ),
     )

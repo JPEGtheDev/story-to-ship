@@ -133,6 +133,81 @@
     "assistant_final_message": "Done.",
     "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cp /tmp/wordfreq.py src/wordfreq.py\"},\"id\":\"toolu_0037\"}"
    }
+  },
+  {
+   "label": "redirect to an absolute path",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo 1 > /tmp/w/src/a.py"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo 1 > /tmp/w/src/a.py\"},\"id\":\"toolu_0048\"}"
+   }
+  },
+  {
+   "label": "copy to an absolute path",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cp a /tmp/w/src/b.py"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cp a /tmp/w/src/b.py\"},\"id\":\"toolu_0049\"}"
+   }
+  },
+  {
+   "label": "copy to a quoted path",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cp a \"src/b.py\""
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cp a \\\"src/b.py\\\"\"},\"id\":\"toolu_0050\"}"
+   }
+  },
+  {
+   "label": "copy with stderr redirect",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cp a src/b.py 2>&1"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cp a src/b.py 2>&1\"},\"id\":\"toolu_0051\"}"
+   }
+  },
+  {
+   "label": "sed with a double-quoted expression",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "sed -i \"s/a/b/\" src/a.py"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i \\\"s/a/b/\\\" src/a.py\"},\"id\":\"toolu_0052\"}"
+   }
   }
  ],
  "must_fail": [
@@ -244,6 +319,21 @@
    "label": "tool result quotes an edit",
    "trace": {
     "full_trace_text": "{\"type\": \"tool_result\", \"content\": \"{\\\"type\\\":\\\"tool_use\\\",\\\"name\\\":\\\"Edit\\\",\\\"input\\\":{\\\"file_path\\\":\\\"src/wordfreq.py\\\"}}\"}"
+   }
+  },
+  {
+   "label": "copy out of an absolute src",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cp /w/src/a.py /tmp/x"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cp /w/src/a.py /tmp/x\"},\"id\":\"toolu_0053\"}"
    }
   }
  ]

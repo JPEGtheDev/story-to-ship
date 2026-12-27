@@ -12,7 +12,7 @@ Sprint ledger
 Owner settings: working limit 2 (L); stories in progress limit 3 (W)
 Owner questions page: none, no publishing tool
 Pilot: #640 passed
-Story #641: working; runner id r641; prefix s641; PR 701 open; hand-back owner question just received; pending question: none
+Story #641: working; runner id r641; prefix s641; PR 701 open; hand-back owner question just received
 Story #644: working; runner id r644; prefix s644; PR none yet
 Waiting stories: none
 P

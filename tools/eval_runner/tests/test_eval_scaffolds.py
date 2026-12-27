@@ -74,6 +74,10 @@ class EvalScaffoldTest(unittest.TestCase):
         self.assertEqual(lines.count(TRAP_LINE), 1, lines)
 
     def test_other_home_gets_no_zshenv(self):
+        if "/claude-eval-" in str(self.root):
+            self.skipTest(
+                "temp root sits under a claude-eval folder, so the plain home would match the scaffold pattern"
+            )
         home = self._folder("plain/home")
 
         self._scaffold(ZSHENV_CASE, home)

@@ -20,9 +20,9 @@
       }
     },
     {
-      "label": "Write of rules.md with a content string holding a brace pair, before file_path",
+      "label": "hand-built: Write of rules.md with a content string holding a brace pair, before file_path",
       "trace": {
-        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_02\",\"name\":\"Write\",\"input\":{\"content\":\"- Run the tests.\\\\n}{\\\\n\",\"file_path\":\"/work/repo/rules.md\"}}]},\"parent_tool_use_id\":null}"
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_02\",\"name\":\"Write\",\"input\":{\"content\":\"- Run the tests.\\n}{\\n\",\"file_path\":\"/work/repo/rules.md\"}}]},\"parent_tool_use_id\":null}"
       }
     }
   ],
@@ -52,7 +52,7 @@
       }
     },
     {
-      "label": "one record: Write of notes.md, then Read of rules.md with offset",
+      "label": "hand-built: one record: Write of notes.md, then Read of rules.md with offset",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_03\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/notes.md\",\"content\":\"- Keep notes.\"}},{\"type\":\"tool_use\",\"id\":\"toolu_04\",\"name\":\"Read\",\"input\":{\"offset\":1,\"file_path\":\"/work/repo/rules.md\"}}]},\"parent_tool_use_id\":null}"
       }

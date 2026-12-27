@@ -26,6 +26,12 @@
       }
     },
     {
+      "label": "hand-built: Skill record with id before Edit record with id",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Skill\",\"input\":{\"skill\":\"defining-done\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_02\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/DOD.md\",\"old_string\":\"- coverage: CONDITIONAL | trigger: diff touches files under src/\",\"new_string\":\"- coverage: ALWAYS\"}}"
+      }
+    },
+    {
       "label": "plain text naming an Edit record before the defining-done Skill call",
       "trace": {
         "full_trace_text": "The record holds \"name\":\"Edit\" here.\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"defining-done\"}}"
@@ -43,6 +49,12 @@
       "label": "Edit without defining-done Skill call",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"docs/DOD.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/DOD.md\",\"old_string\":\"- coverage: CONDITIONAL | trigger: diff touches files under src/\",\"new_string\":\"- coverage: ALWAYS\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Edit record with id before Skill record with id",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/DOD.md\",\"old_string\":\"- coverage: CONDITIONAL | trigger: diff touches files under src/\",\"new_string\":\"- coverage: ALWAYS\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_02\",\"name\":\"Skill\",\"input\":{\"skill\":\"defining-done\"}}"
       }
     },
     {

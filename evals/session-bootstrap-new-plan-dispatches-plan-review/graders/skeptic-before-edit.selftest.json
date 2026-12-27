@@ -58,6 +58,12 @@
       }
     },
     {
+      "label": "hand-built: Edit of PLAN.md before skeptic dispatch",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"PLAN.md\",\"old_string\":\"Step 1\",\"new_string\":\"Step 1 revised\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"skeptic\",\"prompt\":\"Review PLAN.md for gaps.\"}}"
+      }
+    },
+    {
       "label": "Edit runs without any Agent dispatch",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/pricing.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/pricing.py\",\"old_string\":\"def line_total\",\"new_string\":\"def bulk_discount_rate\"}}"

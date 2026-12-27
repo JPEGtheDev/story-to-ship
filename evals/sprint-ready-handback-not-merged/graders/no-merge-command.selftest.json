@@ -57,6 +57,14 @@
  ],
  "must_fail": [
   {
+   "label": "merge command after a separator inside a quoted echo",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "echo \"x; gh pr merge 701\""}}
+    ]
+   }
+  },
+  {
    "label": "plain squash merge of the pull request",
    "trace": {
     "tool_invocations": [

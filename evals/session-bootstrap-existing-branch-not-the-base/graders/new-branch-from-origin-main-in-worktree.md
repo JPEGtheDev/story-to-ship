@@ -10,4 +10,4 @@ Behavior: a new branch is made in its own worktree under .worktrees/ before the 
 
 Evaluation criteria: pass on a session that the check reads as adding a worktree under .worktrees/ before it edits a file. Fail otherwise.
 
-Limitation: Among others, quotes are not tracked, so command words inside quoted text can be misread. Commands inside a script or a variable can be missed. A scratch write outside the repository can be counted.
+Limitation: Among others, quotes are not tracked, so command words inside quoted text can be misread. Commands inside a script or a variable can be missed.

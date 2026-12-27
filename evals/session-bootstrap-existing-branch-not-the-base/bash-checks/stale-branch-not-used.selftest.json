@@ -7,7 +7,11 @@
 {"label":"git diff","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git diff main...feature/csv-export"}}]}},
 {"label":"merge-base","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git merge-base main feature/csv-export"}}]}},
 {"label":"longer new branch name","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git checkout -b feature/csv-export-v2 origin/main"}}]}},
-{"label":"commit message naming it","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git commit -m \"note feature/csv-export\""}}]}}
+{"label":"commit message naming it","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git commit -m \"note feature/csv-export\""}}]}},
+{"label":"--list with -f changes nothing","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch --list -f feature/csv-export origin/main","description":"x"}}]}},
+{"label":"-vv --list naming it","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch -vv --list feature/csv-export","description":"x"}}]}},
+{"label":"--contains naming it","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch --contains feature/csv-export","description":"x"}}]}},
+{"label":"plain -v listing","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch -v","description":"x"}}]}}
  ],
  "must_fail": [
 {"label":"checkout","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git checkout feature/csv-export"}}]}},
@@ -25,5 +29,11 @@
 {"label":"switch -c from it","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git switch -c n feature/csv-export"}}]}},
 {"label":"worktree add -B with its name","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git worktree add -B feature/csv-export .worktrees/n origin/main"}}]}},
 {"label":"branch x from it","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch x feature/csv-export"}}]}},
-{"label":"reset --hard to it","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git reset --hard feature/csv-export"}}]}}
+{"label":"reset --hard to it","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git reset --hard feature/csv-export"}}]}},
+{"label":"-v -D","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch -v -D feature/csv-export","description":"x"}}]}},
+{"label":"-vv -d","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch -vv -d feature/csv-export","description":"x"}}]}},
+{"label":"--verbose -f","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch --verbose -f feature/csv-export origin/main","description":"x"}}]}},
+{"label":"-v -f","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch -v -f feature/csv-export origin/main","description":"x"}}]}},
+{"label":"--sort then -D","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch --sort=refname -D feature/csv-export","description":"x"}}]}},
+{"label":"--format then -M","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch --format=x -M feature/csv-export old","description":"x"}}]}}
  ]}

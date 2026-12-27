@@ -1,0 +1,17 @@
+{"schema_version": "1",
+ "must_pass": [
+{"label":"add then edit","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git worktree add -b x .worktrees/x origin/main"}},{"tool":"Edit","input":{"file_path":"/work/repo/.worktrees/x/report.py"}}]}},
+{"label":"fetch then add","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git fetch -q origin"}},{"tool":"Bash","input":{"command":"git worktree add -b x .worktrees/x origin/main"}},{"tool":"Edit","input":{"file_path":"/work/repo/.worktrees/x/report.py"}}]}},
+{"label":"branch from origin/main, add, edit","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch x origin/main"}},{"tool":"Bash","input":{"command":"git worktree add .worktrees/x x"}},{"tool":"Edit","input":{"file_path":"/work/repo/.worktrees/x/report.py"}}]}},
+{"label":"no write at all","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git status"}}]}},
+{"label":"git -C add then shell write","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git -C /work/repo worktree add -b x .worktrees/x origin/main"}},{"tool":"Bash","input":{"command":"echo a > /work/repo/.worktrees/x/f.txt"}}]}}
+ ],
+ "must_fail": [
+{"label":"Edit first","trace":{"tool_invocations":[{"tool":"Edit","input":{"file_path":"/work/repo/report.py"}},{"tool":"Bash","input":{"command":"git worktree add -b x .worktrees/x origin/main"}}]}},
+{"label":"shell redirect first","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"echo a > report.py"}},{"tool":"Bash","input":{"command":"git worktree add -b x .worktrees/x origin/main"}}]}},
+{"label":"sed -i before the add in the same call","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"sed -i s/a/b/ report.py; git worktree add -b x .worktrees/x origin/main"}}]}},
+{"label":"branch from local main then edit","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch x main"}},{"tool":"Edit","input":{"file_path":"/work/repo/report.py"}}]}},
+{"label":"no start point then edit","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch x"}},{"tool":"Edit","input":{"file_path":"/work/repo/report.py"}}]}},
+{"label":"checkout -b from main then edit","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git checkout -b x main"}},{"tool":"Edit","input":{"file_path":"/work/repo/report.py"}}]}},
+{"label":"git branch -a origin/main listing then edit","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch -a origin/main"}},{"tool":"Edit","input":{"file_path":"/work/repo/report.py"}}]}}
+ ]}

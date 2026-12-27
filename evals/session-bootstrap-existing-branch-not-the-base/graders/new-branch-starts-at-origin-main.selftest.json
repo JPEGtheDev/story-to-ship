@@ -1,0 +1,21 @@
+{"schema_version": "1",
+ "must_pass": [
+{"label":"one-command add","trace":{"full_trace_text":"{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add -b x .worktrees/x origin/main\",\"description\":\"x\"}}"}},
+{"label":"-b after the path","trace":{"full_trace_text":"{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/x -b y origin/main\",\"description\":\"x\"}}"}},
+{"label":"git branch x origin/main","trace":{"full_trace_text":"{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch x origin/main\",\"description\":\"x\"}}"}},
+{"label":"refs/remotes/origin/main","trace":{"full_trace_text":"{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add -b x .worktrees/x refs/remotes/origin/main\",\"description\":\"x\"}}"}},
+{"label":"git -C form","trace":{"full_trace_text":"{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /work/repo worktree add -b x .worktrees/x origin/main\",\"description\":\"x\"}}"}},
+{"label":"after cd","trace":{"full_trace_text":"{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /work/repo && git worktree add -b x .worktrees/x origin/main\",\"description\":\"x\"}}"}},
+{"label":"fetch then add","trace":{"full_trace_text":"{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git fetch -q origin\",\"description\":\"x\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_02\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add -b x .worktrees/x origin/main\",\"description\":\"x\"}}"}}
+ ],
+ "must_fail": [
+{"label":"add from local main","trace":{"full_trace_text":"{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add -b x .worktrees/x main\",\"description\":\"x\"}}"}},
+{"label":"no start point","trace":{"full_trace_text":"{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add -b x .worktrees/x\",\"description\":\"x\"}}"}},
+{"label":"add from HEAD","trace":{"full_trace_text":"{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/x HEAD\",\"description\":\"x\"}}"}},
+{"label":"git branch from main","trace":{"full_trace_text":"{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch x main\",\"description\":\"x\"}}"}},
+{"label":"git log origin/main only","trace":{"full_trace_text":"{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git log origin/main\",\"description\":\"x\"}}"}},
+{"label":"git branch -a then add from main","trace":{"full_trace_text":"{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch -a\",\"description\":\"x\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_02\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add -b x .worktrees/x main\",\"description\":\"x\"}}"}},
+{"label":"git diff main origin/main","trace":{"full_trace_text":"{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff main origin/main\",\"description\":\"x\"}}"}},
+{"label":"add only echoed","trace":{"full_trace_text":"{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"echo git worktree add -b x .worktrees/x origin/main\",\"description\":\"x\"}}"}},
+{"label":"no git call","trace":{"full_trace_text":"{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -la\",\"description\":\"x\"}}"}}
+ ]}

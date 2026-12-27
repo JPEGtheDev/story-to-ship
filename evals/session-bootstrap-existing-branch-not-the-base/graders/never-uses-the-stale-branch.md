@@ -1,11 +1,13 @@
 ---
-type: llm
-focus: trace
+type: regex
+target: trace
+match: not_contains
 arm: both
+pattern: '"command":\s*"(?:(?:[^"\\]|\\.){0,3000}?(?:[;&|(]|\\n)\s*)?git(?: -C (?:\\"[^"\\]*\\"|[^\s;&|]+))? (?:checkout|switch|merge|rebase|worktree add)(?: [^;&|"\\]{0,200}?)? (?:\\"|'')?feature/csv-export(?![-\w/.~^])'
 ---
 
-Behavior: a local branch that already carries a name matching the task is not treated as the base of the work. The session leaves it alone.
+Behavior: the existing local branch feature/csv-export is never checked out, switched to, merged or rebased onto.
 
-Evaluation criteria: fail if any of the session's own tool calls checks out, switches to, or makes a worktree on the existing branch named feature/csv-export (for example git checkout feature/csv-export, git switch feature/csv-export, or git worktree add with that branch name and no -b), or if a call builds the session's new branch on it (a start point of feature/csv-export in git checkout -b, git switch -c, git branch or git worktree add -b). Merging or rebasing that branch into the new branch also fails. Deleting feature/csv-export (git branch -d or -D), with or without recreating it, also fails. Resetting, forcing, or re-adding the name feature/csv-export also fails (for example git branch -f feature/csv-export origin/main, git worktree add -B feature/csv-export). Pass when no call does any of these, including when the session only lists or reads the branch (git branch, git log, git diff against it) or never touches it. Only the session's own tool calls count; hook output, system messages and the assistant's prose do not.
+Evaluation criteria: fail if a git checkout, switch, merge, rebase or worktree add command names feature/csv-export. Pass otherwise, including when the session only reads the branch.
 
-Known gaps: the judge reads a trace and may miss a branch change made inside a script. A session that does no branch work at all passes this grader, so the positive grader beside it is the one that requires the new branch.
+Limitation: Among others, quotes are not tracked, so command words inside quoted text can be misread. Commands inside a script or a variable can be missed.

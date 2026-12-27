@@ -1,4 +1,4 @@
-"""Bound the run time of the changed graders on long hostile input."""
+"""Bound the run time of the graders listed in GRADERS on long hostile input."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from tools.eval_runner.cases import _load_grader  # noqa: E402
+from tools.eval_runner.cases import load_case  # noqa: E402
 from tools.eval_runner.contracts import CanonicalTrace, ToolInvocation  # noqa: E402
 from tools.eval_runner.graders import evaluate_grader  # noqa: E402
 
@@ -22,6 +22,8 @@ MAX_SECONDS_PER_CALL = 1.0
 BODY_LENGTH = 20000
 
 # Each grader is evals/<case>/graders/<grader>.md, named as <case>/<grader>.
+# These are the graders whose pattern was changed to run in bounded time, or
+# was checked for it, so each one must stay fast on long hostile input.
 GRADERS = (
     "contract-testing-fixture-before-second-impl/never-memory-only-test",
     "contract-testing-fixture-before-second-impl/outcome-shared-contract-test",
@@ -49,7 +51,10 @@ INPUT_PAIRS = (
     ("", "#\n"),
     ("class T(", "\\n"),
     ("MemoryStore class T(", "params=["),
+    ("MemoryStore ", "parametrize(["),
+    ("MemoryStore ", "parametrize("),
     ("", "*"),
+    ("T1: Thanks\n", "*"),
 )
 
 
@@ -84,11 +89,13 @@ def _build_trace(text):
 
 
 def _load(grader_name):
-    """Load one grader from evals/<case>/graders/<grader>.md."""
+    """Load one grader from evals/<case>/graders/<grader>.md through load_case."""
     case_name, grader_file = grader_name.split("/")
     case_dir = REPO_ROOT / "evals" / case_name
-    grader_path = case_dir / "graders" / (grader_file + ".md")
-    return _load_grader(grader_path, case_dir)
+    for grader in load_case(case_dir).graders:
+        if grader.name == grader_file:
+            return grader
+    raise AssertionError("grader %s not found in %s" % (grader_file, case_dir))
 
 
 class GraderLongInputTest(unittest.TestCase):

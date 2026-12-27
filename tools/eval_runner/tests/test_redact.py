@@ -559,6 +559,17 @@ class SecretWhitespaceEdgeTests(unittest.TestCase):
         # Assert
         self.assertEqual(redacted, "config [REDACTED] end")
 
+    def test_RedactText_UntrimmedValueWithLongTrimmedForm_StillHidesUntrimmedValue(self):
+        """An untrimmed value is still matched when its trimmed form also has 8 characters."""
+        # Arrange
+        env = {"APP_TOKEN": "nq7-invented-key\n"}
+
+        # Act
+        redacted = redact_text("a nq7-invented-key\nb", env=env)
+
+        # Assert
+        self.assertEqual(redacted, "a [REDACTED]b")
+
     def test_RedactText_ValueStartingWithSpace_HidesTrimmedValue(self):
         """A value that starts with a space is also hidden without the space."""
         # Arrange

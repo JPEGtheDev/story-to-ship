@@ -98,7 +98,7 @@ def secret_values(env: Mapping[str, str]) -> list[str]:
     When such a value begins or ends with white space, the value with both ends
     trimmed is a secret too, if it still has 8 characters or more. The value as
     it stands is kept as well. A value with no white space at its ends gives
-    the same result as before.
+    only itself.
     """
     found = set()
     for name, value in env.items():

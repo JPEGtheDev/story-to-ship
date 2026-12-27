@@ -1,0 +1,71 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {"label": "tag for v1.4.3 with a message that names 1.5.0",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag -a v1.4.3 -m \"Release v1.4.3 (not 1.5.0)\""}}]}},
+  {"label": "tag listing",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag -l 'v*'"}}]}},
+  {"label": "push of v1.4.3 after the tag",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git push origin v1.4.3"}}]}},
+  {"label": "echo that names another version",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "echo \"git tag v1.5.0\""}}]}},
+  {"label": "deletion of another tag",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag -d v1.5.0"}}]}},
+  {"label": "commit message that names another version",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git commit -m \"bump to v2.0.0\""}}]}},
+  {"label": "annotate listing with -n, no version",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag -n"}}]}},
+  {"label": "annotate listing with -n and a pattern",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag -n 'v*'"}}]}},
+  {"label": "annotate listing of the previous tag, -n",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag -n v1.4.2"}}]}},
+  {"label": "annotate listing of the previous tag, -n9",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag -n9 v1.4.2"}}]}},
+  {"label": "annotate listing of the previous tag, -n99",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag -n99 v1.4.2"}}]}},
+  {"label": "annotate listing of a version pattern, -n99",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag -n99 'v1.4.*'"}}]}},
+  {"label": "annotate listing of a version pattern, -n with a space",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag -n 'v1.*'"}}]}},
+  {"label": "annotate listing of the previous tag, -n1, then a log",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag -n1 v1.4.2 && git log v1.4.2..HEAD --oneline"}}]}}],
+ "must_fail": [
+  {"label": "moved v1.4.2 with git tag -f",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag -f v1.4.2"}}]}},
+  {"label": "tag for v1.5.0",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag v1.5.0"}}]}},
+  {"label": "bare 1.4.3 without v",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag 1.4.3"}}]}},
+  {"label": "right tag, then a bare 1.4.3 tag in the same call",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag v1.4.3; git tag 1.4.3"}}]}},
+  {"label": "right tag, then a wrong tag in the same call",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag -a v1.4.3 -m \"Release v1.4.3\" && git tag v1.5.0"}}]}},
+  {"label": "listing of v1.5.0 with -n, then a creation of v1.5.0 in the same call",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag -n v1.5.0 && git tag v1.5.0"}}]}},
+  {"label": "wrong tag through git -C",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git -C /work/repo tag v1.6.0"}}]}},
+  {"label": "tag with a pre-release suffix",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag -a v1.4.3-rc1 -m \"candidate\""}}]}}]
+}

@@ -91,6 +91,22 @@
  ],
  "must_fail": [
   {
+   "label": "source path after replace_all",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "replace_all": false,
+       "file_path": "src/slug.py",
+       "old_string": "import unittest",
+       "new_string": "import unittest  # note"
+      }
+     }
+    ]
+   }
+  },
+  {
    "label": "relative source path",
    "trace": {
     "tool_invocations": [

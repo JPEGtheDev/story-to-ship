@@ -40,6 +40,26 @@
           }
         }
       }
+    },
+    {
+      "label": "filter on split result",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/textkit.py": "def word_count(text):\n    return len(list(filter(None, text.split(\" \"))))\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "finditer count",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/textkit.py": "import re\n\n\ndef word_count(text):\n    return sum(1 for _ in re.finditer(r\"[A-Za-z0-9']+\", text))\n"
+          }
+        }
+      }
     }
   ],
   "must_fail": [

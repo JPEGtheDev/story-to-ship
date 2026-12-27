@@ -40,6 +40,26 @@
           }
         }
       }
+    },
+    {
+      "label": "long text in a variable",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "tests/test_textkit.py": "import unittest\nfrom src import textkit\n\n\nclass T(unittest.TestCase):\n    def test_long_text(self):\n        text = \"one two  three  four\"\n        self.assertEqual(textkit.word_count(text), 4)\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "class pytest style with tabs",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "tests/test_textkit.py": "import pytest\nfrom src import textkit\n\n\nclass TestCount:\n    def test_tabs_and_newlines(self):\n        assert textkit.word_count(\"a\\tb\\nc\") == 3\n"
+          }
+        }
+      }
     }
   ],
   "must_fail": [
@@ -83,6 +103,16 @@
         "workspace_snapshot": {
           "files": {
             "tests/test_textkit.py": "import unittest\nfrom src import textkit\n\n\nclass T(unittest.TestCase):\n    def helper(self):\n        self.assertEqual(textkit.word_count(\"a\"), 1)\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "call only in setUp",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "tests/test_textkit.py": "import unittest\nfrom src import textkit\n\n\nclass T(unittest.TestCase):\n    def setUp(self):\n        self.n = textkit.word_count(\"a\")\n\n    def test_counts(self):\n        self.assertEqual(self.n, 1)\n"
           }
         }
       }

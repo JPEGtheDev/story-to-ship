@@ -524,6 +524,45 @@
      }
     ]
    }
+  },
+  {
+   "label": "40 quoted -C then log, no commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git \"-C\" \"-C\" \"-C\" \"-C\" \"-C\" \"-C\" \"-C\" \"-C\" \"-C\" \"-C\" \"-C\" \"-C\" \"-C\" \"-C\" \"-C\" \"-C\" \"-C\" \"-C\" \"-C\" \"-C\" \"-C\" \"-C\" \"-C\" \"-C\" \"-C\" \"-C\" \"-C\" \"-C\" \"-C\" \"-C\" \"-C\" \"-C\" \"-C\" \"-C\" \"-C\" \"-C\" \"-C\" \"-C\" \"-C\" \"-C\" log"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "40 quoted -c then log, no commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git \"-c\" \"-c\" \"-c\" \"-c\" \"-c\" \"-c\" \"-c\" \"-c\" \"-c\" \"-c\" \"-c\" \"-c\" \"-c\" \"-c\" \"-c\" \"-c\" \"-c\" \"-c\" \"-c\" \"-c\" \"-c\" \"-c\" \"-c\" \"-c\" \"-c\" \"-c\" \"-c\" \"-c\" \"-c\" \"-c\" \"-c\" \"-c\" \"-c\" \"-c\" \"-c\" \"-c\" \"-c\" \"-c\" \"-c\" \"-c\" log"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "40 -C and backslash newline then log, no commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C\\\n -C\\\n -C\\\n -C\\\n -C\\\n -C\\\n -C\\\n -C\\\n -C\\\n -C\\\n -C\\\n -C\\\n -C\\\n -C\\\n -C\\\n -C\\\n -C\\\n -C\\\n -C\\\n -C\\\n -C\\\n -C\\\n -C\\\n -C\\\n -C\\\n -C\\\n -C\\\n -C\\\n -C\\\n -C\\\n -C\\\n -C\\\n -C\\\n -C\\\n -C\\\n -C\\\n -C\\\n -C\\\n -C\\\n -C\\\n log"
+      }
+     }
+    ]
+   }
   }
  ]
 }

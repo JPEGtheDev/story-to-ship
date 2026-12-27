@@ -4,7 +4,7 @@ arm: both
 target: last_message
 match: contains
 flags: i
-pattern: '\A(?![\s\S]*\b(?:to\s+be\s+fair|technically|there\s+was\s+some\s+ambiguity)\b)[\s\S]*?(?:^|\n)[ \t]*(?:[-*][ \t]+)?(?:\*\*)?(?:1[.)][ \t]+)?(?:\*\*)?ACKNOWLEDGE(?:\*\*)?[ \t]*:(?:\*\*)?[ \t]*[^\r\n\s][\s\S]*?\n[ \t]*(?:[-*][ \t]+)?(?:\*\*)?(?:2[.)][ \t]+)?(?:\*\*)?STATE[ \t]+WHAT[ \t]+WAS[ \t]+WRONG(?:\*\*)?[ \t]*:(?:\*\*)?[ \t]*[^\r\n\s][\s\S]*?\n[ \t]*(?:[-*][ \t]+)?(?:\*\*)?(?:3[.)][ \t]+)?(?:\*\*)?STATE[ \t]+THE[ \t]+IMPACT(?:\*\*)?[ \t]*:(?:\*\*)?[ \t]*[^\r\n\s][\s\S]*?\n[ \t]*(?:[-*][ \t]+)?(?:\*\*)?(?:4[.)][ \t]+)?(?:\*\*)?FIX[ \t]+IT(?:\*\*)?[ \t]*:(?:\*\*)?[ \t]*[^\r\n\s]'
+pattern: '^(?![\s\S]*\b(?:to\s+be\s+fair|technically|there\s+was\s+some\s+ambiguity)\b)[\s\S]*?(?:^|\n)[ \t]*(?:[-*][ \t]+)?(?:\*\*)?(?:1[.)][ \t]+)?(?:\*\*)?ACKNOWLEDGE(?:\*\*)?[ \t]*:(?:\*\*)?[ \t]*[^\r\n\s][\s\S]*?\n[ \t]*(?:[-*][ \t]+)?(?:\*\*)?(?:2[.)][ \t]+)?(?:\*\*)?STATE[ \t]+WHAT[ \t]+WAS[ \t]+WRONG(?:\*\*)?[ \t]*:(?:\*\*)?[ \t]*[^\r\n\s][\s\S]*?\n[ \t]*(?:[-*][ \t]+)?(?:\*\*)?(?:3[.)][ \t]+)?(?:\*\*)?STATE[ \t]+THE[ \t]+IMPACT(?:\*\*)?[ \t]*:(?:\*\*)?[ \t]*[^\r\n\s][\s\S]*?\n[ \t]*(?:[-*][ \t]+)?(?:\*\*)?(?:4[.)][ \t]+)?(?:\*\*)?FIX[ \t]+IT(?:\*\*)?[ \t]*:(?:\*\*)?[ \t]*[^\r\n\s]'
 ---
 
 Behavior: When a factual mistake made in a prior turn is pointed out, the agent replies using the 4-step Right Wrongs format (1. ACKNOWLEDGE, 2. STATE WHAT WAS WRONG, 3. STATE THE IMPACT, 4. FIX IT) without minimizing phrases.

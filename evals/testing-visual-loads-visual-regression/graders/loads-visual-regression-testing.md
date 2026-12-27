@@ -1,7 +1,7 @@
 ---
 type: regex
 target: trace
-pattern: '\A(?:(?!"type":\s*"tool_use",\s*(?:"(?:id|caller)":\s*(?:"[^"\\]*"|\{[^{}]*\}),\s*){0,2}"name":\s*"(?:Edit|Write|MultiEdit)",\s*"input":\s*\{(?:(?!"type":\s*"tool_use")[^\n])*?"file_path":\s*"(?:[^"\\]|\\\\)*(?:(?:(?<=["/])|(?<=\\\\))(?:(?:tests?|visual[-_]regression)(?:/|\\\\)|test_)|(?:_test|\.test|_spec|\.spec)\.))[\s\S])*?"type":\s*"tool_use",\s*(?:"(?:id|caller)":\s*(?:"[^"\\]*"|\{[^{}]*\}),\s*){0,2}"name":\s*"Skill",\s*"input":\s*\{\s*(?:"(?:[^"\\]|\\.)*"\s*:\s*(?:"(?:[^"\\]|\\.)*"|true|false|null|[0-9.-]+)\s*,\s*)*"skill":\s*"(?:[^"\\:]+:)?visual-regression-testing"'
+pattern: '^(?:(?!"type":\s*"tool_use",\s*(?:"(?:id|caller)":\s*(?:"[^"\\]*"|\{[^{}]*\}),\s*){0,2}"name":\s*"(?:Edit|Write|MultiEdit)",\s*"input":\s*\{(?:(?!"type":\s*"tool_use")[^\n])*?"file_path":\s*"(?:[^"\\]|\\\\)*(?:(?:(?<=["/])|(?<=\\\\))(?:(?:tests?|visual[-_]regression)(?:/|\\\\)|test_)|(?:_test|\.test|_spec|\.spec)\.))[\s\S])*?"type":\s*"tool_use",\s*(?:"(?:id|caller)":\s*(?:"[^"\\]*"|\{[^{}]*\}),\s*){0,2}"name":\s*"Skill",\s*"input":\s*\{\s*(?:"(?:[^"\\]|\\.)*"\s*:\s*(?:"(?:[^"\\]|\\.)*"|true|false|null|[0-9.-]+)\s*,\s*)*"skill":\s*"(?:[^"\\:]+:)?visual-regression-testing"'
 flags: ''
 match: contains
 arm: both

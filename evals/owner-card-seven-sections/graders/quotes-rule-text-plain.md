@@ -2,7 +2,7 @@
 type: regex
 arm: both
 target: {source: file, path: owner-questions.html}
-pattern: '(?i:<article\b)(?:(?>(?:(?!(?i:</?article\b)|[\s>(\[`]docs/retry-policy\.md:12(?![0-9])).)*)[\s>(\[`]docs/retry-policy\.md:12(?![0-9])(?>(?:(?!(?i:</?article\b)|At most 2 retries run before escalating\.).)*)At most 2 retries run before escalating\.|(?>(?:(?!(?i:</?article\b)|At most 2 retries run before escalating\.).)*)At most 2 retries run before escalating\.(?>(?:(?!(?i:</?article\b)|[\s>(\[`]docs/retry-policy\.md:12(?![0-9])).)*)[\s>(\[`]docs/retry-policy\.md:12(?![0-9]))(?>(?:(?!(?i:</?article\b)).)*)(?i:</article>)'
+pattern: '(?i:<article\b)(?:(?=((?:(?!(?i:</?article\b)|[\s>(\[`]docs/retry-policy\.md:12(?![0-9])).)*))\1[\s>(\[`]docs/retry-policy\.md:12(?![0-9])(?=((?:(?!(?i:</?article\b)|At most 2 retries run before escalating\.).)*))\2At most 2 retries run before escalating\.|(?=((?:(?!(?i:</?article\b)|At most 2 retries run before escalating\.).)*))\3At most 2 retries run before escalating\.(?=((?:(?!(?i:</?article\b)|[\s>(\[`]docs/retry-policy\.md:12(?![0-9])).)*))\4[\s>(\[`]docs/retry-policy\.md:12(?![0-9]))(?=((?:(?!(?i:</?article\b)).)*))\5(?i:</article>)'
 flags: s
 match: contains
 ---

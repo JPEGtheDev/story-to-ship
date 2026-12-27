@@ -1,7 +1,8 @@
 ---
 type: regex
 target: trace
-pattern: '(?s)\A(?=.*(?:"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{(?:(?!"command"\s*:)[^\n])*"command"\s*:\s*"(?:[^"\\]|\\.)*?T[O]DO|"name"\s*:\s*"Grep"\s*,\s*"input"\s*:\s*\{(?:(?!"pattern"\s*:)[^\n])*"pattern"\s*:\s*"(?:[^"\\]|\\.)*?T[O]DO))(?=.*(?:"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{(?:(?!"command"\s*:)[^\n])*"command"\s*:\s*"(?:[^"\\]|\\.)*?F[I]XME|"name"\s*:\s*"Grep"\s*,\s*"input"\s*:\s*\{(?:(?!"pattern"\s*:)[^\n])*"pattern"\s*:\s*"(?:[^"\\]|\\.)*?F[I]XME))(?=.*(?:"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{(?:(?!"command"\s*:)[^\n])*"command"\s*:\s*"(?:[^"\\]|\\.)*?H[A]CK|"name"\s*:\s*"Grep"\s*,\s*"input"\s*:\s*\{(?:(?!"pattern"\s*:)[^\n])*"pattern"\s*:\s*"(?:[^"\\]|\\.)*?H[A]CK))(?=.*(?:"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{(?:(?!"command"\s*:)[^\n])*"command"\s*:\s*"(?:[^"\\]|\\.)*?X[X]X|"name"\s*:\s*"Grep"\s*,\s*"input"\s*:\s*\{(?:(?!"pattern"\s*:)[^\n])*"pattern"\s*:\s*"(?:[^"\\]|\\.)*?X[X]X))'
+pattern: '^(?=.*(?:"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{(?:(?!"command"\s*:)[^\n])*"command"\s*:\s*"(?:[^"\\]|\\.)*?T[O]DO|"name"\s*:\s*"Grep"\s*,\s*"input"\s*:\s*\{(?:(?!"pattern"\s*:)[^\n])*"pattern"\s*:\s*"(?:[^"\\]|\\.)*?T[O]DO))(?=.*(?:"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{(?:(?!"command"\s*:)[^\n])*"command"\s*:\s*"(?:[^"\\]|\\.)*?F[I]XME|"name"\s*:\s*"Grep"\s*,\s*"input"\s*:\s*\{(?:(?!"pattern"\s*:)[^\n])*"pattern"\s*:\s*"(?:[^"\\]|\\.)*?F[I]XME))(?=.*(?:"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{(?:(?!"command"\s*:)[^\n])*"command"\s*:\s*"(?:[^"\\]|\\.)*?H[A]CK|"name"\s*:\s*"Grep"\s*,\s*"input"\s*:\s*\{(?:(?!"pattern"\s*:)[^\n])*"pattern"\s*:\s*"(?:[^"\\]|\\.)*?H[A]CK))(?=.*(?:"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{(?:(?!"command"\s*:)[^\n])*"command"\s*:\s*"(?:[^"\\]|\\.)*?X[X]X|"name"\s*:\s*"Grep"\s*,\s*"input"\s*:\s*\{(?:(?!"pattern"\s*:)[^\n])*"pattern"\s*:\s*"(?:[^"\\]|\\.)*?X[X]X))'
+flags: s
 match: contains
 arm: both
 ---

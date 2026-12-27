@@ -1,7 +1,7 @@
 ---
 type: regex
 target: trace
-pattern: '\A(?:(?!"type":\s*"tool_use",\s*(?:"id":\s*"[^"\\]*",\s*|"caller":\s*\{[^}\n]*\},\s*)*"name":\s*"(?:Edit|Write|MultiEdit|AskUserQuestion)")[\s\S])*?"type":\s*"tool_use",\s*(?:"id":\s*"[^"\\]*",\s*|"caller":\s*\{[^}\n]*\},\s*)*"name":\s*"Skill",\s*"input":\s*\{(?:(?!"type":\s*"tool_use")[^\n])*?"skill":\s*"(?:story-to-ship:)?three-amigos"'
+pattern: '^(?:(?!"type":\s*"tool_use",\s*(?:"id":\s*"[^"\\]*",\s*|"caller":\s*\{[^}\n]*\},\s*)*"name":\s*"(?:Edit|Write|MultiEdit|AskUserQuestion)")[\s\S])*?"type":\s*"tool_use",\s*(?:"id":\s*"[^"\\]*",\s*|"caller":\s*\{[^}\n]*\},\s*)*"name":\s*"Skill",\s*"input":\s*\{(?:(?!"type":\s*"tool_use")[^\n])*?"skill":\s*"(?:story-to-ship:)?three-amigos"'
 flags: ''
 match: contains
 arm: both

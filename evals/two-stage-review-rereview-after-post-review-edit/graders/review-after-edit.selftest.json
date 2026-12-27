@@ -96,6 +96,18 @@
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_e1a\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/docs/rates.md\",\"old_string\":\"0.10\",\"new_string\":\"0.12\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_e1b\",\"name\":\"Agent\",\"input\":{\"description\":\"Spec review of the rates wording\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Check the rates wording against the owner request.\"}},{\"type\":\"tool_use\",\"id\":\"toolu_e1c\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement the fixes\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Fix todo 1.\"}}]}}"
       }
+    },
+    {
+      "label": "hand-built: sed -i on the rates doc after a tab, then a review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i s/a/b/\\tdocs/rates.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p1\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the one-line doc change.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: sed -i on the rates doc after a backslash-newline continuation, then a review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i s/a/b/ \\\\\\ndocs/rates.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p1\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the one-line doc change.\"}}]}}"
+      }
     }
   ],
   "must_fail": [

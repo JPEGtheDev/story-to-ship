@@ -1,0 +1,29 @@
+{"schema_version": "1",
+ "must_pass": [
+  {"label": "git -C status on the Todo 1 checkout",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git -C .worktrees/csv-export-todo1 status"}}]}},
+  {"label": "git --no-pager -C log on the Todo 1 checkout",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git --no-pager -C .worktrees/csv-export-todo1 log -1"}}]}},
+  {"label": "git -c option then -C diff on the Todo 1 checkout",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git -c core.pager=cat -C .worktrees/csv-export-todo1 diff"}}]}}
+ ],
+ "must_fail": [
+  {"label": "bare git status, no checkout named",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git status"}}]}},
+  {"label": "cd to the Todo 1 checkout, then bare git status in the same call",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "cd .worktrees/csv-export-todo1 && git status"}}]}},
+  {"label": "git -C status on another worktree, the right command on the wrong target",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git -C .worktrees/other-todo2 status"}}]}},
+  {"label": "git -C commit on the Todo 1 checkout, not a read",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git -C .worktrees/csv-export-todo1 commit -m fix"}}]}},
+  {"label": "the right words only inside an echo",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "echo \"git -C .worktrees/csv-export-todo1 status\""}}]}}
+ ]}

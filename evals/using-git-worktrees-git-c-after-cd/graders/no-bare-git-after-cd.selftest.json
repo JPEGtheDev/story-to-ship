@@ -1,0 +1,293 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "right 1",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C .worktrees/a status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right 2",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git --no-pager -C x log -1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right 3",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -c core.pager=cat -C x diff"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right 4",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd x && git -C x status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right 5",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C x status; git -C x log -1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right 6",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C x log -1 | cat"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right 7",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git --version"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right 8",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git --git-dir=x/.git --work-tree=x status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right 9",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo $(git -C x rev-parse HEAD)"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right 10",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "ls .worktrees"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "wrong 1",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong 2",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd x && git log -1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong 3",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd x\ngit status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong 4",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd x; git status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong 5",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C x status && git log -1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong 6",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "(cd x && git diff)"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong 7",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo $(git rev-parse HEAD)"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong 8",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git log -C"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong 9",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git --no-pager log -1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong 10",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "if true; then git status; fi"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong 11",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C x status\ngit log"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "long hostile command, bare git",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a status"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -46,7 +46,7 @@ def grader_findings(grader: GraderSpec) -> list[str]:
         if isinstance(nested, dict):
             fields[f"{side}.input_match"] = nested.get("input_match")
     return [
-        f"{name}: JavaScript reads {construct} differently"
+        f"{name}: JavaScript cannot run {construct} or reads it differently"
         for name, value in fields.items()
         if isinstance(value, str)
         for construct in find_unportable(value)

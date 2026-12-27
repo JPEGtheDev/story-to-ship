@@ -166,8 +166,8 @@ The footer test is not measured because its `body-written-with-tool` grader
 cannot match on 2.1.358. So neither side can pass it.
 
 The `footer-plain-line-present` grader also had a pattern that JavaScript read
-differently from Python. It was rewritten, and the 10 December 25 runs, judged
-again, stayed at 0/3 and 0/5; see
+differently from Python. It was rewritten, and all 10 runs from December 25 were
+judged again; the counts over reached runs stayed at 0/3 and 0/5; see
 [eval-triage-remeasure.md](eval-triage-remeasure.md).
 
 The 3/3 for the squash test leaves out 2 stopped plugin runs. Over all runs it

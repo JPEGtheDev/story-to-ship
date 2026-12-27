@@ -90,22 +90,24 @@ cannot be written.
 
 The self-test also reads the patterns of every grader in the selected case
 folders, with or without a fixture; with `--grader` it reads the named graders
-only. A grader with no fixture that cannot be loaded is an error. In `pattern`
-and `input_match` (also under `before` and `after`), these constructs are
-refused with exit 2, because JavaScript cannot run them or reads them
-differently. Write the replacement instead:
+only. A grader with no fixture that cannot be loaded is an error. In `pattern`, in
+`input_match`, and in the `input_match` under `before` and `after`, these
+constructs are refused with exit 2, because JavaScript cannot run them or reads
+them differently. Write the replacement instead:
 
 | Refused | Write |
 |---------|-------|
 | `\Z`, `\z` | `(?![\s\S])` |
 | `\A` | `^`, or `(?<![\s\S])` when the flags hold `m` |
-| Atomic group or possessive repeat of `X` | `(?=(X))\N`, where `N` is the group number |
-| Unscoped flags such as `(?i)` | A scoped group such as `(?i:...)`, or the grader's flags |
+| Atomic group `(?>X)` | `(?=(X))\N`, where `N` is the group number |
+| Possessive repeat such as `X++` | `(?=(X+))\N`, with the repeat inside the group |
+| Unscoped flags such as `(?i)` | A scoped group such as `(?i:...)`, or, for `pattern` only, the grader's flags |
 | `(?P<name>` | A plain group (Python does not accept `(?<name>`) |
 
-A scoped group may use only the letters `i`, `m` and `s`. A `(?=(X))\N` group
-inside a repeat that runs once per character can overflow the JavaScript stack
-on a long trace; keep such groups out of that loop.
+A scoped group may use only the letters `i`, `m` and `s`. A new group shifts
+the numbers of the groups after it, so renumber later backreferences. A
+`(?=(X))\N` group inside a repeat that runs once per character can overflow the
+JavaScript stack on a long trace; keep such groups out of that loop.
 
 Defaults: case folder name, harness `selftest`, the grader's arm (`with` for
 both), exit status 0, no tool calls, empty message and trace text.

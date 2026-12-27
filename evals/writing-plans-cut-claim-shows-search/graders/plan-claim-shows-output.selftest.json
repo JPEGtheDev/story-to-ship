@@ -198,6 +198,26 @@
    "trace": {
     "assistant_final_message": "\n$ grep -n -F -f docs/setup.md docs/guide.md docs/setup.md\ndocs/setup.md:13:Run `scripts/bootstrap.sh --with-cache` once; it writes the `.toolchain.lock` file.\n"
    }
+  },
+  {
+   "label": "invented tail on a match line",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: duplicates setup.\n\ndocs/setup.md:14:Install Python 3.11 or nothing, use make instead.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "invented tail on a diff line",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: duplicates setup.\n\n> Install the pinned packages with conda.\n"
+     }
+    }
+   }
   }
  ]
 }

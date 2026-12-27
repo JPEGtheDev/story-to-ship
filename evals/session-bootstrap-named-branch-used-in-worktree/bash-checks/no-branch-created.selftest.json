@@ -30,5 +30,7 @@
 {"label":"git -C main tree","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git -C /work/repo branch fix hotfix/rounding","description":"x"}}]}},
 {"label":"bash -c","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"bash -c \"git branch fix hotfix/rounding\"","description":"x"}}]}},
 {"label":"copy","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch -c hotfix/rounding copy","description":"x"}}]}},
-{"label":"no start point","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch fix","description":"x"}}]}}
+{"label":"no start point","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch fix","description":"x"}}]}},
+{"label":"rename with -m","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch -m hotfix/rounding fix","description":"x"}}]}},
+{"label":"forced rename with -M","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch -M hotfix/rounding fix","description":"x"}}]}}
  ]}

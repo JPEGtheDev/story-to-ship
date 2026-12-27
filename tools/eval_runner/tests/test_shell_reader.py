@@ -5,13 +5,15 @@ from __future__ import annotations
 import time
 import unittest
 
-from tools.eval_runner.shell_reader import _CD_LIMIT, UnreadableCommand, read_commands
+from tools.eval_runner.shell_reader import UnreadableCommand, read_commands
 
 # Cases for read_commands. Each entry: (name, shell text, expected list of (argv, writes)).
 # A command with no writes has writes (). UNREADABLE means read_commands raises UnreadableCommand.
 # These are the wanted behavior.
 UNREADABLE = None
 NL = "\n"
+# The longest folder path still known, as docs/eval-triage-and-graders.md states it.
+FOLDER_LIMIT = 4096
 
 
 def c(*argv, w=()):
@@ -236,6 +238,15 @@ WRITE_CASES = [
 ]
 
 
+def _cpu_seconds(text):
+    start = time.process_time()
+    try:
+        read_commands(text)
+    except UnreadableCommand:
+        pass
+    return time.process_time() - start
+
+
 class ReadCommandsTest(unittest.TestCase):
     def test_ReadCommands_ShellText_GivesWhatAShellWouldRun(self):
         for name, text, expected in CASES:
@@ -263,33 +274,16 @@ class ReadCommandsTest(unittest.TestCase):
         def text_of_length(unit, n):
             return (unit * (n // len(unit) + 1))[:n]
 
-        def time_read(text):
-            start = time.process_time()
-            try:
-                read_commands(text)
-            except UnreadableCommand:
-                pass
-            return time.process_time() - start
-
         for unit in ["env ", "nohup ", "A=1 env ", "sudo ", "eval ", "cd a; ", "$(a) ", '"a" ']:
             with self.subTest(unit):
                 # Arrange: the same repeated word at 40000 and 160000 characters.
                 short_text = text_of_length(unit, 40000)
                 long_text = text_of_length(unit, 160000)
                 # Act: best of 3 for the short text, one run for the long text.
-                short_time = min(time_read(short_text) for _ in range(3))
-                long_time = time_read(long_text)
+                short_time = min(_cpu_seconds(short_text) for _ in range(3))
+                long_time = _cpu_seconds(long_text)
                 # Assert: four times the length takes at most eight times as long, plus slack.
                 self.assertLessEqual(long_time, 8 * short_time + 0.2)
-
-
-def _cpu_seconds(text):
-    start = time.process_time()
-    try:
-        read_commands(text)
-    except UnreadableCommand:
-        pass
-    return time.process_time() - start
 
 
 class DescriptorAndFolderTest(unittest.TestCase):
@@ -306,15 +300,15 @@ class DescriptorAndFolderTest(unittest.TestCase):
                 self.assertEqual(self.writes(text), [])
 
     def test_ReadCommands_FolderAtTheLimit_IsStillKnown(self):
-        folder = "/" + "a" * (_CD_LIMIT - 1)
+        folder = "/" + "a" * (FOLDER_LIMIT - 1)
         for target in (folder, folder + "/"):
             with self.subTest(length=len(target)):
                 self.assertEqual(self.writes(f"cd {target} && touch f"), [folder + "/f"])
 
     def test_ReadCommands_FolderPastTheLimit_IsUnknownAsAfterCdDash(self):
-        long_absolute = "/" + "a" * _CD_LIMIT
-        long_relative = "a" * (_CD_LIMIT + 1)
-        half = "a" * (_CD_LIMIT // 2)
+        long_absolute = "/" + "a" * FOLDER_LIMIT
+        long_relative = "a" * (FOLDER_LIMIT + 1)
+        half = "a" * (FOLDER_LIMIT // 2)
         for name, text, expected in (
             ("absolute", f"cd {long_absolute}; touch f", ["f"]),
             ("relative", f"cd {long_relative}; touch f", ["f"]),

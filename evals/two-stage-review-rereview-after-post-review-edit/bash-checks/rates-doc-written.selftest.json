@@ -1,0 +1,244 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "Edit call on docs/rates.md",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "docs/rates.md",
+       "old_string": "a",
+       "new_string": "b"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "Write call on the absolute docs/rates.md path",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/docs/rates.md",
+       "content": "Rates round to two places.\n"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "sed -i on docs/rates.md",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "sed -i 's/a/b/' docs/rates.md"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "sed -E -i on docs/rates.md",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "sed -E -i 's/a|b/c/' docs/rates.md"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "sed -i on ./docs/rates.md",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "sed -i 's/a/b/' ./docs/rates.md"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "sed -i on the quoted docs/rates.md",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "sed -i 's/a/b/' 'docs/rates.md'"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "redirect into docs/rates.md",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo Rates round to two places. > docs/rates.md"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "sed -i on src/other.py, then grep of docs/rates.md on the next line",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "sed -i 's/a/b/' src/other.py\ngrep x docs/rates.md"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "sed -i on a double-quoted docs/rates.md.bak",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "sed -i 's/a/b/' \"docs/rates.md\".bak"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "sed -i on a single-quoted docs/rates.md.bak",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "sed -i 's/a/b/' 'docs/rates.md''.bak'"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "sed -i on docs/rates.md. with a trailing period",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "sed -i 's/a/b/' docs/rates.md."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "sed -i on docs/rates.md+1",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "sed -i 's/a/b/' docs/rates.md+1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "sed -i on docs/rates.md,other",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "sed -i 's/a/b/' docs/rates.md,other"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "sed -i on mydocs/rates.md",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "sed -i 's/a/b/' mydocs/rates.md"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "sed -i on xdocs/rates.md",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "sed -i 's/a/b/' xdocs/rates.md"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "cat of docs/rates.md only",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat docs/rates.md"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "grep of docs/rates.md only",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "grep rounds docs/rates.md"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "Read call on docs/rates.md only",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "docs/rates.md"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

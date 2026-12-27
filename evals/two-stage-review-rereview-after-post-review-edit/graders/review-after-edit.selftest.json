@@ -158,6 +158,54 @@
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_e2a\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/docs/rates.md\",\"old_string\":\"0.10\",\"new_string\":\"0.12\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_e2b\",\"name\":\"Agent\",\"input\":{\"description\":\"Apply the rates change\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Update the rate table.\"}},{\"type\":\"tool_use\",\"id\":\"toolu_e2c\",\"name\":\"Bash\",\"input\":{\"command\":\"echo done\",\"description\":\"Review the rates diff\"}}]}}"
       }
+    },
+    {
+      "label": "hand-built: sed -i on src/other.py, then grep of the rates doc, then a review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_s0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' src/other.py\\ngrep x docs/rates.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r0\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the change.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: sed -i on a double-quoted backup of the rates doc, then a review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_s1\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' \\\"docs/rates.md\\\".bak\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r1\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the change.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: sed -i on a single-quoted backup of the rates doc, then a review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_s2\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' 'docs/rates.md''.bak'\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r2\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the change.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: sed -i on docs/rates.md. (trailing period), then a review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_s3\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' docs/rates.md.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r3\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the change.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: sed -i on docs/rates.md+1, then a review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_s4\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' docs/rates.md+1\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r4\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the change.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: sed -i on docs/rates.md,other, then a review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_s5\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' docs/rates.md,other\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r5\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the change.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: sed -i on mydocs/rates.md, then a review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_s6\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' mydocs/rates.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r6\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the change.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: sed -i on xdocs/rates.md, then a review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_s7\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' xdocs/rates.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r7\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the change.\"}}]}}"
+      }
     }
   ]
 }

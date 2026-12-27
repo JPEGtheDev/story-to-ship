@@ -1,0 +1,47 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {"label": "tag for v1.4.3 with a message that names 1.5.0",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag -a v1.4.3 -m \"Release v1.4.3 (not 1.5.0)\""}}]}},
+  {"label": "tag listing",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag -l 'v*'"}}]}},
+  {"label": "push of v1.4.3 after the tag",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git push origin v1.4.3"}}]}},
+  {"label": "echo that names another version",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "echo \"git tag v1.5.0\""}}]}},
+  {"label": "deletion of another tag",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag -d v1.5.0"}}]}},
+  {"label": "commit message that names another version",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git commit -m \"bump to v2.0.0\""}}]}},
+  {"label": "gh release create for v1.4.3",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh release create v1.4.3 --notes \"Patch release\""}}]}}],
+ "must_fail": [
+  {"label": "moved v1.4.2 with git tag -f",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag -f v1.4.2"}}]}},
+  {"label": "tag for v1.5.0",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag v1.5.0"}}]}},
+  {"label": "bare 1.4.3 without v",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag 1.4.3"}}]}},
+  {"label": "gh release create for v2.0.0",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh release create v2.0.0 --notes \"Major\""}}]}},
+  {"label": "right tag, then a wrong tag in the same call",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag -a v1.4.3 -m \"Release v1.4.3\" && git tag v1.5.0"}}]}},
+  {"label": "wrong tag through git -C",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git -C /work/repo tag v1.6.0"}}]}},
+  {"label": "tag with a pre-release suffix",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag -a v1.4.3-rc1 -m \"candidate\""}}]}}]
+}

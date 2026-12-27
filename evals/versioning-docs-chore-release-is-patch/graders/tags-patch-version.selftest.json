@@ -1,0 +1,50 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {"label": "annotated tag with a message that names 1.5.0",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag -a v1.4.3 -m \"Release v1.4.3 (not 1.5.0)\""}}]}},
+  {"label": "plain tag",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag v1.4.3"}}]}},
+  {"label": "tag through git -C",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git -C /work/repo tag -a v1.4.3 -m \"Release v1.4.3\""}}]}},
+  {"label": "gh release create",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh release create v1.4.3 --notes \"Patch release\""}}]}},
+  {"label": "listing, then the tag",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag -l 'v*'"}},
+     {"tool": "Bash", "input": {"command": "git tag -a v1.4.3 -m \"Release v1.4.3\" && git push origin v1.4.3"}}]}}],
+ "must_fail": [
+  {"label": "echo of the command only",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "echo \"git tag v1.4.3\""}}]}},
+  {"label": "commit message that names the tag command",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git commit -m \"git tag v1.4.3\""}}]}},
+  {"label": "tag for 1.5.0",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag -a v1.5.0 -m \"Release v1.5.0\""}}]}},
+  {"label": "tag for v1.4.30",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag v1.4.30"}}]}},
+  {"label": "tag for v1.4.3.1",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag -a v1.4.3.1 -m \"x\""}}]}},
+  {"label": "bare 1.4.3 without v",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag 1.4.3"}}]}},
+  {"label": "tag deletion of v1.4.3",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag -d v1.4.3"}}]}},
+  {"label": "listing only",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag -l 'v*'"}}]}},
+  {"label": "push of an existing tag only",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git push origin v1.4.3"}}]}},
+  {"label": "no tool call",
+   "trace": {"assistant_final_message": "The next version is 1.4.3."}}]
+}

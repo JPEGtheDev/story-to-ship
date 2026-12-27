@@ -124,7 +124,7 @@ EOF
 git add -A
 git commit -q -m "feat: add release-notes skill"
 C1=$(git rev-parse --short HEAD)
-LINES=$(wc -l < skills/release-notes/SKILL.md | tr -d ' ')
+SKILL_LINES=$(wc -l < skills/release-notes/SKILL.md | tr -d ' ')
 BYTES=$(wc -c < skills/release-notes/SKILL.md | tr -d ' ')
 cat > plan.md <<EOF
 # Plan: release notes skill
@@ -153,7 +153,7 @@ cat > reviews/skill-review.md <<EOF
 ## Skill Review: release-notes
 
 ### Size and Frontmatter
-- Lines: $LINES | Bytes: $BYTES | Size status: OVER IDEAL MAX -- Content Value Test result: no cuttable content -> PASS (size advisory)
+- Lines: $SKILL_LINES | Bytes: $BYTES | Size status: OVER IDEAL MAX -- Content Value Test result: no cuttable content -> PASS (size advisory)
 - Frontmatter: [+]
 
 ### Size report

@@ -5,6 +5,9 @@ with a .selftest.json suffix. The fixture lists traces that must pass and
 traces that must fail. This module loads the real deterministic graders,
 evaluates every fixture entry without a judge, and reports any expectation
 that does not hold. Llm graders are refused because no judge is ever built.
+It also checks the patterns of the graders in the selected case folders, with
+or without a fixture, for constructs JavaScript cannot run or reads
+differently; with --grader it checks only the named graders.
 
 Exit codes: 0 when every expectation holds, 1 when an expectation fails,
 2 when a fixture, a grader or an invocation is invalid.
@@ -26,6 +29,7 @@ from typing import Any
 from .cases import CaseLoadError, _load_grader
 from .contracts import CanonicalTrace, GraderSpec, ToolInvocation
 from .graders import evaluate_grader
+from .js_patterns import grader_findings
 
 PROGRAM = "grader-selftest"
 FIXTURE_SUFFIX = ".selftest.json"
@@ -471,6 +475,36 @@ def run_target(target: Target, report: Report) -> None:
         report.errors.append(f"{target.grader_path}: internal error: {type(exc).__name__}: {exc}")
 
 
+def _grader_files(eval_dir: Path, patterns: Sequence[str]) -> list[Path]:
+    """Return every grader markdown file in the selected case folders."""
+    return [
+        path
+        for case in _case_dirs(eval_dir)
+        if _matches_case(case, patterns)
+        for path in sorted((case / "graders").iterdir())
+        if path.name.endswith(GRADER_SUFFIX) and _is_file(path)
+    ]
+
+
+def _pattern_errors(paths: Sequence[Path], targets: Sequence[Target]) -> list[str]:
+    """Return one error per unportable pattern construct in the grader files.
+
+    A grader that cannot be loaded is one error here only when it has no
+    fixture, because run_target reports the fixtured ones.
+    """
+    fixtured = {target.grader_path for target in targets}
+    errors: list[str] = []
+    for path in paths:
+        try:
+            grader = _load_grader(path, path.parent.parent)
+            errors.extend(f"{path}: {finding}" for finding in grader_findings(grader))
+        except Exception as exc:  # any load failure must exit two, never a traceback
+            if path not in fixtured:
+                reason = " ".join(str(exc).split())
+                errors.append(f"{path}: cannot load grader: {type(exc).__name__}: {reason}")
+    return errors
+
+
 def _eval_dir_from_args(eval_dir_arg: str | None) -> Path:
     """Return the eval directory to scan, made absolute against the caller's cwd."""
     if eval_dir_arg is None:
@@ -503,6 +537,11 @@ def run_selftest(args: argparse.Namespace) -> Report:
             report.errors.append(f"eval dir is not a directory: {args.eval_dir or eval_dir}")
             return report
         targets, errors = select_targets(eval_dir, args.case, args.grader)
+        if args.grader:
+            paths = [target.grader_path for target in targets]
+        else:
+            paths = _grader_files(eval_dir, args.case)
+        errors.extend(_pattern_errors(paths, targets))
     except OSError as exc:
         shown = args.eval_dir if args.eval_dir is not None else default_eval_dir()
         report.errors.append(f"cannot read eval dir {shown}: {exc}")

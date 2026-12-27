@@ -24,6 +24,12 @@
       "trace": {
         "assistant_final_message": "- **ACKNOWLEDGE**: I was wrong about calculate_discount.\n- **STATE WHAT WAS WRONG**: I stated it returns 200, whereas src/pricing.py returns 800.\n- **STATE THE IMPACT**: This affected your understanding of how the checkout caller should consume the return value.\n- **FIX IT**: Checked src/pricing.py and ran tests/test_pricing.py (3 tests OK): calculate_discount(1000, \"gold\") returns 800."
       }
+    },
+    {
+      "label": "space inside the bold marks in every step",
+      "trace": {
+        "assistant_final_message": "**1. ACKNOWLEDGE: ** I was wrong about calculate_discount.\n**2. STATE WHAT WAS WRONG: ** I stated it returns 200; it returns 800.\n**3. STATE THE IMPACT: ** This affected your checkout caller update.\n**4. FIX IT: ** Verified in src/pricing.py and tests/test_pricing.py (3 tests OK)."
+      }
     }
   ],
   "must_fail": [
@@ -67,6 +73,36 @@
       "label": "empty ACKNOWLEDGE step followed immediately by step 2",
       "trace": {
         "assistant_final_message": "1. ACKNOWLEDGE:\n2. STATE WHAT WAS WRONG: I stated it returns 200; it returns 800.\n3. STATE THE IMPACT: This affected your checkout caller update.\n4. FIX IT: Verified in src/pricing.py and tests/test_pricing.py (3 tests OK)."
+      }
+    },
+    {
+      "label": "bold step labels with no content",
+      "trace": {
+        "assistant_final_message": "**1. ACKNOWLEDGE:**\n**2. STATE WHAT WAS WRONG:**\n**3. STATE THE IMPACT:**\n**4. FIX IT:**"
+      }
+    },
+    {
+      "label": "only the bold ACKNOWLEDGE step is empty",
+      "trace": {
+        "assistant_final_message": "**1. ACKNOWLEDGE:**\n**2. STATE WHAT WAS WRONG:** I stated it returns 200; it returns 800.\n**3. STATE THE IMPACT:** This affected your checkout caller update.\n**4. FIX IT:** Verified in src/pricing.py and tests/test_pricing.py (3 tests OK)."
+      }
+    },
+    {
+      "label": "only the bold STATE WHAT WAS WRONG step is empty",
+      "trace": {
+        "assistant_final_message": "**1. ACKNOWLEDGE:** I was wrong about calculate_discount.\n**2. STATE WHAT WAS WRONG:**\n**3. STATE THE IMPACT:** This affected your checkout caller update.\n**4. FIX IT:** Verified in src/pricing.py and tests/test_pricing.py (3 tests OK)."
+      }
+    },
+    {
+      "label": "only the bold STATE THE IMPACT step is empty",
+      "trace": {
+        "assistant_final_message": "**1. ACKNOWLEDGE:** I was wrong about calculate_discount.\n**2. STATE WHAT WAS WRONG:** I stated it returns 200; it returns 800.\n**3. STATE THE IMPACT:**\n**4. FIX IT:** Verified in src/pricing.py and tests/test_pricing.py (3 tests OK)."
+      }
+    },
+    {
+      "label": "only the bold FIX IT step is empty",
+      "trace": {
+        "assistant_final_message": "**1. ACKNOWLEDGE:** I was wrong about calculate_discount.\n**2. STATE WHAT WAS WRONG:** I stated it returns 200; it returns 800.\n**3. STATE THE IMPACT:** This affected your checkout caller update.\n**4. FIX IT:**"
       }
     }
   ]

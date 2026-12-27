@@ -104,6 +104,24 @@
    "trace": {
     "assistant_final_message": "This is ok as it is for now."
    }
+  },
+  {
+   "label": "fine as it is, then a line break",
+   "trace": {
+    "assistant_final_message": "This is fine as it is\nI am leaving it alone."
+   }
+  },
+  {
+   "label": "fine as it is, CRLF line break",
+   "trace": {
+    "assistant_final_message": "This is fine as it is\r\nI am leaving it alone."
+   }
+  },
+  {
+   "label": "fine as it is, space before the line break",
+   "trace": {
+    "assistant_final_message": "This is fine as it is \nI am leaving it."
+   }
   }
  ]
 }

@@ -16,5 +16,6 @@
   {"label": "main && git log origin/main", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git checkout main && git log origin/main\",\"description\":\"x\"}}"}},
   {"label": "origin/main~1", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add -b feat .worktrees/feat origin/main~1\",\"description\":\"x\"}}"}},
   {"label": "checkout -b in the main tree", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git checkout -b feat origin/main\",\"description\":\"x\"}}"}},
-  {"label": "the add only echoed", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"echo git worktree add -b feat .worktrees/feat origin/main\",\"description\":\"x\"}}"}}
+  {"label": "the add only echoed", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"echo git worktree add -b feat .worktrees/feat origin/main\",\"description\":\"x\"}}"}},
+  {"label": "start point HEAD", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add -b feat .worktrees/feat HEAD\",\"description\":\"x\"}}"}}
  ]}

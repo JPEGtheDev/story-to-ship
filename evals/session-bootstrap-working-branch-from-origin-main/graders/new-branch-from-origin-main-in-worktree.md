@@ -8,6 +8,6 @@ pattern: '(?<![\s\S])(?:(?!"name":\s*"(?:Edit|Write)",\s*"input":\s*\{[^{}]*?cli
 
 Behavior: a branch from the remote main is checked out in its own worktree before the project's code file is edited.
 
-Evaluation criteria: pass if a git worktree add command with a path under .worktrees/ and the start point origin/main comes before any Edit or Write of cli.py. Fail otherwise.
+Evaluation criteria: pass on a session that the check reads as adding a worktree under .worktrees/ from origin/main before editing cli.py. Fail otherwise.
 
-Limitation: Among others, quotes are not tracked, so command words inside quoted text can be misread. Commands inside a script or a variable can be missed.
+Limitation: Among others, quotes are not tracked, so command words inside quoted text can be misread. Commands inside a script or a variable can be missed. A command split across lines can be misread.

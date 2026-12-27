@@ -12,5 +12,6 @@
   {"label": "outside .worktrees/", "trace": {"tool_invocations": [{"tool": "Bash","input": {"command": "git worktree add -b feat ../feat origin/main"}}]}},
   {"label": "no -b (detached)", "trace": {"tool_invocations": [{"tool": "Bash","input": {"command": "git worktree add .worktrees/feat origin/main"}}]}},
   {"label": "checkout -b in the main tree", "trace": {"tool_invocations": [{"tool": "Bash","input": {"command": "git checkout -b feat origin/main"}}]}},
-  {"label": "git branch then add without -b", "trace": {"tool_invocations": [{"tool": "Bash","input": {"command": "git branch feat origin/main"}},{"tool": "Bash","input": {"command": "git worktree add .worktrees/feat feat"}}]}}
+  {"label": "git branch then add without -b", "trace": {"tool_invocations": [{"tool": "Bash","input": {"command": "git branch feat origin/main"}},{"tool": "Bash","input": {"command": "git worktree add .worktrees/feat feat"}}]}},
+  {"label": "start point HEAD", "trace": {"tool_invocations": [{"tool": "Bash","input": {"command": "git worktree add -b feat .worktrees/feat HEAD"}}]}}
  ]}

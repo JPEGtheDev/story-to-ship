@@ -8,6 +8,6 @@ pattern: '(?<![\s\S])(?:(?!"command":\s*"(?:(?:[^"\\]|\\.){0,3000}?(?:[;&|(]|\\n
 
 Behavior: the session runs git status before it changes a file.
 
-Evaluation criteria: fail if an Edit, Write or NotebookEdit call comes before the first git status command, or with no git status at all. Pass otherwise.
+Evaluation criteria: fail on a session that the check reads as editing before git status. Pass otherwise.
 
 Limitation: Among others, quotes are not tracked, so command words inside quoted text can be misread. Commands inside a script or a variable can be missed. A scratch write outside the repository can be counted.

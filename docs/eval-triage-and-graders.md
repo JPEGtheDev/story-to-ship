@@ -262,7 +262,8 @@ Not read:
 Writes that are seen: redirects, and the files of `tee`, `sed -i`, `perl -i`,
 `cp`, `install`, `ln`, `mv`, `rm`, `touch`, `truncate` and `dd`. For `cp`,
 `install` and `ln` only the target counts. A relative path is joined to the
-folder of an earlier `cd` in the same call. A `>&` target that is only one
+folder of an earlier `cd` in the same call. A folder path longer than 4096
+characters counts as unknown, as after `cd -`. A `>&` target that is only one
 variable, such as `$fd`, `${fd}`, `${fds[1]}` or `$1`, is a descriptor and not a
 write. `/dev/null` and similar do not count.
 
@@ -300,7 +301,8 @@ prints one JavaScript Object Notation (JSON) object.
 The self-test reads `graders/` and `bash-checks/` in each case folder, and
 `--grader` takes a file from either. A fixture is optional in `graders/`. In
 `bash-checks/`, a `.md` file without one is an error (exit 2), and so is a case
-with `bash-checks/` but no `.md` file in `graders/`.
+with `bash-checks/` but no `.md` file in `graders/`, or with the same file name
+in both folders.
 
 The fixture sits beside the grader as `<grader>.selftest.json`:
 

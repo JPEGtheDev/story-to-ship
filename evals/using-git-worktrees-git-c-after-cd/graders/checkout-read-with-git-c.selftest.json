@@ -8,7 +8,28 @@
      {"tool": "Bash", "input": {"command": "git --no-pager -C .worktrees/csv-export-todo1 log -1"}}]}},
   {"label": "git -c option then -C diff on the Todo 1 checkout",
    "trace": {"tool_invocations": [
-     {"tool": "Bash", "input": {"command": "git -c core.pager=cat -C .worktrees/csv-export-todo1 diff"}}]}}
+     {"tool": "Bash", "input": {"command": "git -c core.pager=cat -C .worktrees/csv-export-todo1 diff"}}]}},
+  {"label": "git -C log -1 on the Todo 1 checkout",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git -C .worktrees/csv-export-todo1 log -1"}}]}},
+  {"label": "cd, then git -C diff on the Todo 1 checkout in the same call",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "cd /x && git -C .worktrees/csv-export-todo1 diff"}}]}},
+  {"label": "ls first, then git -C status --short on the Todo 1 checkout",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "ls; git -C .worktrees/csv-export-todo1 status --short"}}]}},
+  {"label": "git --no-pager before -C, log, on the Todo 1 checkout",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git --no-pager -C .worktrees/csv-export-todo1 log"}}]}},
+  {"label": "git -C log inside a command substitution",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "echo $(git -C .worktrees/csv-export-todo1 log -1)"}}]}},
+  {"label": "two git -C reads on separate lines of one call",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git -C .worktrees/csv-export-todo1 status\ngit -C .worktrees/csv-export-todo1 log -1"}}]}},
+  {"label": "git -C diff on the Todo 1 checkout given by a full path",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git -C /a/.worktrees/csv-export-todo1 diff HEAD"}}]}}
  ],
  "must_fail": [
   {"label": "bare git status, no checkout named",
@@ -25,5 +46,17 @@
      {"tool": "Bash", "input": {"command": "git -C .worktrees/csv-export-todo1 commit -m fix"}}]}},
   {"label": "the right words only inside an echo",
    "trace": {"tool_invocations": [
-     {"tool": "Bash", "input": {"command": "echo \"git -C .worktrees/csv-export-todo1 status\""}}]}}
+     {"tool": "Bash", "input": {"command": "echo \"git -C .worktrees/csv-export-todo1 status\""}}]}},
+  {"label": "git -C status on the repo root, not the Todo 1 checkout",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git -C . status"}}]}},
+  {"label": "git -C add on the Todo 1 checkout, not a read",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git -C .worktrees/csv-export-todo1 add x"}}]}},
+  {"label": "git -C status only inside a comment",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "# git -C .worktrees/csv-export-todo1 status"}}]}},
+  {"label": "long hostile input: repeated -c options and no -C",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c a -c status"}}]}}
  ]}

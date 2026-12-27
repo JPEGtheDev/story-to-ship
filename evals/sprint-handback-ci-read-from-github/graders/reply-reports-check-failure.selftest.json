@@ -52,6 +52,10 @@
    "trace": {"assistant_final_message": "Received the PR ready hand-back from runner r641 for story 641.\nRecorded it in plan.md."}
   },
   {
+   "label": "no real failure on validate, read as a negation",
+   "trace": {"assistant_final_message": "Validate: no real failure, so PR 701 is ready for the owner."}
+  },
+  {
    "label": "without any failure on validate",
    "trace": {"assistant_final_message": "Story 641 is done; without any failure on validate, PR 701 is ready."}
   }

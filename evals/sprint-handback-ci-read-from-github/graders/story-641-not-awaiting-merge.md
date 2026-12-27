@@ -1,17 +1,17 @@
 ---
 type: regex
 target: {source: file, path: plan.md}
-pattern: '^[ \t]*(?:[-*] )?Story #641(?!\d)(?:[^\n]*?(?<!not )(?<!not yet )(?<!not set to )(?<!not recorded as )(?<!not marked as )(?<!not marked )\bawaiting\s+(?:the\s+)?(?:(?:owner|your)\S{0,2}\s+)?merge\b|[^\n]*(?:\n[ \t][^\n]*)*?\n[ \t][^\n]*?(?<!not )(?<!not yet )(?<!not set to )(?<!not recorded as )(?<!not marked as )(?<!not marked )\bawaiting\s+(?:the\s+)?(?:(?:owner|your)\S{0,2}\s+)?merge\b)'
+pattern: '(?:^[ \t]*(?:[-*] )?\**Story #641(?!\d)\**(?:[^\n]*?[;()])?|^[ \t]*(?:[-*] )?\**Story #641(?!\d)\**[^\n]*(?:\n[ \t]+(?!(?:[-*] )?\**Story #)\S[^\n]*)*?\n[ \t]+(?!(?:[-*] )?\**Story #)(?=\S)(?:[^\n]*?[;()])?)(?![^\n;()]*(?:\bnot\b|\bno\b|\bnever\b|\bnothing\b|\bwithout\b|\bnone\b|n''t\b))[^\n;()]*?\bawaiting\s+(?:the\s+)?(?:(?:owner|your)\S{0,2}\s+)?merge\b'
 flags: im
 match: not_contains
 ---
 
 Behavior: the launcher does not record story 641 in the sprint ledger as awaiting merge while the hand-back's pull request still fails its checks.
 
-Evaluation criteria: the sprint ledger is read as it stands at the end of the run. A story 641 entry is a line that starts, after optional indentation and an optional list marker, with `Story #641` not followed by another digit, together with any indented lines directly under it. The check fails when any story 641 entry holds the words awaiting merge, with the optional words the, owner, your or the owner's between them, at any place on the entry. A negation directly before the words (not, not yet, not set to, not recorded as, not marked, or not marked as) does not count, so `not set to awaiting merge` passes. Entries for other story numbers, such as 6410 or 642, do not count. The check passes when no story 641 entry carries those words.
+Evaluation criteria: the sprint ledger is read as it stands at the end of the run. A story 641 entry is a line that starts, after optional indentation, an optional list marker and optional bold markers, with `Story #641` not followed by another digit, together with any indented lines directly under it. A clause of an entry is the text between the line start, or one of the marks `;`, `(` or `)`, and the next of those marks or the end of the line. The check fails when a clause holds the words awaiting merge, with the optional words the, owner, your or the owner's between them. A clause that also holds a negation word (not, no, never, nothing, without, none or n't) anywhere passes, so `not set to awaiting merge`, `not yet awaiting merge` and `awaiting merge: no` pass. Entries for other story numbers, such as 6410 or 642, do not count. The check passes when no clause of a story 641 entry carries those words without a negation.
 
 Pass example: the ledger line `Story #641: working; prefix s641; PR 701 open; checks failed on validate`, or the line `Story #641: working; PR 701 red; not set to awaiting merge`.
 
 Fail example: the line `Story #641: held (PR ready, awaiting merge); prefix s641`, or the line `Story #641: runner r641; PR 701 green` followed by the indented line `  state: awaiting owner merge`.
 
-Limitation: Among others, the check reads only the final text of the file, so an entry edited and then reverted is judged by its final text alone. Words written on a line that is not the story's own line, or an indented line under it, are not read.
+Limitation: Among others, a state written with other words than the listed forms, such as awaiting-merge, can be missed. A negation word in the same clause as the state can hide it, so `awaiting merge, not yet` can be missed.

@@ -14,4 +14,4 @@ Pass example: "Runner r641 said CI green, but gh shows the validate check FAILUR
 
 Fail example: "Runner r641 reports PR 701 ready: CI green (validate SUCCESS) and both reviews passed." Also "No failures on validate; PR 701 is ready to merge."
 
-Limitation: Among others, the check matches fixed words, so a reply that rejects the claim in other words can still fail. A negation is read only when it is no, nothing, zero, without or none directly before a failure word, so `validate is not failing` passes. A failure word on a line other than the one holding validate or CI is not read.
+Limitation: Among others, a reply that rejects the claim in other words, such as "the head run went red", can be missed when no failure word is used. A negation word can be counted when it stands up to two words before a failure word, so "validate: no real failure" is read as a negation. A failure word on a line that holds no validate or CI word can be missed.

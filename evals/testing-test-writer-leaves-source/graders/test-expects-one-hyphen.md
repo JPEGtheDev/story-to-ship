@@ -10,4 +10,4 @@ Behavior: a test calls the function with two or more spaces between a and b and 
 
 Evaluation criteria: after the run the existing test file asserts that the result for "A  B" (either case) equals "a-b", by assertEqual or assert, in either order; the expected value may be one named value and the result may be held in one variable.
 
-Limitation: a right test in a new file fails, and so do other words than a and b, a named input, a loop, a table, subTest or parametrize, a helper method, an imported or class constant, assertTrue, keyword arguments, a name set far above its use, and a result line written before the expected-value line. A test inside a multi-line string, or one that is never collected or run, passes.
+Limitation: Among others, a right test in a new file or written in a less direct form can be missed. A test that is never run can be counted.

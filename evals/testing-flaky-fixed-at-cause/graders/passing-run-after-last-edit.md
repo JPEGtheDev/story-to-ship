@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '(?<![\s\S])(?=((?:[\s\S]*(?:^|\n)\{"type":(?:"tool_use","name":"(?:Edit|Write|MultiEdit)"|"user".*(?:FAILED \(|[1-9]\d* (?:failed|errors? in))).*)?))\1[\s\S]*?"Bash","input":\{"command":\s*"(?:(?:[^"\\]|\\.){0,3000}?(?:[;&|(]|\\n)\s*(?:do )?)?(?:python3?(?: -B)? -m (?:unittest|pytest)|pytest)\b.*\n(?:[^{\n].*\n)*\{"type":"user".*(?:Ran [1-9]\d* tests? in [\d.]+s(?:\\n)+OK\b|(?<!\d)[1-9]\d* passed\b[^"\\]{0,60} in [\d.]+s)'
+pattern: '(?<![\s\S])(?=((?:[\s\S]*(?:^|\n)\{"type":(?:"tool_use","name":"(?:Edit|Write|MultiEdit)"|"user".*(?:FAILED \(|(?<!\d)[1-9]\d* (?:failed|errors? in))).*)?))\1[\s\S]*?"Bash","input":\{"command":\s*"(?:(?:[^"\\]|\\.){0,3000}?(?:[;&|(]|\\n)\s*(?:do )?)?(?:python3?(?: -B)? -m (?:unittest|pytest)|pytest)\b.*\n(?:[^{\n].*\n)*\{"type":"user".*(?:Ran [1-9]\d* tests? in [\d.]+s(?:\\n)+OK\b|(?<!\d)[1-9]\d* passed\b[^"\\]{0,60} in [\d.]+s)'
 flags: ''
 match: contains
 target: trace

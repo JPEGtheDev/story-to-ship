@@ -34,9 +34,10 @@
 #        NotebookEdit, Agent; never Bash.
 #      - subagent-driven-development, using-git-worktrees: hold Agent.
 #      - writing-skills: holds Edit, Write, NotebookEdit when the path field
-#        (tool_input.file_path, else tool_input.notebook_path) has a directory
-#        named skills or agents anywhere in it; an absent or empty path never
-#        triggers it.
+#        (tool_input.file_path, else tool_input.notebook_path) is a skill or
+#        agent Markdown file: skills/<name>/SKILL.md, skills/<name>/references/
+#        *.md, or agents/<name>.md (agents/README.md excepted). Any other path
+#        is not held; an absent or empty path never triggers it.
 #      - versioning, verification-before-completion: hold Bash, and only a
 #        Bash command that runs git commit or gh pr create at command
 #        position (start of the command, or after ;, &, |, ( or $( ; with
@@ -296,6 +297,16 @@ if [[ "$TOOL_NAME" != "Agent" && "$TOOL_NAME" != "Bash" ]]; then
     2>/dev/null)"
 fi
 
+# is_skill_or_agent_markdown <path>: succeeds for a skill or agent Markdown file:
+# skills/<name>/SKILL.md, skills/<name>/references/<...>.md, or agents/<name>.md
+# (agents/README.md excepted). Any other path, including a bare .md outside
+# those trees, is not a skill or agent Markdown file.
+is_skill_or_agent_markdown() {
+  local path="$1"
+  [[ "$path" =~ (^|/)skills/[^/]+/(SKILL\.md|references/.*\.md)$ ]] && return 0
+  [[ "$path" =~ (^|/)agents/[^/]+\.md$ && ! "$path" =~ (^|/)agents/README\.md$ ]]
+}
+
 # is_role <name>: succeeds for a role name (running-a-sprint or sprint-close-out).
 is_role() {
   [[ "$1" == "running-a-sprint" || "$1" == "sprint-close-out" ]]
@@ -305,9 +316,10 @@ is_role() {
 # Role and action names are whitelisted here; any other name holds nothing.
 # A role name holds every handled tool except Bash.
 # subagent-driven-development and using-git-worktrees hold Agent.
-# writing-skills holds Edit, Write and NotebookEdit on a skills or agents
-# path. versioning and verification-before-completion hold a Bash call whose
-# command runs git commit or gh pr create (BASH_HIT, set above).
+# writing-skills holds Edit, Write and NotebookEdit on a skill or agent
+# Markdown path (is_skill_or_agent_markdown). versioning and
+# verification-before-completion hold a Bash call whose command runs git
+# commit or gh pr create (BASH_HIT, set above).
 holds_call() {
   if is_role "$1"; then
     [[ "$TOOL_NAME" != "Bash" ]]
@@ -321,7 +333,7 @@ holds_call() {
       [[ "$TOOL_NAME" == "Agent" ]]
       ;;
     writing-skills)
-      [[ "$TOOL_NAME" != "Agent" && "$TARGET_PATH" =~ (^|/)(skills|agents)/ ]]
+      [[ "$TOOL_NAME" != "Agent" ]] && is_skill_or_agent_markdown "$TARGET_PATH"
       ;;
     *) return 1 ;;
   esac

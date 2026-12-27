@@ -3,10 +3,12 @@ the open-marker scan, the hygiene scan (hard classes, campaign-tag warnings and 
 bare-doc-name-exempt count), the scan note for uncommitted edits, and the conventional
 commit check on the commit subjects and the optional PR title, and the DoD (Definition of
 Done) canon: the parse (absent state, malformed causes), the layer listing with trigger
-status, the stale-taxonomy comparison and the uncommitted-canon warning."""
+status, the stale-taxonomy comparison and the uncommitted-canon warning; and the execution
+rule check (tools/execution_checks) on the PR body, as the ninth check named execution."""
 
 import argparse
 import fnmatch
+import importlib.util
 import json
 import os
 import re
@@ -83,6 +85,12 @@ TRIGGER_TYPE_RE = re.compile(rb"\b(" + b"|".join(COMMIT_TYPES) + rb"):")
 SUBJECT_TYPE_RE = re.compile(rb"([a-z]+)(\([^)]*\))?!?: ")
 EXTERNAL_RE = re.compile(rb"\b(issues?|labels?|titles?|spikes?|research|GitHub)\b", re.IGNORECASE)
 UNCOMMITTED_LINE = "DOD: warning: canon has uncommitted or untracked edits; checks read the head commit"
+EXECUTION_NAME = "execution"
+EXECUTION_MODULE = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "execution_checks", "execution_checks.py",
+)
+BYTE_ORDER_MARK = "\ufeff"
 
 
 class GitFailure(Exception):
@@ -353,6 +361,28 @@ def pr_body_findings(name, data):
             review.append({"class": "owner-claim", "file": name, "line": number,
                            "text": snippet(raw)})
     return hard, review
+
+
+def load_execution_checks():
+    """The execution_checks module, loaded by its path beside this tool's folder so the
+    import does not depend on the working directory. Bytecode follows the caller's -B."""
+    spec = importlib.util.spec_from_file_location("execution_checks", EXECUTION_MODULE)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def execution_findings(name, data):
+    """Execution rule findings for the PR body bytes: UTF-8 with undecodable bytes
+    replaced, a leading byte order mark dropped, CRLF read as LF. An empty body passes."""
+    text = data.decode("utf-8", "replace")
+    if text.startswith(BYTE_ORDER_MARK):
+        text = text[1:]
+    text = text.replace("\r\n", "\n")
+    return [
+        {"class": rule, "file": name, "line": line_no, "text": message}
+        for line_no, rule, message in load_execution_checks().check_text(text, False)
+    ]
 
 
 def plan_promise_hits(name, data):
@@ -661,12 +691,12 @@ def hygiene_status(hits, exempt):
 
 
 def exit_code(todo_hits, hygiene_hits, strict, body_hard=(), commit_hits=(), dod_hits=(),
-              dod_warn=False, coauthor_hits=()):
+              dod_warn=False, coauthor_hits=(), execution_hits=()):
     """1 on any open marker, hard hygiene hit, hard PR body hit, commit rule hit, DoD
-    malformed cause or co-author hit; under strict also on any campaign-tag hit or DoD
-    warning."""
+    malformed cause, co-author hit or execution finding; under strict also on any
+    campaign-tag hit or DoD warning."""
     hard = (bool(hard_hits(hygiene_hits)) or bool(body_hard) or bool(commit_hits)
-            or bool(dod_hits) or bool(coauthor_hits))
+            or bool(dod_hits) or bool(coauthor_hits) or bool(execution_hits))
     campaign = any(is_warn(hit) for hit in hygiene_hits)
     return 1 if (todo_hits or hard or (strict and (campaign or dod_warn))) else 0
 
@@ -702,12 +732,14 @@ def summary_lines(changed, deleted):
 
 def json_envelope(changed, deleted, todo_hits, hygiene_hits, exempt, notes, code,
                   body=None, plan=None, commits=(0, [], None), dod_findings=(),
-                  layers=([], []), dod_warned=False, coauthor_hits=()):
+                  layers=([], []), dod_warned=False, coauthor_hits=(),
+                  execution_hits=None):
     """code is the exit code main computed; body is None (skipped) or (hard, review);
     plan is None (not given) or a hit list; commits is (count, hits, title); dod_findings
     is the list of DOD-MALFORMED causes (empty when the canon is absent or valid); layers
     is (always keys, conditional (key, status) pairs); dod_warned marks a stale or
-    uncommitted canon warning; coauthor_hits is the list of co-author findings."""
+    uncommitted canon warning; coauthor_hits is the list of co-author findings;
+    execution_hits is None (--pr-body not given) or the execution finding list."""
     summary = {
         "name": "changed-files",
         "status": "pass",
@@ -754,12 +786,13 @@ def json_envelope(changed, deleted, todo_hits, hygiene_hits, exempt, notes, code
         "status": "fail" if coauthor_hits else "pass",
         "findings": list(coauthor_hits),
     }
+    execution_check = execution_status(execution_hits)
     always, conditional = layers
     return {
         "exit": code,
         "checks": [
             summary, todo, hygiene, pr_body, plan_check, commit_check, dod_check,
-            coauthor_check,
+            coauthor_check, execution_check,
         ],
         "notes": notes,
         "dod": {
@@ -862,9 +895,30 @@ def print_coauthor_report(coauthor_hits):
             print(finding_line(hit))
 
 
+def execution_status(execution_hits):
+    """The JSON envelope entry for the execution check; None hits mean it was skipped."""
+    if execution_hits is None:
+        return {"name": EXECUTION_NAME, "status": "skipped", "findings": []}
+    return {
+        "name": EXECUTION_NAME,
+        "status": "fail" if execution_hits else "pass",
+        "findings": list(execution_hits),
+    }
+
+
+def print_execution_report(execution_hits):
+    if execution_hits is None:
+        print("CHECK execution: skipped (--pr-body not provided)")
+        return
+    print("CHECK execution: %s" % ("FAIL" if execution_hits else "ok"))
+    for hit in execution_hits:
+        print(finding_line(hit))
+
+
 def print_text_report(changed, deleted, todo_hits, hygiene_hits, exempt, notes,
                       body=None, plan=None, commits=(0, [], None),
-                      dod=((), (), False, False, ([], [])), coauthor_hits=()):
+                      dod=((), (), False, False, ([], [])), coauthor_hits=(),
+                      execution_hits=None):
     for line in summary_lines(changed, deleted):
         print(line)
     print("CHECK todo-scan: %s" % ("FAIL" if todo_hits else "ok"))
@@ -880,6 +934,7 @@ def print_text_report(changed, deleted, todo_hits, hygiene_hits, exempt, notes,
     print_commit_report(commits)
     print_dod_report(dod)
     print_coauthor_report(coauthor_hits)
+    print_execution_report(execution_hits)
     for line in notes:
         print(line)
 
@@ -927,20 +982,24 @@ def run_checks(args, base):
     coauthor_hits = coauthor_findings(
         commit_coauthor_hits, args.pr_body, pr_body_data,
     )
+    execution_hits = None
+    if pr_body_data is not None:
+        execution_hits = execution_findings(args.pr_body, pr_body_data)
     body_hard = [] if body is None else body[0]
     code = exit_code(todo_hits, hygiene_hits, args.strict, body_hard, commits[1], dod[0],
-                     dod_warn=dod[3], coauthor_hits=coauthor_hits)
+                     dod_warn=dod[3], coauthor_hits=coauthor_hits,
+                     execution_hits=execution_hits or ())
     if args.json:
         envelope = json_envelope(
             changed, deleted, todo_hits, hygiene_hits, exempt, notes + dod[1], code,
             body, plan, commits, dod[0], dod[4], dod_warned=dod[3],
-            coauthor_hits=coauthor_hits,
+            coauthor_hits=coauthor_hits, execution_hits=execution_hits,
         )
         print(json.dumps(envelope))
     else:
         print_text_report(
             changed, deleted, todo_hits, hygiene_hits, exempt, notes, body, plan,
-            commits, dod, coauthor_hits=coauthor_hits,
+            commits, dod, coauthor_hits=coauthor_hits, execution_hits=execution_hits,
         )
     return code
 

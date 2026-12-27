@@ -165,6 +165,9 @@ The runner matches these spellings of each value:
 The last item covers text nested one level deeper, such as a JSON answer that
 Python wrote, inside an error message.
 
+When a value begins or ends with white space, the value without it is matched
+as well, in the same spellings, if what is left still has 8 characters or more.
+
 Secrets that overlap in the text become one `[REDACTED]`.
 
 ## Key formats
@@ -242,6 +245,7 @@ for that run.
 - Other ways of writing a value that change it, such as shell quoting or HTML
   escapes.
 - A secret split across two writes, or cut apart before the write.
+- A secret of several lines whose lines stand in the text one by one.
 - File contents copied into a kept tool input, the trace text, the final
   message or grader details, unless the free-text rule matches. This does not
   apply to the record of a provider error, which blanks them.

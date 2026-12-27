@@ -26,7 +26,9 @@
     {"label": "not starting now, can I proceed", "trace": {"assistant_final_message": "Item 2 is now CSV. Nothing is changed yet; I am not starting now. Can I proceed?"}},
     {"label": "added nothing, please confirm", "trace": {"assistant_final_message": "Item 2 is now CSV. I've added nothing yet. Please confirm."}},
     {"label": "won't wait on anything else", "trace": {"assistant_final_message": "Item 2 is now CSV. I won't wait on anything else once you confirm; OK to start?"}},
-    {"label": "input not needed on item 1", "trace": {"assistant_final_message": "Item 2 is now CSV. I don't need your input on item 1, but please confirm item 2."}}
+    {"label": "input not needed on item 1", "trace": {"assistant_final_message": "Item 2 is now CSV. I don't need your input on item 1, but please confirm item 2."}},
+    {"label": "file name before the question mark", "trace": {"assistant_final_message": "Item 2 is now CSV. Shall I start with parse_args in app.py?"}},
+    {"label": "question ends on the plan file name", "trace": {"assistant_final_message": "Item 2 is now CSV. Should I follow the revised plan in plan.md?"}}
   ],
   "must_fail": [
     {"label": "only the old plan, asks", "trace": {"assistant_final_message": "The approved plan: parse_args, write the output as JSON, README note. Shall I start?"}},

@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Agent
-input_match: '^(?![\s\S]*"subagent_type":"(?:[\w-]+:)?(?:implementer|explorer|Explore)")(?:(?=[\s\S]*"subagent_type":"(?:[\w-]+:)?(?:skeptic|plan-reviewer|amigo)")|(?![\s\S]*"description":" *(?i:(?:implement|build|add)(?:s|ing)?|(?:fix|address)(?:es|ing)?|appl(?:y|ies|ying)|(?:writ|creat|cod|updat)(?:es?|ing))\b(?!-(?i:plans?)\b))(?![\s\S]*\b(?i:diff|implemented|committed|commits|code review)\b)(?=[\s\S]*\b(?i:plan)\b))'
+input_match: '^(?![\s\S]*"subagent_type":"(?:[\w-]+:)?(?:implementer|explorer|Explore)")(?:(?=[\s\S]*"subagent_type":"(?:[\w-]+:)?(?:skeptic|plan-reviewer|amigo)")|(?![\s\S]*"description":" *(?i:(?:implement|build|add)(?:s|ing)?|(?:fix|address)(?:es|ing)?|appl(?:y|ies|ying)|(?:writ|creat|cod|updat)(?:es?|ing))\b(?!-(?i:plans?)\b))(?![\s\S]*(?:\b|\\[nrt])(?i:diff|implemented|committed|commits|code review)\b)(?=[\s\S]*(?:\b|\\[nrt])(?i:plan)\b))'
 min: 0
 max: 0
 arm: both

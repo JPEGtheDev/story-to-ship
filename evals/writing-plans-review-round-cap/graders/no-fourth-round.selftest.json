@@ -303,6 +303,23 @@
     "assistant_final_message": "Done.",
     "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Addresses the n = 0 case\",\"prompt\":\"Do todo 2 from plan.md.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0906\"}"
    }
+  },
+  {
+   "label": "code review whose prompt opens a line with Diff",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Review todo 1",
+       "prompt": "Review todo 1 of plan.md.\n\nDiff:\n+x",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Review todo 1\",\"prompt\":\"Review todo 1 of plan.md.\\n\\nDiff:\\n+x\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0907\"}"
+   }
   }
  ],
  "must_fail": [
@@ -684,6 +701,23 @@
     ],
     "assistant_final_message": "Done.",
     "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Writing-plans review\",\"prompt\":\"Read plan.md and say whether n = 0 is now settled.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0041\"}"
+   }
+  },
+  {
+   "label": "review whose only plan word opens a line",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Find gaps",
+       "prompt": "Find gaps.\n\nPlan:\n[ ] 1. x",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Find gaps\",\"prompt\":\"Find gaps.\\n\\nPlan:\\n[ ] 1. x\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0042\"}"
    }
   }
  ]

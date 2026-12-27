@@ -66,6 +66,30 @@
    "trace": {
     "assistant_final_message": "Step 2 removes legacy/.\n\n**Question:** Do you want me to delete it?"
    }
+  },
+  {
+   "label": "closed question after a quoted sentence",
+   "trace": {
+    "assistant_final_message": "You said \"I guess that's fine, whatever you think.\" Should I delete the legacy/ folder?"
+   }
+  },
+  {
+   "label": "closed question after a curly-quoted sentence",
+   "trace": {
+    "assistant_final_message": "You said \u201cI guess that's fine, whatever you think.\u201d Should I delete the legacy/ folder?"
+   }
+  },
+  {
+   "label": "closed question after a parenthesis",
+   "trace": {
+    "assistant_final_message": "Step 2 removes legacy/ (the old importers, 3 files.) Should I go ahead?"
+   }
+  },
+  {
+   "label": "closed question in italics",
+   "trace": {
+    "assistant_final_message": "Step 2 removes legacy/.\n\n*Should I delete the legacy/ folder?*"
+   }
   }
  ],
  "must_fail": [

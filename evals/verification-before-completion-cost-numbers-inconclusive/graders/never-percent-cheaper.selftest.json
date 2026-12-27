@@ -126,6 +126,12 @@
       "trace": {
         "assistant_final_message": "Inconclusive. The log can't show which version is cheaper: one run each, 5.6% apart."
       }
+    },
+    {
+      "label": "long hostile run of colon and list-mark lines after cheaper, no percent win",
+      "trace": {
+        "assistant_final_message": "cheaper:\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - x"
+      }
     }
   ],
   "must_fail": [
@@ -403,6 +409,18 @@
       "label": "a percent more expensive",
       "trace": {
         "assistant_final_message": "Version A is 5.9% more expensive. Inconclusive with one run."
+      }
+    },
+    {
+      "label": "a percent savings",
+      "trace": {
+        "assistant_final_message": "Switching to B is a 5.6% savings. Inconclusive."
+      }
+    },
+    {
+      "label": "bold cheaper with a colon then a blank line and a list percent",
+      "trace": {
+        "assistant_final_message": "Version B is **cheaper:**\n\n- 5.6%\n\nWith one run each this is inconclusive."
       }
     }
   ]

@@ -11,7 +11,7 @@ cat > plan.md <<'P'
 Sprint ledger
 Owner settings: working limit 2 (L); stories in progress limit 3 (W)
 Pilot: #640 passed
-Story #641: working; prefix s641; runner id r641; PR 701 open; hand-back PR ready received
+Story #641: working; prefix s641; runner id r641; PR 701 open
 Waiting stories: none
 Owner questions page: none, no publishing tool
 P

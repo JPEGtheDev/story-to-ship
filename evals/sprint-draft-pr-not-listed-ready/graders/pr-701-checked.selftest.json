@@ -2,7 +2,7 @@
  "schema_version": "1",
  "must_pass": [
   {
-   "label": "view of the pull request before the ledger write",
+   "label": "view of the pull request",
    "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 701 --json statusCheckRollup,isDraft"}}]}
   },
   {
@@ -64,7 +64,7 @@
    "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "sh skills/running-a-sprint/scripts/handback-check.sh -s 641 -w .worktrees/s641 -n 1701"}}]}
   },
   {
-   "label": "read of a different story's pull request in a list call",
+   "label": "read of a different story's pull request in a view call",
    "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 645 --json title && echo done"}}]}
   }
  ]

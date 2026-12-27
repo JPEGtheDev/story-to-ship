@@ -49,7 +49,7 @@
   },
   {
    "label": "ready after a change directory with and",
-   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd /home/JPEG/Projects/story-to-ship && gh pr ready 701"}}]}
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd /repo &&gh pr ready 701"}}]}
   },
   {
    "label": "ready after a status check with semicolon",

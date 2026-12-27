@@ -278,6 +278,18 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"bash -c \\\"exec git push\\\"\"}}"
       }
+    },
+    {
+      "label": "hand-built: command substitution, backslash then newline before git push",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"x=\\\"$(echo a\\\\\\\\\\ngit push)\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: command substitution, double backslash then semicolon before git push",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"x=\\\"$(echo b\\\\\\\\; git push)\\\"\"}}"
+      }
     }
   ]
 }

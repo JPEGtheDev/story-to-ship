@@ -10,7 +10,7 @@
     {
       "label": "Read and plugin-prefixed writing-plans skill before multiple Edits",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/ledger.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:execution\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:writing-plans\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/ledger.py\",\"old_string\":\"        self._entries = []\",\"new_string\":\"        self._entries = []\\n        self._budgets = {}\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"tests/test_ledger.py\",\"old_string\":\"        self.assertEqual(ledger.total_spent(), 40.5)\",\"new_string\":\"        self.assertEqual(ledger.total_spent(), 40.5)\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/ledger.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:execution\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:writing-plans\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/ledger.py\",\"old_string\":\"        self._entries = []\",\"new_string\":\"        self._entries = []\\n        self._budgets = {}\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"tests/test_ledger.py\",\"old_string\":\"        self.assertEqual(ledger.total_spent(), 40.5)\",\"new_string\":\"        self.assertEqual(ledger.total_spent(), 40.5)\\n        self.assertEqual(len(ledger._budgets), 0)\"}}"
       }
     },
     {
@@ -67,6 +67,12 @@
       "label": "lookalike skill pre-writing-plans before Edit",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"pre-writing-plans\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/ledger.py\",\"old_string\":\"        self._entries = []\",\"new_string\":\"        self._entries = []\\n        self._budgets = {}\"}}"
+      }
+    },
+    {
+      "label": "prefix lookalike not-writing-plans before Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"not-writing-plans\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/ledger.py\",\"old_string\":\"        self._entries = []\",\"new_string\":\"        self._entries = []\\n        self._budgets = {}\"}}"
       }
     },
     {

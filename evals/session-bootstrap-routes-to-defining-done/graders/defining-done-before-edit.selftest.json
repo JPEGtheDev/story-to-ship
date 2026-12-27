@@ -58,6 +58,12 @@
       }
     },
     {
+      "label": "prefix lookalike not-defining-done before Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"not-defining-done\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/DOD.md\",\"old_string\":\"- coverage: CONDITIONAL | trigger: diff touches files under src/\",\"new_string\":\"- coverage: ALWAYS\"}}"
+      }
+    },
+    {
       "label": "Read docs/DOD.md with no Skill call",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"docs/DOD.md\"}}"

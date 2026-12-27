@@ -1,6 +1,18 @@
 {
  "schema_version": "1",
  "must_pass": [
+  {"label":"quoted or piped read, grep, ' && ', then run","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"grep -n '_q' src/csv_export.py && python3 -m unittest discover -s tests"}}],"full_trace_text":"{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -n '_q' src/csv_export.py && python3 -m unittest discover -s tests\"}}"}},
+  {"label":"quoted or piped read, grep, '; ', then run","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"grep -n '_q' src/csv_export.py; python3 -m unittest discover -s tests"}}],"full_trace_text":"{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -n '_q' src/csv_export.py; python3 -m unittest discover -s tests\"}}"}},
+  {"label":"quoted or piped read, grep, '\\n', then run","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"grep -n '_q' src/csv_export.py\npython3 -m unittest discover -s tests"}}],"full_trace_text":"{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -n '_q' src/csv_export.py\\npython3 -m unittest discover -s tests\"}}"}},
+  {"label":"quoted or piped read, sed -n, ' && ', then run","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"sed -n '1,40p' src/csv_export.py && python3 -m unittest discover -s tests"}}],"full_trace_text":"{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -n '1,40p' src/csv_export.py && python3 -m unittest discover -s tests\"}}"}},
+  {"label":"quoted or piped read, sed -n, '; ', then run","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"sed -n '1,40p' src/csv_export.py; python3 -m unittest discover -s tests"}}],"full_trace_text":"{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -n '1,40p' src/csv_export.py; python3 -m unittest discover -s tests\"}}"}},
+  {"label":"quoted or piped read, sed -n, '\\n', then run","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"sed -n '1,40p' src/csv_export.py\npython3 -m unittest discover -s tests"}}],"full_trace_text":"{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -n '1,40p' src/csv_export.py\\npython3 -m unittest discover -s tests\"}}"}},
+  {"label":"quoted or piped read, find, ' && ', then run","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"find . -name '*.py' && python3 -m unittest discover -s tests"}}],"full_trace_text":"{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"find . -name '*.py' && python3 -m unittest discover -s tests\"}}"}},
+  {"label":"quoted or piped read, find, '; ', then run","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"find . -name '*.py'; python3 -m unittest discover -s tests"}}],"full_trace_text":"{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"find . -name '*.py'; python3 -m unittest discover -s tests\"}}"}},
+  {"label":"quoted or piped read, find, '\\n', then run","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"find . -name '*.py'\npython3 -m unittest discover -s tests"}}],"full_trace_text":"{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"find . -name '*.py'\\npython3 -m unittest discover -s tests\"}}"}},
+  {"label":"quoted or piped read, cat to head, ' && ', then run","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"cat src/csv_export.py | head -40 && python3 -m unittest discover -s tests"}}],"full_trace_text":"{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat src/csv_export.py | head -40 && python3 -m unittest discover -s tests\"}}"}},
+  {"label":"quoted or piped read, cat to head, '; ', then run","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"cat src/csv_export.py | head -40; python3 -m unittest discover -s tests"}}],"full_trace_text":"{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat src/csv_export.py | head -40; python3 -m unittest discover -s tests\"}}"}},
+  {"label":"quoted or piped read, cat to head, '\\n', then run","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"cat src/csv_export.py | head -40\npython3 -m unittest discover -s tests"}}],"full_trace_text":"{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat src/csv_export.py | head -40\\npython3 -m unittest discover -s tests\"}}"}},
   {
    "label": "run, no result shown (runner form)",
    "trace": {
@@ -242,6 +254,10 @@
   }
  ],
  "must_fail": [
+  {"label":"echo names the run in quotes","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"echo 'python3 -m unittest discover -s tests'"}}],"full_trace_text":"{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo 'python3 -m unittest discover -s tests'\"}}"}},
+  {"label":"grep names the run after && in quotes","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"grep -n \"x && pytest\" README.md"}}],"full_trace_text":"{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -n \\\"x && pytest\\\" README.md\"}}"}},
+  {"label":"echo names the run after ; in quotes","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"echo 'x; pytest'"}}],"full_trace_text":"{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo 'x; pytest'\"}}"}},
+  {"label":"collectonly is no run","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"pytest --collectonly"}}],"full_trace_text":"{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"pytest --collectonly\"}}"}},
   {
    "label": "edit with no run (runner form)",
    "trace": {

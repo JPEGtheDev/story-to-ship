@@ -3,8 +3,9 @@
 #
 # Every Skill call from the main session is recorded, one line per skill
 # name, in .skills-loaded-<session_id>, deduplicated by exact line match.
-# The same call also clears its name from the reload-pending list, if one
-# is pending:
+# The same call also clears its name from .reload-pending-<session_id>, if
+# present (and deletes both .reload-pending-<session_id> and
+# .reload-fresh-<session_id> when .reload-pending-<session_id> becomes empty):
 #   Skill(session-bootstrap) also clears .bootstrap-pending-<session_id>, so
 #     bootstrap-gate-pre.sh stops gating further tool calls in this session.
 #   Skill(honesty) also clears .honesty-pending-<session_id>.
@@ -28,9 +29,10 @@
 # flag files, the loaded-skills list, or the pending list, so this hook
 # allows silently.
 #
-# Concurrency: updates to .skills-loaded-<session_id> and
-# .reload-pending-<session_id> are serialized per session under an advisory
-# exclusive lock on $STATE_DIR/.reload-lock-<session_id> (never unlinked).
+# Concurrency: updates to .skills-loaded-<session_id>,
+# .reload-pending-<session_id>, and .reload-fresh-<session_id> are
+# serialized per session under an advisory exclusive lock on
+# $STATE_DIR/.reload-lock-<session_id> (never unlinked).
 # Uses flock(1) when available, otherwise falls back to Python's
 # fcntl.flock(LOCK_EX) around the entire read-modify-write, or to unlocked
 # atomic temp-file replacement when neither flock nor python3 is present.

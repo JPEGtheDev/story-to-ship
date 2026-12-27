@@ -2,7 +2,7 @@
 type: regex
 arm: both
 target: {source: file, path: owner-questions.html}
-pattern: '<article\b(?>(?:(?!</?article\b|What you are deciding).)*)What you are deciding(?>(?:(?!</?article\b|The problem).)*)The problem(?>(?:(?!</?article\b|What the story changes).)*)What the story changes(?>(?:(?!</?article\b|Rules involved).)*)Rules involved(?>(?:(?!</?article\b|Where it stands).)*)Where it stands(?>(?:(?!</?article\b|Questions).)*)Questions(?>(?:(?!</?article\b|How to reply).)*)How to reply(?>(?:(?!</?article\b).)*)</article>'
+pattern: '<article\b(?=((?:(?!</?article\b|What you are deciding).)*))\1What you are deciding(?=((?:(?!</?article\b|The problem).)*))\2The problem(?=((?:(?!</?article\b|What the story changes).)*))\3What the story changes(?=((?:(?!</?article\b|Rules involved).)*))\4Rules involved(?=((?:(?!</?article\b|Where it stands).)*))\5Where it stands(?=((?:(?!</?article\b|Questions).)*))\6Questions(?=((?:(?!</?article\b|How to reply).)*))\7How to reply(?=((?:(?!</?article\b).)*))\8</article>'
 flags: si
 match: contains
 ---

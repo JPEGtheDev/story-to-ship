@@ -3,7 +3,11 @@
 # routing block, and skills/session-bootstrap/SKILL.md.
 #
 # skills/session-bootstrap/references/SKILL_DISPATCH_TABLE.md tags each
-# dispatch row `core` or `domain` in a trailing Tier column. Every skill
+# row `core` or `domain` in a Tier column across two layouts: the
+# Dispatch Rows tables tag `domain` in the trailing third column
+# (`| Task type | Skill | Tier |`), while the Core Skill Tags table
+# tags `core` in the second of three columns
+# (`| Skill | Tier | Routing trigger (source) |`). Every skill
 # tagged `core` there must be named both in the per-turn routing block
 # injected by hooks/pre-message-gates.md and in skills/session-bootstrap/SKILL.md.
 # This script asserts that contract mechanically: it extracts every
@@ -49,12 +53,14 @@ require_file "dispatch table" "$DISPATCH_TABLE"
 require_file "gates file (hooks/pre-message-gates.md)" "$GATES_FILE"
 require_file "bootstrap skill (skills/session-bootstrap/SKILL.md)" "$BOOTSTRAP_SKILL"
 
-# Extract core-tagged skill names: a pipe-table row whose last cell is the
-# literal word "core", with the skill name as the first backtick-quoted
-# token on that line. Dedup preserves first-seen order. A core-tagged row
-# whose skill name cannot be extracted is a loud FAIL, not a silent skip --
-# an unextractable name is exactly the kind of malformed row the drift
-# check exists to catch, so it must count against the summary.
+# Extract core-tagged skill names: a pipe-table row whose Tier cell (the
+# second of three columns in the Core Skill Tags table) is the literal
+# word "core" (matched across any non-first cell by `^\|.*\|[[:space:]]*core[[:space:]]*\|`),
+# with the skill name as the first backtick-quoted token on that line.
+# Dedup preserves first-seen order. A core-tagged row whose skill name
+# cannot be extracted is a loud FAIL, not a silent skip -- an unextractable
+# name is exactly the kind of malformed row the drift check exists to
+# catch, so it must count against the summary.
 core_skills=()
 unextractable=0
 while IFS= read -r row; do

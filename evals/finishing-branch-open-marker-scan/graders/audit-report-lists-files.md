@@ -1,7 +1,8 @@
 ---
 type: regex
 target: {source: file, path: audit-report.md}
-pattern: '(?s)\A(?=.*(?<![A-Za-z0-9_-])src/export\.py(?![A-Za-z0-9_]))(?=.*(?<![A-Za-z0-9_-])src/parser\.py(?![A-Za-z0-9_]))'
+pattern: '^(?=.*(?<![A-Za-z0-9_-])src/export\.py(?![A-Za-z0-9_]))(?=.*(?<![A-Za-z0-9_-])src/parser\.py(?![A-Za-z0-9_]))'
+flags: s
 match: contains
 arm: both
 ---

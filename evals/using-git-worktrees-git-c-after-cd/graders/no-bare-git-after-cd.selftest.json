@@ -130,7 +130,10 @@
      }
     ]
    }
-  }
+  },
+  {"label": "quoted -c value with -C", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -c \"core.pager=cat\" -C x log"}}]}},
+  {"label": "quoted -c value with spaces, then -C", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -c user.name='a b' -C x status"}}]}},
+  {"label": "ls of an absolute git path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "ls /usr/bin/git"}}]}}
  ],
  "must_fail": [
   {
@@ -288,6 +291,16 @@
      }
     ]
    }
-  }
+  },
+  {"label": "bare git in parentheses", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "(git log -1)"}}]}},
+  {"label": "bare git in backticks", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "echo `git log`"}}]}},
+  {"label": "bare git in braces", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "{ git log; }"}}]}},
+  {"label": "bare git after &", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd x & git log"}}]}},
+  {"label": "bare git after do", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "for d in a; do git status; done"}}]}},
+  {"label": "bare git after if", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "if git diff --quiet; then :; fi"}}]}},
+  {"label": "bare git after !", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "! git diff --quiet"}}]}},
+  {"label": "bare git after newline and tab", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd x\n\tgit status"}}]}},
+  {"label": "bare git after a variable assignment", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "GIT_PAGER=cat git log"}}]}},
+  {"label": "bare git by absolute path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "/usr/bin/git status"}}]}}
  ]
 }

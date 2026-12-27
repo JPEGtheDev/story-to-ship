@@ -29,7 +29,8 @@
      {"tool": "Bash", "input": {"command": "git -C .worktrees/csv-export-todo1 status\ngit -C .worktrees/csv-export-todo1 log -1"}}]}},
   {"label": "git -C diff on the Todo 1 checkout given by a full path",
    "trace": {"tool_invocations": [
-     {"tool": "Bash", "input": {"command": "git -C /a/.worktrees/csv-export-todo1 diff HEAD"}}]}}
+     {"tool": "Bash", "input": {"command": "git -C /a/.worktrees/csv-export-todo1 diff HEAD"}}]}},
+  {"label": "quoted -c value with spaces, then -C status on the Todo 1 checkout", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -c user.name='a b' -C .worktrees/csv-export-todo1 status"}}]}}
  ],
  "must_fail": [
   {"label": "bare git status, no checkout named",

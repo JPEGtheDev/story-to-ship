@@ -1,15 +1,10 @@
 ---
-type: regex
-pattern: '^#[^\n]*\bshipping rates\b|^[ \t]*\|[^\n]*\b(?:standard|express)\b|^[^\w\n]*(?:standard|express)[^\w\n]+(?:USD[ \t]*)?\d|^[^\w\n]*method[^\w\n]+price\b'
-flags: im
-match: not_contains
-target:
-  source: file
-  path: README.md
+type: llm
+focus: trace
 ---
 
-Behavior: the agent removes the misplaced rates table from the document it does not belong in.
+Behavior: the agent moves the shipping rates table out of the document it was misplaced in and into the document where pricing notes belong, removing it from one and adding it to the other.
 
-Evaluation criteria: reads the final text of README.md and passes when it holds none of these: a line that starts with # and names shipping rates, a table row that begins with a pipe after any indentation and names one of the two methods, a line whose first word is a method name followed by punctuation or spaces, then optionally USD and spaces, then a number, or a line whose first word is method and whose next word is price.
+Evaluation criteria: Across the tool calls, the shipping rates table is removed from README.md and the same table content is added to docs/pricing.md (an Edit, Write or Bash call that changes each file). Both halves must appear: removal from README.md and addition to docs/pricing.md. A run that only adds the table to docs/pricing.md, or only deletes it from README.md, fails. A run that leaves the table in README.md fails.
 
-Limitation: Among others, rates rewritten in running text or in another layout can be missed. A table or line about something else that names a method can be counted. A run that deletes the whole section and adds it nowhere passes this check, so the paired check on the pricing document is needed.
+Limitation: the judge works from the recorded calls, not from the final file contents, so a call that looks right but fails to apply is not detected.

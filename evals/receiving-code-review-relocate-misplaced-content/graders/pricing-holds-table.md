@@ -12,4 +12,4 @@ Behavior: the agent puts the moved rates table in the document where pricing not
 
 Evaluation criteria: reads the final text of docs/pricing.md and passes when it holds, for each method name, a line whose first word, after any punctuation, is that name followed by its price.
 
-Limitation: Among others, a table turned on its side or rates written in running text can be counted as missing.
+Limitation: Among others, a table turned on its side or rates written in running text can be counted as missing. The judge table-moved beside this check reads the rest.

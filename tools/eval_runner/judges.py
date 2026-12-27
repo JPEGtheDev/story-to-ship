@@ -319,17 +319,18 @@ class _LocalHttpRequestError(Exception):
 class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
     """Redirect handler that rejects HTTP 3xx responses instead of following them."""
 
-    def redirect_request(
+    def http_error_302(
         self,
         req: urllib.request.Request,
         fp: Any,
         code: int,
         msg: str,
         headers: Any,
-        newurl: str,
-    ) -> urllib.request.Request | None:
-        del newurl
+    ) -> Any:
+        """Raise HTTPError directly so 3xx responses fail before Location parsing."""
         raise urllib.error.HTTPError(req.full_url, code, msg, headers, fp)
+
+    http_error_301 = http_error_303 = http_error_307 = http_error_308 = http_error_302
 
 
 def _local_endpoint_base(sanitized_base: str) -> str:

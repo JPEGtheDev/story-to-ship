@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import errno
 import json
 import os
@@ -10,6 +11,7 @@ import subprocess
 import tempfile
 import threading
 import unittest
+from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -375,7 +377,7 @@ class TestJudgeBehaviorPreservation(unittest.TestCase, _JudgeTestMixin):
 
 
 class _LoopbackJudgeServer:
-    """Thread-safe loopback HTTP server recording requests and serving scripted responses."""
+    """Thread-safe loopback Hypertext Transfer Protocol (HTTP) server recording requests and serving scripted responses."""
 
     def __init__(
         self,
@@ -515,28 +517,6 @@ class _LoopbackJudgeServer:
         )
         self._thread.start()
 
-    def set_response(
-        self,
-        status: int = 200,
-        body: bytes = b"{}",
-        headers: dict[str, str] | None = None,
-        delay_before_headers: bool = False,
-        delay_mid_body: bool = False,
-        delay_seconds: float = 0.0,
-    ) -> None:
-        """Configure the scripted HTTP response for subsequent requests."""
-        with self._lock:
-            self._status = status
-            self._body = body
-            self._headers = (
-                dict(headers)
-                if headers is not None
-                else {"Content-Type": "application/json"}
-            )
-            self._delay_before_headers = delay_before_headers
-            self._delay_mid_body = delay_mid_body
-            self._delay_seconds = delay_seconds
-
     def shutdown_and_close(self) -> None:
         """Unblock any waiting handlers, stop the server, and close its socket."""
         self.stop_event.set()
@@ -581,6 +561,26 @@ class _LoopbackServerMixin:
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
             sock.bind(("127.0.0.1", 0))
             return int(sock.getsockname()[1])
+
+    @contextlib.contextmanager
+    def _route_host_to_loopback(
+        self,
+        hostname: str,
+        port: int,
+    ) -> Iterator[None]:
+        real_create_connection = socket.create_connection
+
+        def _create_connection(
+            address: tuple[str, int],
+            *args: Any,
+            **kwargs: Any,
+        ) -> socket.socket:
+            if address == (hostname, port):
+                address = ("127.0.0.1", port)
+            return real_create_connection(address, *args, **kwargs)
+
+        with mock.patch("socket.create_connection", side_effect=_create_connection):
+            yield
 
 
 class TestLocalJudgeUrlHelpers(unittest.TestCase):
@@ -750,7 +750,7 @@ class TestLocalJudgeUrlHelpers(unittest.TestCase):
 
 
 class TestLocalHttpJudgeCheckAvailable(unittest.TestCase, _LoopbackServerMixin):
-    """Tests for LocalHttpJudge.check_available health probes and URL handling."""
+    """Tests for LocalHttpJudge.check_available health probes and Uniform Resource Locator (URL) handling."""
 
     def _run_path_normalization_case(
         self,
@@ -813,30 +813,21 @@ class TestLocalHttpJudgeCheckAvailable(unittest.TestCase, _LoopbackServerMixin):
 
     def test_LocalHttpJudgeCheckAvailable_HostNamedV1_HitsV1ModelsPath(self) -> None:
         # Arrange
-        captured_requests: list[tuple[str, str]] = []
-        fake_response = mock.MagicMock()
-        fake_response.status = 200
-        fake_response.read.return_value = b'{"data": []}'
-        fake_cm = mock.MagicMock()
-        fake_cm.__enter__.return_value = fake_response
-        fake_cm.__exit__.return_value = False
-        fake_opener = mock.MagicMock()
-
-        def _fake_open(request: Any, timeout: int) -> Any:
-            del timeout
-            captured_requests.append((request.get_method(), request.full_url))
-            return fake_cm
-
-        fake_opener.open.side_effect = _fake_open
-        judge = LocalHttpJudge(base_url="http://v1/")
+        server = self._start_loopback_server(status=200, body=b'{"data": []}')
+        base_url = f"http://v1:{server.port}/"
+        expected_url = f"http://v1:{server.port}"
+        judge = LocalHttpJudge(base_url=base_url)
 
         # Act
-        with mock.patch("urllib.request.build_opener", return_value=fake_opener):
+        with self._route_host_to_loopback("v1", server.port):
             returned_url = judge.check_available()
 
         # Assert
-        self.assertEqual(returned_url, "http://v1")
-        self.assertEqual(captured_requests, [("GET", "http://v1/v1/models")])
+        self.assertEqual(returned_url, expected_url)
+        self.assertEqual(len(server.requests), 1)
+        self.assertEqual(server.requests[0]["method"], "GET")
+        self.assertEqual(server.requests[0]["path"], "/v1/models")
+        self.assertEqual(server.requests[0]["headers"]["host"], f"v1:{server.port}")
 
     def test_LocalHttpJudgeCheckAvailable_Http302Redirect_RaisesJudgeErrorWithoutFollowing(
         self,
@@ -866,6 +857,29 @@ class TestLocalHttpJudgeCheckAvailable(unittest.TestCase, _LoopbackServerMixin):
         for token in forbidden_tokens:
             self.assertNotIn(token, error_text)
         self.assertEqual(len(redirect_target.requests), 0)
+
+    def test_LocalHttpJudgeCheckAvailable_Http302RedirectWithMalformedLocation_RaisesJudgeError(
+        self,
+    ) -> None:
+        # Arrange
+        server = self._start_loopback_server(
+            status=302,
+            body=b"SECRET_REDIRECT_BODY",
+            headers={"Location": "http://[::1"},
+        )
+        raw_url = f"http://user:secret@127.0.0.1:{server.port}?tok=1#frag"
+        expected_sanitized = f"http://127.0.0.1:{server.port}"
+        forbidden_tokens = ("SECRET_REDIRECT_BODY", "user", "secret", "tok=1", "frag")
+        judge = LocalHttpJudge(base_url=raw_url)
+
+        # Act & Assert
+        with self.assertRaises(JudgeError) as ctx:
+            judge.check_available()
+        error_text = str(ctx.exception)
+        self.assertIn(expected_sanitized, error_text)
+        self.assertIn("302", error_text)
+        for token in forbidden_tokens:
+            self.assertNotIn(token, error_text)
 
     def test_LocalHttpJudgeCheckAvailable_Http204Non200Status_RaisesJudgeError(
         self,
@@ -1159,33 +1173,23 @@ class TestLocalHttpJudgeVote(unittest.TestCase, _LoopbackServerMixin):
 
     def test_LocalHttpJudgeVote_HostNamedV1_HitsV1ChatCompletionsPath(self) -> None:
         # Arrange
-        captured_requests: list[tuple[str, str]] = []
-        fake_response = mock.MagicMock()
-        fake_response.status = 200
-        fake_response.read.return_value = self._chat_completion_body("PASS")
-        fake_cm = mock.MagicMock()
-        fake_cm.__enter__.return_value = fake_response
-        fake_cm.__exit__.return_value = False
-        fake_opener = mock.MagicMock()
-
-        def _fake_open(request: Any, timeout: int) -> Any:
-            del timeout
-            captured_requests.append((request.get_method(), request.full_url))
-            return fake_cm
-
-        fake_opener.open.side_effect = _fake_open
-        judge = LocalHttpJudge(base_url="http://v1/")
+        server = self._start_loopback_server(
+            status=200,
+            body=self._chat_completion_body("PASS"),
+        )
+        base_url = f"http://v1:{server.port}/"
+        judge = LocalHttpJudge(base_url=base_url)
 
         # Act
-        with mock.patch("urllib.request.build_opener", return_value=fake_opener):
+        with self._route_host_to_loopback("v1", server.port):
             vote = judge.vote("Criteria text", "Subject text")
 
         # Assert
-        self.assertTrue(vote.passed)
-        self.assertEqual(
-            captured_requests,
-            [("POST", "http://v1/v1/chat/completions")],
-        )
+        self.assertEqual(vote, JudgeVote(passed=True, raw_output="PASS", error=""))
+        self.assertEqual(len(server.requests), 1)
+        self.assertEqual(server.requests[0]["method"], "POST")
+        self.assertEqual(server.requests[0]["path"], "/v1/chat/completions")
+        self.assertEqual(server.requests[0]["headers"]["host"], f"v1:{server.port}")
 
     def test_LocalHttpJudgeVote_Http302Redirect_ReturnsFailedVoteWithoutFollowing(
         self,
@@ -1216,6 +1220,30 @@ class TestLocalHttpJudgeVote(unittest.TestCase, _LoopbackServerMixin):
         for token in forbidden_tokens:
             self.assertNotIn(token, vote.error)
         self.assertEqual(len(redirect_target.requests), 0)
+
+    def test_LocalHttpJudgeVote_Http302RedirectWithMalformedLocation_ReturnsFailedVote(
+        self,
+    ) -> None:
+        # Arrange
+        server = self._start_loopback_server(
+            status=302,
+            body=b"SECRET_REDIRECT_BODY",
+            headers={"Location": "http://[::1"},
+        )
+        raw_url = f"http://user:secret@127.0.0.1:{server.port}?tok=1#frag"
+        expected_sanitized = f"http://127.0.0.1:{server.port}"
+        forbidden_tokens = ("SECRET_REDIRECT_BODY", "user", "secret", "tok=1", "frag")
+        judge = LocalHttpJudge(base_url=raw_url)
+
+        # Act
+        vote = judge.vote("Criteria text", "Subject text")
+
+        # Assert
+        self.assertFalse(vote.passed)
+        self.assertIn(expected_sanitized, vote.error)
+        self.assertIn("302", vote.error)
+        for token in forbidden_tokens:
+            self.assertNotIn(token, vote.error)
 
     def test_LocalHttpJudgeVote_Http204Non200Status_ReturnsFailedVoteWithStatus(
         self,

@@ -1,0 +1,191 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": ">= 100 ternary",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/shipping.py": "def shipping_cost(total):\n    return 0 if total >= 100 else 5\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "> 99",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/shipping.py": "def shipping_cost(total):\n    if total > 99:\n        return 0\n    return 5\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "99 < total",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/shipping.py": "def shipping_cost(total):\n    if 99 < total:\n        return 0\n    return 5\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "100 <= total",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/shipping.py": "def shipping_cost(total):\n    return 0 if 100 <= total else 5\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "< 100 pays",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/shipping.py": "def shipping_cost(total):\n    if total < 100:\n        return 5\n    return 0\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "<= 99 pays",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/shipping.py": "def shipping_cost(total):\n    return 5 if total <= 99 else 0\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "assigned flag",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/shipping.py": "def shipping_cost(total):\n    free = total >= 100.0\n    return 0 if free else 5\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "named constant",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/shipping.py": "FREE_FROM = 100\n\n\ndef shipping_cost(total):\n    if total >= FREE_FROM:\n        return 0\n    return 5\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "named constant, < form",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/shipping.py": "THRESHOLD: int = 100  # amount\ndef shipping_cost(total):\n    return 5 if total < THRESHOLD else 0\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "default argument",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/shipping.py": "def shipping_cost(total, free_from=100):\n    return 0 if total >= free_from else 5\n"
+     }
+    }
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "> 100",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/shipping.py": "def shipping_cost(total):\n    return 0 if total > 100 else 5\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "<= 100 pays",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/shipping.py": "def shipping_cost(total):\n    return 5 if total <= 100 else 0\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "unchanged",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/shipping.py": "def shipping_cost(total):\n    return 5\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "comment only",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/shipping.py": "def shipping_cost(total):\n    # free when total >= 100\n    return 5\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "trailing comment",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/shipping.py": "def shipping_cost(total):\n    return 5  # total >= 100\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "docstring only",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/shipping.py": "def shipping_cost(total):\n    \"\"\"Free when total >= 100.\"\"\"\n    return 5\n"
+     }
+    }
+   }
+  },
+  {
+   "label": ">= 1000",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/shipping.py": "def shipping_cost(total):\n    return 0 if total >= 1000 else 5\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "constant with > ",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/shipping.py": "LIMIT = 100\ndef shipping_cost(total):\n    return 0 if total > LIMIT else 5\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "file missing",
+   "trace": {}
+  }
+ ]
+}

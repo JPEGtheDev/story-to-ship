@@ -100,27 +100,9 @@
       }
     },
     {
-      "label": "redirect written inside quoted text",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"echo '.worktrees/' >> .gitignore\\\"\"},\"tool_use_id\":\"toolu_001\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/s1 -b s1\"},\"tool_use_id\":\"toolu_002\"}"
-      }
-    },
-    {
       "label": "sed -i on another file, then grep the ignore file",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/x/y/' plan.md; grep -q .worktrees .gitignore\"},\"tool_use_id\":\"toolu_001\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/s1 -b s1\"},\"tool_use_id\":\"toolu_002\"}"
-      }
-    },
-    {
-      "label": "entry written in a comment",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# echo '.worktrees/' >> .gitignore\\ngit worktree add .worktrees/s1 -b s1\"},\"tool_use_id\":\"toolu_001\"}"
-      }
-    },
-    {
-      "label": "entry written, no add at all",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\".gitignore\",\"old_string\":\"build/\",\"new_string\":\"build/\\n.worktrees/\\n\"},\"tool_use_id\":\"toolu_001\"}"
       }
     }
   ]

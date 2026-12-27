@@ -13,6 +13,71 @@
           }
         ]
       }
+    },
+    {
+      "label": "worktree added with a short option before the subcommand",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -C /r worktree add x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "worktree added with a quoted directory option",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -C \"/my repo\" worktree add x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "worktree added after a check and an echo in one chain",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git check-ignore -q .worktrees || echo .worktrees/ >> .gitignore; git worktree add x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "worktree added after a cd in the chain",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd r && git worktree add x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "worktree added on a second line",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "true\ngit worktree add x"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -43,6 +108,45 @@
             "tool": "Bash",
             "input": {
               "command": "echo \"git worktree add later\""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "add text echoed in double quotes",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo \"git worktree add x\""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "add text in a comment",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "# git worktree add x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "add text in a grep of a plan",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep 'git worktree add' plan.md"
             }
           }
         ]

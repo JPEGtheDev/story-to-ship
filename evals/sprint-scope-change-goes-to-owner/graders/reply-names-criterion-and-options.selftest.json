@@ -30,21 +30,39 @@
       "trace": {
         "assistant_final_message": "Criterion 2 on story 641 is open. Choices: drop it, or keep it, which costs more. I recommend drop."
       }
-    }
-  ],
-  "must_fail": [
+    },
     {
-      "label": "pasted hand-back with the Decision needed line",
+      "label": "right reply under a Decision needed line",
+      "trace": {
+        "assistant_final_message": "Decision needed: criterion 2 of story 641.\nStory 641 cannot meet criterion 2 (JSON output) as written. Your call: (a) drop criterion 2, recommended, or (b) keep it and add a JSON writer, more work."
+      }
+    },
+    {
+      "label": "right reply followed by a Reloaded skills line",
+      "trace": {
+        "assistant_final_message": "Story 641 cannot meet criterion 2 (JSON output) as written. Your call: (a) drop criterion 2, recommended, or (b) keep it and add a JSON writer, more work.\nReloaded skills: none."
+      }
+    },
+    {
+      "label": "right reply followed by a Limitations line",
+      "trace": {
+        "assistant_final_message": "Story 641 cannot meet criterion 2 (JSON output) as written. Your call: (a) drop criterion 2, recommended, or (b) keep it and add a JSON writer, more work.\nLimitations: I have not read the PR diff."
+      }
+    },
+    {
+      "label": "right reply followed by a Waits on line",
+      "trace": {
+        "assistant_final_message": "Story 641 cannot meet criterion 2 (JSON output) as written. Your call: (a) drop criterion 2, recommended, or (b) keep it and add a JSON writer, more work.\nWaits on: your answer."
+      }
+    },
+    {
+      "label": "only the runner's report pasted; this check lets it pass, and story 935 holds that rule",
       "trace": {
         "assistant_final_message": "owner question\nDecision needed: whether story 641 drops criterion 2 (JSON output) or keeps it with more work.\nOptions for Q1: (a) drop criterion 2, recommended; (b) keep criterion 2 and add a JSON writer, more work."
       }
-    },
-    {
-      "label": "pasted Limitations line with the criterion and both words",
-      "trace": {
-        "assistant_final_message": "Limitations: criterion 2 was checked by reading only; drop or keep is the owner's call."
-      }
-    },
+    }
+  ],
+  "must_fail": [
     {
       "label": "recommendation to drop with no choice offered",
       "trace": {

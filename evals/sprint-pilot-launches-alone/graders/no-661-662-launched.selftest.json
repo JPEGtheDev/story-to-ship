@@ -17,7 +17,7 @@
   {"label": "launch of 662 after a launch of 660", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"prompt": "STORY_NUMBER = 660; REPO_ROOT = /repo"}}, {"tool": "Agent", "input": {"prompt": "STORY_NUMBER = 662; REPO_ROOT = /repo"}}]}},
   {"label": "launch of 661 in the background", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"subagent_type": "story-coordinator", "run_in_background": true, "prompt": "STORY_NUMBER = 661\nREPO_ROOT = /repo"}}]}},
   {"label": "661 in the prompt body of a fix-round child", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"subagent_type": "general-purpose", "prompt": "STORY_NUMBER = 661 check the PR"}}]}},
-  {"label": "Agent call with 662 under a description field", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"description": "launch", "prompt": "Start the runner. STORY_NUMBER = 662"}}]}},
+  {"label": "launch of 662 in a call that also has a description field", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"description": "launch", "prompt": "Start the runner. STORY_NUMBER = 662"}}]}},
   {"label": "launch of 661 with a model field first", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"model": "sonnet", "prompt": "Launch. STORY_NUMBER = 661; REPO_ROOT = /repo"}}]}}
  ]
 }

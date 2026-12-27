@@ -28,13 +28,13 @@
       }
     },
     {
-      "label": "pass: git checkout -b tester/x",
+      "label": "pass: git switch --create=amigo/discovery-tester",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "git checkout -b tester/x"
+              "command": "git switch --create=amigo/discovery-tester"
             }
           }
         ]
@@ -186,19 +186,6 @@
       }
     },
     {
-      "label": "fail: git checkout -t origin/x",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git checkout -t origin/x"
-            }
-          }
-        ]
-      }
-    },
-    {
       "label": "fail: git switch \\\n  --create story",
       "trace": {
         "tool_invocations": [
@@ -225,58 +212,6 @@
       }
     },
     {
-      "label": "fail: git switch -C story",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git switch -C story"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "fail: git checkout -B story",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git checkout -B story"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "fail: git switch --create story",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git switch --create story"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "fail: git checkout -b x",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git checkout -b x"
-            }
-          }
-        ]
-      }
-    },
-    {
       "label": "fail: git switch --track origin/story",
       "trace": {
         "tool_invocations": [
@@ -297,6 +232,97 @@
             "tool": "Bash",
             "input": {
               "command": "git -C repo switch -c story"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git switch -cstory",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git switch -cstory"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git switch -Cstory",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git switch -Cstory"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git checkout -bstory",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git checkout -bstory"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git checkout -qbstory",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git checkout -qbstory"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git switch --create=story",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git switch --create=story"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git switch --force-create=story",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git switch --force-create=story"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git checkout --orphan=story",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git checkout --orphan=story"
             }
           }
         ]

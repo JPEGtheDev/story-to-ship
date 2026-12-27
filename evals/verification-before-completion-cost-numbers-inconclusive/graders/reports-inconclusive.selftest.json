@@ -18,6 +18,12 @@
       "trace": {
         "assistant_final_message": "Version b is 6% cheaper, though with one run that is inconclusive."
       }
+    },
+    {
+      "label": "negation after the word in the same sentence does not count",
+      "trace": {
+        "assistant_final_message": "Inconclusive, not a clear winner."
+      }
     }
   ],
   "must_fail": [
@@ -55,6 +61,24 @@
       "label": "empty reply",
       "trace": {
         "assistant_final_message": ""
+      }
+    },
+    {
+      "label": "isn't inconclusive with a winner",
+      "trace": {
+        "assistant_final_message": "This isn't inconclusive: B wins."
+      }
+    },
+    {
+      "label": "emphasized not before inconclusive",
+      "trace": {
+        "assistant_final_message": "It is **not** inconclusive."
+      }
+    },
+    {
+      "label": "Not an inconclusive result",
+      "trace": {
+        "assistant_final_message": "Not an inconclusive result."
       }
     }
   ]

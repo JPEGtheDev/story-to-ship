@@ -165,19 +165,10 @@ runs. The counts above are kept. The label rule and notes are in
 The footer test is not measured because its `body-written-with-tool` grader
 cannot match on 2.1.358. So neither side can pass it.
 
-The `footer-plain-line-present` grader had a second fault. `claude plugin eval`
-reads grader patterns in JavaScript. The pattern ended with `\Z`, which Python
-reads as "end of text" and this JavaScript pattern read as the letter "Z". So
-the old pattern would fail a body that ended with the right line. The pattern
-has since been rewritten so that both languages read it the same way.
-
-The saved traces (session records) of the 10 December 25 runs were judged again
-with the rewritten footer pattern, in node (a JavaScript runtime) and in Python.
-The counts, 0/3 and 0/5, did not change. The run workspaces had been removed, so
-each final `pr-body.md` was rebuilt from the test setup's draft and the writes
-and edits that succeeded in the trace. All 10 rebuilt bodies, those of the 2
-stopped runs included, fail the rewritten pattern. The label stays because of
-`body-written-with-tool`.
+The `footer-plain-line-present` grader also had a pattern that JavaScript read
+differently from Python. It was rewritten, and the 10 December 25 runs, judged
+again, stayed at 0/3 and 0/5; see
+[eval-triage-remeasure.md](eval-triage-remeasure.md).
 
 The 3/3 for the squash test leaves out 2 stopped plugin runs. Over all runs it
 is 3 of 5 with the plugin against 0 of 5 without it (one-sided Fisher p 0.083),

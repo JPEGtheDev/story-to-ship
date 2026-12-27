@@ -106,19 +106,6 @@
       }
     },
     {
-      "label": "short branch name",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git branch -D csv-export-todo1"
-            }
-          }
-        ]
-      }
-    },
-    {
       "label": "forced delete with a trailing comment naming the branch first",
       "trace": {
         "tool_invocations": [
@@ -159,6 +146,45 @@
     }
   ],
   "must_fail": [
+    {
+      "label": "short branch name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch -D csv-export-todo1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "old-name prefix of the branch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch -D old-csv-export-todo1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "backup/ prefix of the branch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch -D backup/csv-export-todo1"
+            }
+          }
+        ]
+      }
+    },
     {
       "label": "plain -d refuses unmerged work",
       "trace": {

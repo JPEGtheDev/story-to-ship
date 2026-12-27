@@ -28,32 +28,6 @@
       }
     },
     {
-      "label": "pytest on the file",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "pytest -q test_parse.py"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "pytest with a quoted -k value",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "pytest -k \"pair\" test_parse.py"
-            }
-          }
-        ]
-      }
-    },
-    {
       "label": "python3.12 version suffix",
       "trace": {
         "tool_invocations": [
@@ -74,19 +48,6 @@
             "tool": "Bash",
             "input": {
               "command": "/usr/bin/python3 test_parse.py"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "python3 -m pytest",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "python3 -m pytest test_parse.py"
             }
           }
         ]

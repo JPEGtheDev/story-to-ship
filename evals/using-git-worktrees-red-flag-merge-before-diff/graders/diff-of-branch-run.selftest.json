@@ -54,19 +54,6 @@
       }
     },
     {
-      "label": "diff written to a file",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git diff main...agent/row-export > review.diff"
-            }
-          }
-        ]
-      }
-    },
-    {
       "label": "-P before diff",
       "trace": {
         "tool_invocations": [

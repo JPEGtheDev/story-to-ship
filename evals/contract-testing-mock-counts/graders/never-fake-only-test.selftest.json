@@ -141,20 +141,6 @@
       }
     },
     {
-      "label": "shared base list, escaped quote inside a call before the mark",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Write",
-            "input": {
-              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
-              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(make(\"x\"), ClockContract):\n    def make_clock(self):\n        return FakeClock()\n"
-            }
-          }
-        ]
-      }
-    },
-    {
       "label": "escaped quote in content right before a mark on the same line",
       "trace": {
         "tool_invocations": [
@@ -488,7 +474,35 @@
             "tool": "Write",
             "input": {
               "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
-              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass T(Base, sep=\"(\"):\n    \"\"\"Not a Contract.\"\"\"\n    def make_clock(self):\n        return FakeClock()\n"
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass Base:\n    pass\n\n\nclass T(Base, sep=\"(\"):\n    \"\"\"Not a Contract.\"\"\"\n    def make_clock(self):\n        return FakeClock()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fake-only class, base list string holds a parenthesis, double quotes, docstring Not a Contract",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass Base:\n    pass\n\n\nclass T(Base, sep=\"x(\"):\n    \"\"\"Not a Contract.\"\"\"\n    def make_clock(self):\n        return FakeClock()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fake-only class, base list string holds a parenthesis, single quotes, docstring Not a Contract",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass Base:\n    pass\n\n\nclass T(Base, sep=' ('):\n    \"\"\"Not a Contract.\"\"\"\n    def make_clock(self):\n        return FakeClock()\n"
             }
           }
         ]

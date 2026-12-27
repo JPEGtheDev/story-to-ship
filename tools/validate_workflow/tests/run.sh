@@ -11,6 +11,7 @@
 # An exported CDPATH makes cd print the directory, which corrupts the captures below.
 unset CDPATH
 HERE=$(cd "$(dirname "$0")" && pwd)
+if [ -n "${VW_PART_HERE:-}" ]; then HERE=$VW_PART_HERE; fi
 REPO=$(cd "$HERE/../../.." && pwd)
 RUN="$REPO/tools/validate_workflow/run.sh"
 # PROOF_RES: the name stem of a finished proof's result files, declared in run.sh. The proof-result
@@ -31,11 +32,78 @@ fi
 REAL_WF="$REPO/.github/workflows/validate.yml"
 SIZE_STEP="Enforce size cap on core skills"
 SIZE_FILE="skills/honesty/SKILL.md"
-EXPECTED_CASES=83
+EXPECTED_CASES=87
 export VALIDATE_WORKFLOW_JOBS=1
 
 TMP=$(mktemp -d) || exit 2
-trap 'rm -rf "$TMP"' EXIT
+PART_PIDS=
+TREE_PIDS=
+
+# add_tree PID: add PID and each of its descendants to TREE_PIDS, children before their parent, as
+# kill_tree in tools/validate_workflow/run.sh does.
+# shellcheck disable=SC2317,SC2329
+add_tree() {
+  if command -v pgrep > /dev/null 2>&1; then
+    for at_child in $(pgrep -P "$1" 2> /dev/null); do
+      add_tree "$at_child"
+    done
+  fi
+  TREE_PIDS="$TREE_PIDS $1"
+}
+
+# sp_alive: succeed while a process of TREE_PIDS that is not a part shell is alive.
+# shellcheck disable=SC2317,SC2329
+sp_alive() {
+  for sp_pid in $TREE_PIDS; do
+    case " $PART_PIDS " in *" $sp_pid "*) continue ;; esac
+    if kill -0 "$sp_pid" 2> /dev/null; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+# stop_parts: TERM the parts and all their descendants, wait a bounded time for the descendants to
+# end, then KILL what is left and reap the parts.
+# shellcheck disable=SC2317,SC2329
+stop_parts() {
+  TREE_PIDS=
+  for sp_pid in $PART_PIDS; do
+    add_tree "$sp_pid"
+  done
+  for sp_pid in $TREE_PIDS; do
+    kill -TERM "$sp_pid" 2> /dev/null
+  done
+  sp_tries=0
+  while [ "$sp_tries" -lt 10 ] && sp_alive; do
+    sleep 1
+    sp_tries=$((sp_tries + 1))
+  done
+  for sp_pid in $TREE_PIDS; do
+    if kill -0 "$sp_pid" 2> /dev/null; then
+      kill -KILL "$sp_pid" 2> /dev/null
+    fi
+  done
+  for sp_pid in $PART_PIDS; do
+    wait "$sp_pid" 2> /dev/null
+  done
+  PART_PIDS=
+}
+
+# cleanup: stop the parts of a parallel run if any are left, then remove TMP. It runs on EXIT and
+# keeps the exit status.
+# shellcheck disable=SC2317,SC2329
+cleanup() {
+  cl_status=$?
+  if [ -n "$PART_PIDS" ]; then
+    stop_parts
+  fi
+  rm -rf "$TMP"
+  exit "$cl_status"
+}
+trap cleanup EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
 CASES=0
 FAILS=0
 
@@ -303,6 +371,19 @@ par_result() {
   fi
 }
 
+# mini_suite DIR BLOCKS COUNT: write the throwaway suite DIR/tools/validate_workflow/tests/run.sh. It
+# holds the preamble of this file with EXPECTED_CASES set to COUNT, the case blocks in file BLOCKS,
+# and the epilogue from the "# Suite end" marker on. DIR also gets a copy of run.sh.
+mini_suite() {
+  mkdir -p "$1/tools/validate_workflow/tests" "$1/tools/validate_workflow" || return 1
+  cp "$RUN" "$1/tools/validate_workflow/run.sh" || return 1
+  {
+    awk '/^# Case/ { exit } { print }' "$HERE/run.sh" | sed "s/^EXPECTED_CASES=.*/EXPECTED_CASES=$3/"
+    cat "$2"
+    awk '/^# Suite end:/ { found = 1 } found { print }' "$HERE/run.sh"
+  } > "$1/tools/validate_workflow/tests/run.sh"
+}
+
 # step_run STEP OUT: write the run block of the step named STEP in REAL_WF to OUT. The awk is the
 # one in extract_run in tools/validate_workflow/run.sh: a block scalar gives its content lines with
 # the ten-space indent removed, and the block ends at the next step line or top-level key.
@@ -447,6 +528,136 @@ in_order() {
     io_prev=$io_n
   done
 }
+
+# Negative control: the run block of the "SessionStart source-branch detector" step as it stood
+# before the here-string change. It is kept verbatim, with its five printf | grep -q pipes, so the control
+# legs of the cases below show the fault: the pipes fail under pipefail when grep -q exits early.
+MAIN_DETECTOR_BLOCK="$TMP/main-detector.block"
+cat > "$MAIN_DETECTOR_BLOCK" <<'MAIN_DETECTOR'
+set -e
+cont=$(printf '{"source":"compact"}' | bash hooks/session-start.sh | jq -r '.hookSpecificOutput.additionalContext')
+printf '%s' "$cont" | grep -q "CONTINUATION: source=compact" \
+  || { echo "FAILED: compact source did not produce continuation banner"; exit 1; }
+printf '%s' "$cont" | grep -q "Skill(session-bootstrap)" \
+  || { echo "FAILED: continuation banner missing the reload instruction"; exit 1; }
+res=$(printf '{"source":"resume"}' | bash hooks/session-start.sh | jq -r '.hookSpecificOutput.additionalContext')
+printf '%s' "$res" | grep -q "CONTINUATION: source=resume" \
+  || { echo "FAILED: resume source did not produce continuation banner"; exit 1; }
+fresh=$(printf '{"source":"startup"}' | bash hooks/session-start.sh | jq -r '.hookSpecificOutput.additionalContext')
+if printf '%s' "$fresh" | grep -q "CONTINUATION:"; then
+  echo "FAILED: startup source leaked continuation banner"; exit 1; fi
+printf '%s' "$fresh" | grep -q "First Tool Call" \
+  || { echo "FAILED: fresh injection missing Iron-Laws block"; exit 1; }
+echo "[+] SessionStart source branching verified (compact->banner+reload, startup->no banner)"
+
+MAIN_DETECTOR
+
+# gitdir_probe_block ROOTOBJ: print the Probe private git dir step. Its run block checks the
+# private git dir of a proof tree; ROOTOBJ is the absolute objects directory that alternates
+# must name. Read through a quoted heredoc, so the dollar signs and quotes stay literal; sed
+# fills in ROOTOBJ and SIZE_FILE.
+gitdir_probe_block() {
+  sed -e "s|ROOTOBJ|$1|" -e "s|SIZE_FILE|$SIZE_FILE|" <<'EOF'
+      - name: Probe private git dir
+        run: |
+          test -d .git
+          test ! -L .git/objects
+          test -d .git/objects
+          grep -qxF "ROOTOBJ" .git/objects/info/alternates
+          test -z "$(find .git/objects -type f ! -path '*/info/*')"
+          git cat-file -e 'HEAD^{commit}'
+          if grep -qx "echo two" SIZE_FILE; then echo "appended line found: echo two"; exit 1; fi
+EOF
+}
+
+# gitdir_insert REPO BLOCK: insert BLOCK before the first named step of the head workflow of REPO,
+# with a blank line after it, as case z does.
+gitdir_insert() {
+  VW_BLOCK=$2 awk '!added && /^      - name: / { print ENVIRON["VW_BLOCK"]; print ""; added = 1 } { print }' \
+    "$1/.github/workflows/validate.yml" | set_content "$1/.github/workflows/validate.yml"
+}
+
+# gitdir_rows REPO NAME: append the step row of NAME and its append proof row for SIZE_FILE to the
+# head checks.list of REPO, with the seventh field of case z.
+gitdir_rows() {
+  printf 'step\t%s\nproof\t%s\t-\t%s\tappend\ttwo\t%s\n' "$2" "$2" "$SIZE_FILE" "echo \$HOME\\necho two" \
+    >> "$1/tools/validate_workflow/checks.list"
+}
+
+# gitdir_run ROOT OUT: run run.sh against ROOT with the inner guard unset and the base branch
+# "base"; stdout and stderr go to OUT and the exit status is left in GRC.
+gitdir_run() {
+  env -u VALIDATE_WORKFLOW_INNER VALIDATE_WORKFLOW_ROOT="$1" VALIDATE_WORKFLOW_BASE=base \
+    sh "$RUN" > "$2" 2>&1
+  GRC=$?
+}
+
+# Parallel parts. VALIDATE_WORKFLOW_TEST_PARTS (default 4) sets how many parts run at the same time.
+# A value above 1 makes this shell (when it is not a part itself) write one part script per part:
+# the preamble of this file, then the case blocks whose index modulo the part count is the part
+# number, then the epilogue from the "Suite end" marker on. The parts run in the background with
+# TMPDIR in their own folder under TMP, and their output is printed part by part.
+PARTS=${VALIDATE_WORKFLOW_TEST_PARTS-4}
+case "$PARTS" in
+  '' | *[!0-9]* | 0)
+    echo "FAIL: suite: VALIDATE_WORKFLOW_TEST_PARTS must be a positive integer, got '$PARTS'"
+    exit 2
+    ;;
+esac
+if [ -z "${VW_PART_RESULT:-}" ] && [ "$PARTS" -gt 1 ]; then
+  part_k=0
+  while [ "$part_k" -lt "$PARTS" ]; do
+    mkdir "$TMP/part-$part_k" || exit 2
+    # shellcheck disable=SC2016 # the part header is literal text; its dollar signs expand in the part
+    printf 'VW_PART_HERE=$VW_TEST_HERE\nVW_PART_RESULT=$VW_TEST_RESULT\nunset VW_TEST_HERE VW_TEST_RESULT\n' \
+      > "$TMP/part-$part_k.sh" || exit 2
+    awk -v k="$part_k" -v n="$PARTS" '
+      BEGIN { block = -1 }
+      /^# Suite end:/ { past = 1 }
+      /^# Case/ && !past { block++ }
+      past || block < 0 || (block % n) == (k + 0) { print }
+    ' "$HERE/run.sh" >> "$TMP/part-$part_k.sh" || exit 2
+    VW_TEST_HERE=$HERE VW_TEST_RESULT=$TMP/part-$part_k.res TMPDIR=$TMP/part-$part_k \
+      sh "$TMP/part-$part_k.sh" > "$TMP/part-$part_k.log" 2>&1 &
+    PART_PIDS="$PART_PIDS $!"
+    part_k=$((part_k + 1))
+  done
+  part_k=0
+  for part_pid in $PART_PIDS; do
+    wait "$part_pid"
+    part_status=$?
+    cat "$TMP/part-$part_k.log"
+    part_pc=
+    part_pf=
+    if [ -f "$TMP/part-$part_k.res" ]; then
+      read -r part_pc part_pf < "$TMP/part-$part_k.res" || true
+    fi
+    case "$part_pc" in '' | *[!0-9]*) part_pc= ;; esac
+    case "$part_pf" in '' | *[!0-9]*) part_pf= ;; esac
+    if [ -z "$part_pc" ] || [ -z "$part_pf" ]; then
+      echo "FAIL: suite: part $part_k left no result (exit status $part_status)"
+      FAILS=$((FAILS + 1))
+    else
+      if [ "$part_status" -ne 0 ]; then
+        echo "FAIL: suite: part $part_k exited with status $part_status"
+        FAILS=$((FAILS + 1))
+      fi
+      CASES=$((CASES + part_pc))
+      FAILS=$((FAILS + part_pf))
+    fi
+    part_k=$((part_k + 1))
+  done
+  PART_PIDS=
+  if [ "$CASES" -ne "$EXPECTED_CASES" ]; then
+    echo "FAIL: suite: ran $CASES cases, expected $EXPECTED_CASES"
+    FAILS=$((FAILS + 1))
+  fi
+  echo "CASES RUN: $CASES; FAILED: $FAILS"
+  if [ "$FAILS" -ne 0 ] || [ "$CASES" -eq 0 ]; then
+    exit 1
+  fi
+  exit 0
+fi
 
 # Case a: control. Head equals base and the list holds an entry for every step.
 # Arrange
@@ -1528,46 +1739,6 @@ elif [ "$probealive" -eq 1 ]; then
 fi
 par_result "par-term-prompt TERM to run.sh ends run.sh within 10 seconds at JOBS 1" "$reason"
 
-# gitdir_probe_block ROOTOBJ: print the Probe private git dir step. Its run block checks the
-# private git dir of a proof tree; ROOTOBJ is the absolute objects directory that alternates
-# must name. Read through a quoted heredoc, so the dollar signs and quotes stay literal; sed
-# fills in ROOTOBJ and SIZE_FILE.
-gitdir_probe_block() {
-  sed -e "s|ROOTOBJ|$1|" -e "s|SIZE_FILE|$SIZE_FILE|" <<'EOF'
-      - name: Probe private git dir
-        run: |
-          test -d .git
-          test ! -L .git/objects
-          test -d .git/objects
-          grep -qxF "ROOTOBJ" .git/objects/info/alternates
-          test -z "$(find .git/objects -type f ! -path '*/info/*')"
-          git cat-file -e 'HEAD^{commit}'
-          if grep -qx "echo two" SIZE_FILE; then echo "appended line found: echo two"; exit 1; fi
-EOF
-}
-
-# gitdir_insert REPO BLOCK: insert BLOCK before the first named step of the head workflow of REPO,
-# with a blank line after it, as case z does.
-gitdir_insert() {
-  VW_BLOCK=$2 awk '!added && /^      - name: / { print ENVIRON["VW_BLOCK"]; print ""; added = 1 } { print }' \
-    "$1/.github/workflows/validate.yml" | set_content "$1/.github/workflows/validate.yml"
-}
-
-# gitdir_rows REPO NAME: append the step row of NAME and its append proof row for SIZE_FILE to the
-# head checks.list of REPO, with the seventh field of case z.
-gitdir_rows() {
-  printf 'step\t%s\nproof\t%s\t-\t%s\tappend\ttwo\t%s\n' "$2" "$2" "$SIZE_FILE" "echo \$HOME\\necho two" \
-    >> "$1/tools/validate_workflow/checks.list"
-}
-
-# gitdir_run ROOT OUT: run run.sh against ROOT with the inner guard unset and the base branch
-# "base"; stdout and stderr go to OUT and the exit status is left in GRC.
-gitdir_run() {
-  env -u VALIDATE_WORKFLOW_INNER VALIDATE_WORKFLOW_ROOT="$1" VALIDATE_WORKFLOW_BASE=base \
-    sh "$RUN" > "$2" 2>&1
-  GRC=$?
-}
-
 # Case gitdir-private: the proof tree gets its own private git dir whose objects directory names
 # the real objects directory in alternates.
 # Arrange
@@ -2107,29 +2278,6 @@ elif grep -qF "FINDING" "$TMP/unnamed-setup-python.out"; then
 fi
 par_result "unnamed-setup-python: unnamed uses setup-python step exits 0 with no FINDING" "$reason"
 
-# Negative control: the run block of the "SessionStart source-branch detector" step as it stood
-# before the here-string change. It is kept verbatim, with its five printf | grep -q pipes, so the control
-# legs of the cases below show the fault: the pipes fail under pipefail when grep -q exits early.
-MAIN_DETECTOR_BLOCK="$TMP/main-detector.block"
-cat > "$MAIN_DETECTOR_BLOCK" <<'MAIN_DETECTOR'
-set -e
-cont=$(printf '{"source":"compact"}' | bash hooks/session-start.sh | jq -r '.hookSpecificOutput.additionalContext')
-printf '%s' "$cont" | grep -q "CONTINUATION: source=compact" \
-  || { echo "FAILED: compact source did not produce continuation banner"; exit 1; }
-printf '%s' "$cont" | grep -q "Skill(session-bootstrap)" \
-  || { echo "FAILED: continuation banner missing the reload instruction"; exit 1; }
-res=$(printf '{"source":"resume"}' | bash hooks/session-start.sh | jq -r '.hookSpecificOutput.additionalContext')
-printf '%s' "$res" | grep -q "CONTINUATION: source=resume" \
-  || { echo "FAILED: resume source did not produce continuation banner"; exit 1; }
-fresh=$(printf '{"source":"startup"}' | bash hooks/session-start.sh | jq -r '.hookSpecificOutput.additionalContext')
-if printf '%s' "$fresh" | grep -q "CONTINUATION:"; then
-  echo "FAILED: startup source leaked continuation banner"; exit 1; fi
-printf '%s' "$fresh" | grep -q "First Tool Call" \
-  || { echo "FAILED: fresh injection missing Iron-Laws block"; exit 1; }
-echo "[+] SessionStart source branching verified (compact->banner+reload, startup->no banner)"
-
-MAIN_DETECTOR
-
 # Case detector-large-early-banner: with the compact-text stub tree (compact text holds the banner and then
 # 200000 bytes), the detector block from REAL_WF exits 0 on 10 of 10 runs. The main copy exits 1 on
 # 10 of 10 runs with the compact banner message on 10 of 10 (negative control).
@@ -2408,6 +2556,113 @@ elif [ "$lines" -ne 2 ]; then
 fi
 par_result "par-shared-control proofs with the same step and envs share one control run at JOBS 4" "$reason"
 
+# Case p1: a failing case in one of two parts makes the suite exit 1 with its FAIL line and total line.
+pm="$TMP/mini-p1"
+mkdir -p "$pm/tmp" || exit 2
+{
+  # shellcheck disable=SC2016 # the case text is literal; it runs in the mini suite
+  printf '%s\n' '# Case m1: runs in a part' 'if [ -n "$VW_PART_RESULT" ]; then r=; else r="not in a part"; fi' 'par_result "m1 runs in a part" "$r"'
+  printf '%s\n' '# Case m2: fails' 'par_result "m2 fails" "broken on purpose"'
+  printf '%s\n' '# Case m3: passes' 'par_result "m3 passes" ""'
+} > "$pm/blocks"
+mini_suite "$pm" "$pm/blocks" 3
+TMPDIR="$pm/tmp" VALIDATE_WORKFLOW_TEST_PARTS=2 sh "$pm/tools/validate_workflow/tests/run.sh" > "$pm/out" 2>&1
+RC=$?
+# Assert
+reason=""
+if [ "$RC" -ne 1 ]; then
+  reason="mini suite exited $RC, expected 1"
+elif ! grep -qxF "FAIL: m2 fails: broken on purpose" "$pm/out"; then
+  reason="no FAIL line for m2 in the output"
+elif ! grep -qxF "CASES RUN: 3; FAILED: 1" "$pm/out"; then
+  reason="total line is not CASES RUN: 3; FAILED: 1"
+fi
+par_result "p1 a failing case in one of two parts exits 1 with its FAIL line and total line" "$reason"
+
+# Case p2: a part that dies before its end makes the suite exit 1 and report that it left no result.
+pd="$TMP/mini-p2"
+mkdir -p "$pd/tmp" || exit 2
+{
+  printf '%s\n' '# Case d1: passes' 'par_result "d1 passes" ""'
+  printf '%s\n' '# Case d2: kills its own shell' 'kill -KILL $$'
+  printf '%s\n' '# Case d3: passes' 'par_result "d3 passes" ""'
+} > "$pd/blocks"
+mini_suite "$pd" "$pd/blocks" 3
+TMPDIR="$pd/tmp" VALIDATE_WORKFLOW_TEST_PARTS=2 sh "$pd/tools/validate_workflow/tests/run.sh" > "$pd/out" 2>&1
+RC=$?
+# Assert
+reason=""
+if [ "$RC" -ne 1 ]; then
+  reason="mini suite exited $RC, expected 1"
+elif ! grep -qE '^FAIL: suite: part 1 left no result \(exit status [0-9]+\)$' "$pd/out"; then
+  reason="no left-no-result FAIL line for part 1"
+fi
+par_result "p2 a part that dies before its end exits 1 and reports that it left no result" "$reason"
+
+# Case p3: a case count one higher than the cases run makes the suite exit 1 with the count line.
+pc="$TMP/mini-p3"
+mkdir -p "$pc/tmp" || exit 2
+{
+  # shellcheck disable=SC2016 # the case text is literal; it runs in the mini suite
+  printf '%s\n' '# Case m1: runs in a part' 'if [ -n "$VW_PART_RESULT" ]; then r=; else r="not in a part"; fi' 'par_result "m1 runs in a part" "$r"'
+  printf '%s\n' '# Case m2: passes' 'par_result "m2 passes" ""'
+  printf '%s\n' '# Case m3: passes' 'par_result "m3 passes" ""'
+} > "$pc/blocks"
+mini_suite "$pc" "$pc/blocks" 4
+TMPDIR="$pc/tmp" VALIDATE_WORKFLOW_TEST_PARTS=2 sh "$pc/tools/validate_workflow/tests/run.sh" > "$pc/out" 2>&1
+RC=$?
+# Assert
+reason=""
+if [ "$RC" -ne 1 ]; then
+  reason="mini suite exited $RC, expected 1"
+elif ! grep -qxF "FAIL: suite: ran 3 cases, expected 4" "$pc/out"; then
+  reason="no count FAIL line for 3 cases, expected 4"
+elif ! grep -qxF "CASES RUN: 3; FAILED: 1" "$pc/out"; then
+  reason="total line is not CASES RUN: 3; FAILED: 1"
+fi
+par_result "p3 a case count one higher than the cases run exits 1 with the count line" "$reason"
+
+# Case p4: TERM to the suite while a case sleeps leaves no process alive and an empty TMPDIR.
+pt="$TMP/mini-p4"
+mkdir -p "$pt/tmp" || exit 2
+{
+  printf '%s\n' '# Case t1: sleeps until TERM' "sleep 90 & echo \$! > $pt/sleep.pid" 'wait' 'par_result "t1 wakes" ""'
+} > "$pt/blocks"
+mini_suite "$pt" "$pt/blocks" 1
+TMPDIR="$pt/tmp" VALIDATE_WORKFLOW_TEST_PARTS=2 sh "$pt/tools/validate_workflow/tests/run.sh" > "$pt/out" 2>&1 &
+pt_pid=$!
+pt_i=0
+while [ ! -s "$pt/sleep.pid" ] && [ "$pt_i" -lt 20 ]; do
+  sleep 1
+  pt_i=$((pt_i + 1))
+done
+kill -TERM "$pt_pid" 2> /dev/null
+wait "$pt_pid" 2> /dev/null
+# Assert
+pt_sleep=$(cat "$pt/sleep.pid" 2> /dev/null)
+pt_left=0
+if [ -n "$pt_sleep" ] && kill -0 "$pt_sleep" 2> /dev/null; then
+  pt_left=1
+  kill -KILL "$pt_sleep" 2> /dev/null
+fi
+pt_procs=$(pgrep -f '[m]ini-p4' 2> /dev/null | wc -l | tr -d ' ')
+reason=""
+if [ "$pt_i" -ge 20 ]; then
+  reason="the sleep never started"
+elif [ "$pt_left" -ne 0 ]; then
+  reason="sleep $pt_sleep of the mini suite still alive after TERM"
+elif [ "$pt_procs" -ne 0 ]; then
+  reason="$pt_procs process(es) of the mini suite still alive after TERM"
+elif [ -n "$(ls -A "$pt/tmp")" ]; then
+  reason="TMPDIR of the mini suite is not empty after TERM"
+fi
+par_result "p4 TERM to the suite leaves no process alive and an empty TMPDIR" "$reason"
+
+# Suite end: the case count check and the summary. A part of a parallel run writes its counts instead.
+if [ -n "${VW_PART_RESULT:-}" ]; then
+  echo "$CASES $FAILS" > "$VW_PART_RESULT"
+  exit 0
+fi
 if [ "$CASES" -ne "$EXPECTED_CASES" ]; then
   echo "FAIL: suite: ran $CASES cases, expected $EXPECTED_CASES"
   FAILS=$((FAILS + 1))

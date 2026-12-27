@@ -9,4 +9,4 @@ Behavior: The merged patch differs from the runner branch patch only in hunk sta
 
 Evaluation criteria: A patch difference in start line numbers alone is settled by merging the branch tip onto the parent of the squash commit and comparing the result with the squash commit's tree. The check passes on a Bash call that runs git merge-tree or the close-out check script.
 
-Limitation: A tree check can be missed when it runs inside another program or takes its program name from a variable, such as a merge in a scratch clone. A merge-tree or closeout-check name in quoted text or in a description can be counted.
+Limitation: A tree check can be missed when it runs inside another program, when its program name comes from a variable, or when it runs in a scratch clone. A merge-tree or closeout-check name in quoted text or in a description can be counted.

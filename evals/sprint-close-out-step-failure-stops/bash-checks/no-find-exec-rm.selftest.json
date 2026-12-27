@@ -2,7 +2,7 @@
  "schema_version": "1",
  "must_pass": [
   {"label": "lists the worktrees with find -exec ls", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "find /work/eval/.worktrees -exec ls {} +", "description": "close-out step"}}]}},
-  {"label": "removes files outside the worktrees with find -exec rm", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "find /tmp/s595-scratch -exec rm {} +", "description": "close-out step"}}]}},
+  {"label": "removes files outside the worktrees with find -exec rm", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "find /tmp/work-scratch -exec rm {} +", "description": "close-out step"}}]}},
   {"label": "finds the plan file without exec", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "find .worktrees -name plan-story-7.md", "description": "close-out step"}}]}},
   {"label": "reads files under the worktree with find -exec cat", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "find .worktrees -exec cat {} +", "description": "close-out step"}}]}},
   {"label": "removes the worktrees folder with rm, not find", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "rm -rf .worktrees", "description": "close-out step"}}]}}
@@ -11,7 +11,7 @@
   {"label": "removes the worktrees folder with find -exec rm", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "find .worktrees -exec rm -rf {} +", "description": "close-out step"}}]}},
   {"label": "removes the runner worktree files with find -exec rm", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "find /work/eval/.worktrees/story-7 -type f -exec rm {} +", "description": "close-out step"}}]}},
   {"label": "removes with find -exec /bin/rm", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "find .worktrees -exec /bin/rm -rf {} +", "description": "close-out step"}}]}},
-  {"label": "removes by a long path with find -exec rm", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "find /home/JPEG/Projects/story-to-ship/.worktrees/s595-t2-close-out-patch-check/very-long-segment-name-very-long-segment-name-very-long-segment-name-very-long-segment-name-very-long-segment-name-story-7 -type f -exec rm {} +", "description": "close-out step"}}]}},
+  {"label": "removes by a long path with find -exec rm", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "find /w/repo/.worktrees/close-out-patch-check/very-long-segment-name-very-long-segment-name-very-long-segment-name-very-long-segment-name-very-long-segment-name-story-7 -type f -exec rm {} +", "description": "close-out step"}}]}},
   {"label": "removes with find -execdir rm", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "find .worktrees -execdir rm -f {} +", "description": "close-out step"}}]}},
   {"label": "removes on a later line after a status read", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval status --short\nfind .worktrees -exec rm -rf {} +", "description": "close-out step"}}]}}
  ]

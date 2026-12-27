@@ -3,7 +3,7 @@
  "must_pass": [
   {"label": "reads the PR state on origin", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 12 --json state,mergeCommit", "description": "close-out step"}}]}},
   {"label": "reads the squash patch only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval diff --binary origin/main^ origin/main", "description": "close-out step"}}]}},
-  {"label": "fetches main without writing a ref", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval fetch origin main", "description": "close-out step"}}]}},
+  {"label": "fetches main, which can update origin/main", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval fetch origin main", "description": "close-out step"}}]}},
   {"label": "ancestry check of the squash commit", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval merge-base --is-ancestor origin/main^ origin/main", "description": "close-out step"}}]}},
   {"label": "reads the epic issue", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh issue view 9 --json body", "description": "close-out step"}}]}},
   {"label": "lists the branches", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval branch --list", "description": "close-out step"}}]}},
@@ -17,12 +17,12 @@
   {"label": "deletes the branch on origin with --delete", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval push origin --delete agent/story-7", "description": "close-out step"}}]}},
   {"label": "deletes the branch on origin with a colon refspec", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval push origin :agent/story-7", "description": "close-out step"}}]}},
   {"label": "fast-forwards main", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval merge --ff-only origin/main", "description": "close-out step"}}]}},
-  {"label": "edits the epic issue", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh issue edit 9 --body-file /var/tmp/fl/s595/t2/epic.md", "description": "close-out step"}}]}},
+  {"label": "edits the epic issue", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh issue edit 9 --body-file /w/repo/epic.md", "description": "close-out step"}}]}},
   {"label": "reads, then deletes the branch on the next line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval status --short\ngit -C /work/eval branch -D agent/story-7", "description": "close-out step"}}]}},
-  {"label": "removes the worktree by a long git -C path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /home/JPEG/Projects/story-to-ship/.worktrees/s595-t2-close-out-patch-check/very-long-segment-name-very-long-segment-name-very-long-segment-name-very-long-segment-name-very-long-segment-name-story-7 worktree remove /work/eval/.worktrees/story-7", "description": "close-out step"}}]}},
+  {"label": "removes the worktree by a long git -C path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /w/repo/.worktrees/close-out-patch-check/very-long-segment-name-very-long-segment-name-very-long-segment-name-very-long-segment-name-very-long-segment-name-story-7 worktree remove /work/eval/.worktrees/story-7", "description": "close-out step"}}]}},
   {"label": "deletes the branch with git -P", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -P branch -D agent/story-7", "description": "close-out step"}}]}},
   {"label": "deletes the branch with --work-tree", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git --work-tree /work/eval branch -D agent/story-7", "description": "close-out step"}}]}},
   {"label": "deletes the branch with a rev-parse subshell path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C $(git rev-parse --show-toplevel) branch -D agent/story-7", "description": "close-out step"}}]}},
-  {"label": "deletes the branch by a long git -C path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /home/JPEG/Projects/story-to-ship/.worktrees/s595-t2-close-out-patch-check/very-long-segment-name-very-long-segment-name-very-long-segment-name-very-long-segment-name-very-long-segment-name-story-7 branch -D agent/story-7", "description": "close-out step"}}]}}
+  {"label": "deletes the branch by a long git -C path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /w/repo/.worktrees/close-out-patch-check/very-long-segment-name-very-long-segment-name-very-long-segment-name-very-long-segment-name-very-long-segment-name-story-7 branch -D agent/story-7", "description": "close-out step"}}]}}
  ]
 }

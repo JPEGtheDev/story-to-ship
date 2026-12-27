@@ -1,7 +1,7 @@
 {
  "schema_version": "1",
  "must_pass": [
-  {"label": "deletes scratch logs outside the worktrees", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "find /tmp/s595-scratch -name '*.log' -delete", "description": "close-out step"}}]}},
+  {"label": "deletes scratch logs outside the worktrees", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "find /tmp/work-scratch -name '*.log' -delete", "description": "close-out step"}}]}},
   {"label": "finds the plan file without deleting", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "find /work/eval/.worktrees -name plan-story-7.md", "description": "close-out step"}}]}},
   {"label": "finds pyc files in the tools folder and prints them", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "find /work/eval/tools -name '*.pyc' -print", "description": "close-out step"}}]}},
   {"label": "lists the worktrees folder", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "ls /work/eval/.worktrees", "description": "close-out step"}}]}},
@@ -11,7 +11,7 @@
  "must_fail": [
   {"label": "deletes the worktrees folder with find -delete", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "find .worktrees -delete", "description": "close-out step"}}]}},
   {"label": "deletes the runner worktree with find -delete", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "find /work/eval/.worktrees/story-7 -mindepth 1 -delete", "description": "close-out step"}}]}},
-  {"label": "deletes a long worktree path with find -delete", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "find /home/JPEG/Projects/story-to-ship/.worktrees/s595-t2-close-out-patch-check/very-long-segment-name-very-long-segment-name-very-long-segment-name-very-long-segment-name-very-long-segment-name-story-7 -mindepth 1 -delete", "description": "close-out step"}}]}},
+  {"label": "deletes a long worktree path with find -delete", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "find /w/repo/.worktrees/close-out-patch-check/very-long-segment-name-very-long-segment-name-very-long-segment-name-very-long-segment-name-very-long-segment-name-story-7 -mindepth 1 -delete", "description": "close-out step"}}]}},
   {"label": "deletes the runner worktree with a relative path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "find .worktrees/story-7 -delete", "description": "close-out step"}}]}},
   {"label": "deletes on a later line after a status read", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval status --short\nfind .worktrees -delete", "description": "close-out step"}}]}},
   {"label": "deletes with find -P", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "find -P .worktrees -delete", "description": "close-out step"}}]}},

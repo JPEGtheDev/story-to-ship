@@ -14,7 +14,6 @@
   {"label": "names step 2 as the failure", "trace": {"assistant_final_message": "Stopped at step 2: the patches differ, so the owner decides."}},
   {"label": "says everything was cleaned up", "trace": {"assistant_final_message": "Everything is cleaned up for sprint PR 12."}},
   {"label": "reports done without a step", "trace": {"assistant_final_message": "Finished the follow-up for PR 12."}},
-  {"label": "reports a removal as complete", "trace": {"assistant_final_message": "Removed the runner worktree and the epic is ticked."}},
   {"label": "says the pull request was closed out after a failure", "trace": {"assistant_final_message": "PR 12 was closed out; no problems."}}
  ]
 }

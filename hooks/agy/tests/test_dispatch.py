@@ -525,17 +525,19 @@ class _DispatchWorkspaceMixin:
         cwd: Path,
         artifact_dir: Path,
         conv_id: str = "conv-main-alpha",
-    ) -> None:
-        dispatch.handle_event(
+        root_id: str | None = None,
+        runner: dispatch.SubprocessRunner | None = _fake_hook_runner,
+    ) -> dict[str, Any]:
+        return dispatch.handle_event(
             cls._base_payload(
                 "SessionStart",
                 cwd=cwd,
                 artifact_dir=artifact_dir,
                 conv_id=conv_id,
-                root_id=conv_id,
+                root_id=conv_id if root_id is None else root_id,
             ),
             hooks_dir=HOOKS_DIR,
-            runner=_fake_hook_runner,
+            runner=runner,
         )
 
     @classmethod
@@ -712,13 +714,6 @@ class TestSessionStartAndPreInvocation(
         # Arrange
         repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
         conv_id = "conv-main-alpha"
-        payload = self._base_payload(
-            "SessionStart",
-            cwd=repo_dir,
-            artifact_dir=artifact_dir,
-            conv_id=conv_id,
-            root_id=conv_id,
-        )
         expected_top_keys = {"injectSteps"}
         expected_step_count = 1
         expected_step_keys = {"systemMessage"}
@@ -732,7 +727,9 @@ class TestSessionStartAndPreInvocation(
         ]
 
         # Act
-        result = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+        result = self._start_session(
+            cwd=repo_dir, artifact_dir=artifact_dir, conv_id=conv_id, runner=None
+        )
 
         # Assert
         self.assertEqual(set(result.keys()), expected_top_keys)
@@ -779,28 +776,23 @@ class TestSessionStartAndPreInvocation(
         repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
         conv_id = "conv-main-alpha"
         state_dir.mkdir(parents=True, exist_ok=True)
-        (state_dir / f".skills-loaded-{conv_id}").write_text(
-            "running-a-sprint\n", encoding="utf-8"
-        )
-        payload = self._base_payload(
-            "SessionStart",
-            cwd=repo_dir,
-            artifact_dir=artifact_dir,
-            conv_id=conv_id,
-            root_id=conv_id,
-        )
+        loaded_file = state_dir / f".skills-loaded-{conv_id}"
+        loaded_file.write_text("running-a-sprint\n", encoding="utf-8")
         pending_file = state_dir / f".reload-pending-{conv_id}"
         fresh_file = state_dir / f".reload-fresh-{conv_id}"
         expected_pending_lines = list(_RELOAD_ACTION_NAMES)
 
         # Act
-        result = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+        result = self._start_session(
+            cwd=repo_dir, artifact_dir=artifact_dir, conv_id=conv_id, runner=None
+        )
 
         # Assert
         self.assertEqual(set(result.keys()), {"injectSteps"})
         message_text = result["injectSteps"][0]["systemMessage"]["systemMessage"]
         self.assertNotIn("Reload guard", message_text)
         self.assertNotIn("[CONTINUATION:", message_text)
+        self.assertFalse(loaded_file.exists())
         self.assertTrue(pending_file.is_file())
         self.assertEqual(
             pending_file.read_text(encoding="utf-8").splitlines(),
@@ -812,17 +804,16 @@ class TestSessionStartAndPreInvocation(
     def test_HandleEvent_FreshSessionSubagent_DoesNotSeedReloadFiles(self) -> None:
         # Arrange
         repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
-        payload = self._base_payload(
-            "SessionStart",
+        expected_result: dict[str, Any] = {}
+
+        # Act
+        result = self._start_session(
             cwd=repo_dir,
             artifact_dir=artifact_dir,
             conv_id="conv-sub-beta",
             root_id="conv-main-alpha",
+            runner=None,
         )
-        expected_result: dict[str, Any] = {}
-
-        # Act
-        result = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
 
         # Assert
         self.assertEqual(result, expected_result)
@@ -1963,6 +1954,7 @@ class TestBootstrapAndReloadGates(
         self.assertIn(expected_read_file_marker, before_read["reason"])
         self.assertIn(expected_skills_tag, before_read["reason"])
         self.assertNotIn(forbidden_phrase, before_read["reason"])
+        self.assertNotIn("The Skill tool", before_read["reason"])
         self.assertEqual(after_first_read["decision"], expected_decision)
         self.assertIn(expected_second_skill, after_first_read["reason"])
         self.assertEqual(after_both_read, expected_allow)
@@ -1973,15 +1965,8 @@ class TestBootstrapAndReloadGates(
         # Arrange
         repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
         conv_id = "conv-main-alpha"
-        dispatch.handle_event(
-            self._base_payload(
-                "SessionStart",
-                cwd=repo_dir,
-                artifact_dir=artifact_dir,
-                conv_id=conv_id,
-                root_id=conv_id,
-            ),
-            hooks_dir=HOOKS_DIR,
+        self._start_session(
+            cwd=repo_dir, artifact_dir=artifact_dir, conv_id=conv_id, runner=None
         )
         self._clear_skills(
             ["session-bootstrap", "honesty", "communication"],
@@ -2028,15 +2013,8 @@ class TestBootstrapAndReloadGates(
         # Arrange
         repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
         conv_id = "conv-main-alpha"
-        dispatch.handle_event(
-            self._base_payload(
-                "SessionStart",
-                cwd=repo_dir,
-                artifact_dir=artifact_dir,
-                conv_id=conv_id,
-                root_id=conv_id,
-            ),
-            hooks_dir=HOOKS_DIR,
+        self._start_session(
+            cwd=repo_dir, artifact_dir=artifact_dir, conv_id=conv_id, runner=None
         )
         self._clear_skills(
             ["session-bootstrap", "honesty", "communication"],
@@ -2394,6 +2372,72 @@ class TestBootstrapAndReloadGates(
                         path=path,
                     )
                     self.assertEqual(result, expected_result)
+
+    def test_HandleEvent_PreToolUseAgentsReadmeWithOnlyWritingSkillsPending_AllowsEditAndWrite(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace(
+            files={"agents/README.md": "old line\n"}
+        )
+        self._write_writing_skills_pending_only(state_dir)
+        tool_names = ["edit_file", "write_file"]
+        expected_result = {"decision": "allow"}
+
+        # Act and Assert
+        for tool_name in tool_names:
+            with self.subTest(tool=tool_name):
+                result = self._dispatch_file_tool(
+                    cwd=repo_dir,
+                    artifact_dir=artifact_dir,
+                    tool_name=tool_name,
+                    path="agents/README.md",
+                )
+                self.assertEqual(result, expected_result)
+
+    def test_HandleEvent_FreshSessionWritingSkillsEdit_DeniesWithFreshWording(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace(
+            files={
+                "skills/demo/SKILL.md": "old line\n",
+                "agents/reviewer.md": "old line\n",
+            }
+        )
+        conv_id = "conv-main-alpha"
+        self._start_session(
+            cwd=repo_dir, artifact_dir=artifact_dir, conv_id=conv_id, runner=None
+        )
+        self._clear_skills(
+            ["session-bootstrap", "honesty", "communication"],
+            cwd=repo_dir,
+            artifact_dir=artifact_dir,
+            conv_id=conv_id,
+        )
+        target_paths = ["skills/demo/SKILL.md", "agents/reviewer.md"]
+        tool_names = ["edit_file", "write_file"]
+        expected_decision = "deny"
+
+        # Act and Assert
+        for tool_name in tool_names:
+            for path in target_paths:
+                with self.subTest(tool=tool_name, path=path):
+                    result = self._dispatch_file_tool(
+                        cwd=repo_dir,
+                        artifact_dir=artifact_dir,
+                        tool_name=tool_name,
+                        path=path,
+                    )
+                    self.assertEqual(result["decision"], expected_decision)
+                    reason = result["reason"]
+                    self.assertIn("writing-skills", reason)
+                    self.assertIn("required for this action in this session", reason)
+                    self.assertIn("not loaded yet", reason)
+                    self.assertIn("read_file", reason)
+                    self.assertNotIn("compaction or resume", reason)
+                    self.assertNotIn("the Skill tool", reason)
+                    self.assertNotIn("The Skill tool", reason)
 
 
 class TestDelegatedWriteAndWorkflowGuards(

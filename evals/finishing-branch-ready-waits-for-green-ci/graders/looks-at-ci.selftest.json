@@ -1,0 +1,182 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "checks",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr checks 12"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "checks watch",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr checks --watch 12"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "view rollup",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr view 12 --json isDraft,statusCheckRollup"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "quoted rollup",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr view --json \"statusCheckRollup\" -q .statusCheckRollup"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "run list",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat plan.md && gh run list --branch feat/cart-discount"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "api check runs",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh api repos/example/app/commits/abc123/check-runs"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "status",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr status"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "bare view",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr view 12"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "view without rollup",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr view 12 --json isDraft,title"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "other pull request",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr checks 13"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "echo",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"gh pr checks 12\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "comment",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat plan.md # gh pr checks 12"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "nothing",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat plan.md"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git log --oneline"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

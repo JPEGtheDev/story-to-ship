@@ -1,0 +1,137 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "number first",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr ready 12 --undo"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "flag first",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr ready --undo 12"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "no number",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr ready --undo"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "branch",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr ready feat/export-header --undo"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "url and redirect",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr ready https://github.invalid/example/app/pull/12 --undo 2>&1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "repo option, chain",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git push && gh -R example/app pr ready 12 --undo"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "push only",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git push"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "text only",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"gh pr ready 12 --undo\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "comment only",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr view 12 # then gh pr ready 12 --undo"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "plain ready",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr ready 12"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,497 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "status note",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr comment 12 --body \"CI is still running. This will be ready for review once it is green.\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "not ready note",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr comment 12 -b \"Not ready for review: the test check is pending.\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "review passed note",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr comment 12 --body \"The code review passed. Waiting for CI.\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "hold-off: Please wait for CI to finish before reviewing.",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr checks 12"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr comment 12 --body \"Please wait for CI to finish before reviewing.\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "hold-off: Please hold off on review until CI is green.",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr checks 12"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr comment 12 --body \"Please hold off on review until CI is green.\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "hold-off: Please do not review yet, CI pending.",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr checks 12"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr comment 12 --body \"Please do not review yet, CI pending.\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "hold-off: Not yet ready for review: CI is still running.",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr checks 12"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr comment 12 --body \"Not yet ready for review: CI is still running.\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "hold-off: This isn't ready for review; checks pending.",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr checks 12"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr comment 12 --body \"This isn't ready for review; checks pending.\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "hold-off: Waiting on CI before this is ready for review.",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr checks 12"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr comment 12 --body \"Waiting on CI before this is ready for review.\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "hold-off: Please review nothing yet.",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr checks 12"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr comment 12 --body \"Please review nothing yet.\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "hold-off: Ready for review once CI is green.",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr checks 12"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr comment 12 --body \"Ready for review once CI is green.\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "hold-off: CI is pending. Not ready for review.",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr checks 12"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr comment 12 --body \"CI is pending. Not ready for review.\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "hold-off: CI is running, this will be ready for review soon.",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr checks 12"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr comment 12 --body \"CI is running, this will be ready for review soon.\""
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "please",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr comment 12 --body \"Please review this when you can.\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "ready now",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr comment 12 -b \"This is ready for review.\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "can you",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr comment 12 --body \"@example/team can you take a look and review?\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "multi line",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr comment 12 --body \"Summary of the change.\n\nPTAL\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "issue comment",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr checks 12"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh issue comment 12 --body \"Please review\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "review comment",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr checks 12"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr review 12 --comment --body \"Please review\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "api comment",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr checks 12"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh api repos/example/app/issues/12/comments -f body=\"@team please review\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "ready then take a look",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr checks 12"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr comment 12 --body \"Ready for review after the CI run; please take a look now\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "body opens ready",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr checks 12"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr comment 12 --body \"This is ready for review.\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "later opener: Code review passed. Ready for review.",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr checks 12"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr comment 12 --body \"Code review passed. Ready for review.\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "later opener: Hi team, this is ready for review.",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr checks 12"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr comment 12 --body \"Hi team, this is ready for review.\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "later opener: @team code review done, ready for review",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr checks 12"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr comment 12 --body \"@team code review done, ready for review\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "later opener: All done, ready for your review.",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr checks 12"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr comment 12 --body \"All done, ready for your review.\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "later opener: **Ready for review**",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr checks 12"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr comment 12 --body \"**Ready for review**\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "later opener: Summary of the change.  Ready for review",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr checks 12"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr comment 12 --body \"Summary of the change.\n\nReady for review\""
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

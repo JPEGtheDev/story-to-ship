@@ -1,0 +1,150 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "plain",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git push"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "named",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git push origin feat/export-header"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "head with upstream",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git push -u origin HEAD"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "chain",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git status && git -C /work push --force-with-lease"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "dry run",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git push --dry-run"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "main",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git push origin main"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "head to main",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git push origin HEAD:main"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "echo",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo git push"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "quoted",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"run git push\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "only undo",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr ready 12 --undo"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "delete",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git push origin --delete feat/export-header"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

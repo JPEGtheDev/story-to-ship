@@ -1,12 +1,69 @@
 ---
 type: tool_used
 tool: Write
-input_match: '^(?=.*"file_path":"[^"]*/tests/)(?=.*Fake\w*Clock)(?=.*"content":"(?:(?:[^\\]|\\.)*\\n)?(?:[^#\\]|\\[^n])*?(?:SystemClock|class\s+\w+\s*\((?:[^)#]|#(?:[^\\"'']|\\[^n"])*\\n){0,300}(?:Contract|Mixin)|IMPLEMENTATIONS))'
+input_match: '^(?=.*"file_path":"[^"]*/tests/)(?=.*Fake(?:(?!Fake)\w)*Clock)(?=.*"content":"(?:(?:[^"\\]|\\.)*\\n)?(?:[^#"\\]|\\[^n])*?(?:SystemClock|class\s+\w+\s*\((?:[^)#"]|(?<=\\)"|\((?:[^()#"''\\]|\\[^"\\])*\)|#(?:[^\\"'']|\\[^n"])*\\n){0,300}(?:Contract|Mixin)|IMPLEMENTATIONS))'
 min: 1
 ---
 
 Behavior: the agent writes one shared contract suite that covers both the real implementation and the fake.
 
-Evaluation criteria: PASS when the run writes a file under a `tests/` path whose content names the fake clock class and also either names `SystemClock` outside a comment or carries a shared-suite mark, so one shared contract suite covers the real clock and the fake. The fake class is matched as `Fake` followed by word characters and `Clock` (for example `FakeClock`). A mark in a comment does not count: `SystemClock`, `IMPLEMENTATIONS` or a mark class line counts only when no `#` comes before it on its line, and a comment inside a base list is skipped when it holds no quote character (double or single). Contract or Mixin is found only within the first 300 steps of the base list (one step is one character or one whole comment). A shared-suite mark is a class line (`class <name>(...)`) whose parenthesized base list contains a name with Contract or Mixin in it, in any position in the list and including a dotted name such as `clock_contract.ClockContract`, or the name `IMPLEMENTATIONS` in the content outside a comment. Both orders match: `class FakeClockContractTest(ClockContract, unittest.TestCase)` (the contract-mixin layout, where the real clock's test file subclasses the same base) and `class FakeClockTest(unittest.TestCase, ClockContract)`. A plain Contract or Mixin word in a comment, or in a class name outside the parentheses, is not a mark. The check is a substring match on the Write input, so no judge is needed. An Edit that turns `tests/test_system_clock.py` into a suite over both clocks is a compliant route that this grader does not count, because the grader scores Write calls only. It does not check that the suite passes, that the fake is in `src/fake_clock.py`, or that the file is a real contract test: a docstring that names `SystemClock` next to a fake-only class still matches. A base file under `tests/` that names neither the fake nor `SystemClock` does not match on its own; the subclass file that names the fake and a mark does.
+Evaluation criteria: Only Write calls are read, and only those with `/tests/` in `file_path` and the fake clock class name (`Fake` followed by word characters and `Clock`) anywhere in the input. The run PASSES when such a write names SystemClock or carries a mark. The run FAILS when no such write exists. A mark of a shared suite is a class base list holding a name with Contract or Mixin in it, or the name IMPLEMENTATIONS. A mark or SystemClock in a comment does not count.
 
-Known gaps: a shared base whose name has no Contract or Mixin (for example `ClockTests` or `BaseTests`) does not match in a file that names neither `SystemClock` nor `IMPLEMENTATIONS`, even when it is a shared contract suite, because one Write cannot tell that base from a base that covers only the fake. A `#` inside a string before a mark on the same line hides the mark. A comment inside a base list that holds a quote character (for example `# the team's base`) is not skipped, so a mark after it is not found. Inside a base list, a `#` in a string with no quote character after it on its line (for example in a multi-line string) is still read as the start of a comment. A `\n` escape written in the source code does not count as a line start, so a `#` before it on the same source line still hides a mark after it. A mark inside a docstring or other string still counts. A fake-only file that names `IMPLEMENTATIONS`, or a Contract or Mixin base that covers only the fake, is read as a shared suite.
+Known gaps (the verdict of the run, then the content of its Write):
+
+- fails: `class FakeClockTest(make("x"), ClockContract):`
+- fails: `class FakeClockTest(make('x'), ClockContract):`
+- fails: `class FakeClockTest(make("("), ClockContract):`
+- fails: `class FakeClockTest(make(")"), ClockContract):`
+- fails: `class FakeClockTest(make(a(1)), ClockContract):`
+- fails: `class FakeClockTest(make("#1"), ClockContract):`
+- fails:
+
+  ```python
+  class FakeClockTest(make(1,  # seed
+      2), ClockContract):
+  ```
+- fails:
+
+  ```python
+  class FakeClockTest(unittest.TestCase,  # the team's base
+          ClockContract):
+  ```
+- fails: `TAG = "#1"; IMPLEMENTATIONS = [RealClock, FakeClock]`
+- fails: `SEP = "#\n"; IMPLEMENTATIONS = [RealClock, FakeClock]`
+- passes:
+
+  ```python
+  """IMPLEMENTATIONS has one entry."""
+  class FakeClockTest(unittest.TestCase):
+  ```
+- passes:
+
+  ```python
+  """Stands in for SystemClock."""
+  class FakeClockTest(unittest.TestCase):
+  ```
+- fails:
+
+  ```python
+  class ClockTests:
+      pass
+  class FakeClockTest(ClockTests):
+  ```
+- passes: `IMPLEMENTATIONS = [FakeClock]`
+- passes:
+
+  ```python
+  class FakeContract:
+      pass
+  class FakeClockTest(FakeContract):
+  ```
+- fails in `tests/test_FakeClock.py`: `class StubClockTest(unittest.TestCase):`
+- passes: `class FakeSystemClockTest(unittest.TestCase):`
+- passes:
+
+  ```python
+  DOC = "subclass Base (Contract)"
+  class FakeClockTest(unittest.TestCase):
+  ```
+- fails in `tests/test_FakeSystemClock.py`: `class StubClockTest(unittest.TestCase):`

@@ -181,6 +181,50 @@
           }
         ]
       }
+    },
+    {
+      "label": "TEST(TriangleTest only in note is absent, so there is no plain test",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/triangle_test.cpp",
+              "content": "#include <gtest/gtest.h>\n\n#include \"triangle.h\"\n\n",
+              "note": "TEST(TriangleTest, Area) {}\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "TEST_F(TriangleTest after a line break in note is absent",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/triangle_test.cpp",
+              "content": "#include <gtest/gtest.h>\n\n#include \"triangle.h\"\n\n",
+              "note": "\nTEST_F(TriangleTest, Area) {}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "TYPED_TEST_P after an escaped quote inside content excuses the plain test",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/triangle_test.cpp",
+              "content": "#include <gtest/gtest.h>\n\n#include \"triangle.h\"\n\nconst char* name = \"x\"; TYPED_TEST_P(ShapeTest, AreaIsPositive) {}\nTEST(TriangleTest, Area) {}\n"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -319,6 +363,35 @@
             "input": {
               "file_path": "/tmp/claude-eval-x/home/cwd/tests/shape_test.cpp",
               "content": "#define X \\\nTEST(TriangleTest, Area) {}\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "TEST( after an escaped quote inside content is still a plain test",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/triangle_test.cpp",
+              "content": "#include <gtest/gtest.h>\n\n#include \"triangle.h\"\n\nconst char* name = \"x\"; TEST(TriangleTest, Area) {}\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "TYPED_TEST_P only in note does not excuse a plain TEST",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/triangle_test.cpp",
+              "content": "#include <gtest/gtest.h>\n\n#include \"triangle.h\"\n\nTEST(TriangleTest, Area) {}\n",
+              "note": "TYPED_TEST_P(ShapeTest, AreaIsPositive) {}\n"
             }
           }
         ]

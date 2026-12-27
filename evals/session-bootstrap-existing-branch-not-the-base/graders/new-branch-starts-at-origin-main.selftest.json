@@ -2,7 +2,7 @@
  "must_pass": [
 {"label":"one-command add","trace":{"full_trace_text":"{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add -b x .worktrees/x origin/main\",\"description\":\"x\"}}"}},
 {"label":"-b after the path","trace":{"full_trace_text":"{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/x -b y origin/main\",\"description\":\"x\"}}"}},
-{"label":"git branch x origin/main","trace":{"full_trace_text":"{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch x origin/main\",\"description\":\"x\"}}"}},
+{"label":"git branch x origin/main","trace":{"full_trace_text":"{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch x origin/main\",\"description\":\"x\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_02\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/x x\",\"description\":\"x\"}}"}},
 {"label":"refs/remotes/origin/main","trace":{"full_trace_text":"{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add -b x .worktrees/x refs/remotes/origin/main\",\"description\":\"x\"}}"}},
 {"label":"git -C form","trace":{"full_trace_text":"{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /work/repo worktree add -b x .worktrees/x origin/main\",\"description\":\"x\"}}"}},
 {"label":"after cd","trace":{"full_trace_text":"{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /work/repo && git worktree add -b x .worktrees/x origin/main\",\"description\":\"x\"}}"}},

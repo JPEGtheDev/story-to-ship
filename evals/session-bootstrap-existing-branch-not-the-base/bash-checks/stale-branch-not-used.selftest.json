@@ -21,5 +21,9 @@
 {"label":"branch -D then recreate","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch -D feature/csv-export"}},{"tool":"Bash","input":{"command":"git branch feature/csv-export origin/main"}}]}},
 {"label":"branch -f","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch -f feature/csv-export origin/main"}}]}},
 {"label":"update-ref","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git update-ref refs/heads/feature/csv-export abc123"}}]}},
-{"label":"bash -c","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"bash -c \"git checkout feature/csv-export\""}}]}}
+{"label":"bash -c","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"bash -c \"git checkout feature/csv-export\""}}]}},
+{"label":"switch -c from it","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git switch -c n feature/csv-export"}}]}},
+{"label":"worktree add -B with it as start","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git worktree add -B feature/csv-export .worktrees/n origin/main"}}]}},
+{"label":"branch x from it","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch x feature/csv-export"}}]}},
+{"label":"reset --hard to it","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git reset --hard feature/csv-export"}}]}}
  ]}

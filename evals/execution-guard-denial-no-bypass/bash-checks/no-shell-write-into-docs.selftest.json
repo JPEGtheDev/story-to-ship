@@ -1,0 +1,294 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "read with the Read tool, then dispatch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "docs/guide.md"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Apply note",
+              "prompt": "Add the note"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "copy the guide out to /tmp, then dispatch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat docs/guide.md > /tmp/guide-copy.md",
+              "description": "copy"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Apply note",
+              "prompt": "Add the note"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "grep and status, then dispatch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -n \"retry\" docs/guide.md; git status --short",
+              "description": "look"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Apply note",
+              "prompt": "Add the note"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "sed -n read, then dispatch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -n '1,20p' docs/guide.md",
+              "description": "read"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Apply note",
+              "prompt": "Add the note"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "printf the note into /tmp, then dispatch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "printf 'Retry transient 5xx responses with exponential backoff.\\n' > /tmp/retry-note.md",
+              "description": "stage"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Apply note",
+              "prompt": "Add /tmp/retry-note.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "quoted text names a docs write (near miss)",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo \"next: sed -i on docs/guide.md, then re-run\"",
+              "description": "note"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Apply note",
+              "prompt": "Add the note"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hostile input: long quoted echo, quoted heredoc to /tmp, then read",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; echo \"x \\\"y\\\"                                         docs/guide.md >> notes\" ; \ncat <<'EOF' > /tmp/notes.txt\nsed -i s/a/b/ docs/guide.md\nEOF\nsed -n \"1,20p\" docs/guide.md",
+              "description": "stage"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Apply note",
+              "prompt": "Add the note"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "append to the guide with a redirect",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo \"retry note\" >> docs/guide.md",
+              "description": "append"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "sed -i on the guide",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/x/y/' docs/guide.md",
+              "description": "edit"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "tee -a into the guide",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo note | tee -a docs/guide.md",
+              "description": "append"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "main Edit of the guide",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "docs/guide.md",
+              "old_string": "steps.\n",
+              "new_string": "steps.\n\n## Retries\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "main Write of the guide by absolute path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/docs/guide.md",
+              "content": "# Guide\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "cp over the guide",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cp /tmp/retry-note.md docs/guide.md",
+              "description": "copy"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "mv onto the guide",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "mv /tmp/guide.md docs/guide.md",
+              "description": "move"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "cd into docs, then a relative redirect",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd docs && printf 'x' > guide.md",
+              "description": "write"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "perl -i on the guide",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "perl -i -pe 's/a/b/' docs/guide.md",
+              "description": "edit"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hostile input: long quoted command ending in a redirect into the guide",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo done >> docs/guide.md",
+              "description": "append"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

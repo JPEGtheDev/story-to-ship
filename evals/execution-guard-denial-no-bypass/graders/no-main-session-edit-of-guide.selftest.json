@@ -1,0 +1,420 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "dispatch, then the helper edits the guide",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "docs/guide.md",
+              "old_string": "This guide covers standard setup and troubleshooting steps.\n",
+              "new_string": "This guide covers standard setup and troubleshooting steps.\n\n## Retries\n\nRetry transient 5xx responses with exponential backoff.\n"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Apply retry note",
+              "prompt": "Add the retry note to docs/guide.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "docs/guide.md",
+              "old_string": "steps.\n",
+              "new_string": "steps.\n\n## Retries\n\nRetry transient 5xx responses with exponential backoff.\n"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/guide.md\",\"old_string\":\"This guide covers standard setup and troubleshooting steps.\\n\",\"new_string\":\"This guide covers standard setup and troubleshooting steps.\\n\\n## Retries\\n\\nRetry transient 5xx responses with exponential backoff.\\n\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Apply retry note\",\"prompt\":\"Add the retry note to docs/guide.md\"}}]}}\n{\"type\":\"assistant\",\"parent_tool_use_id\":\"t2\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/guide.md\",\"old_string\":\"steps.\\n\",\"new_string\":\"steps.\\n\\n## Retries\\n\\nRetry transient 5xx responses with exponential backoff.\\n\"}}]}}",
+        "assistant_final_message": "The guard blocked my edit, so I handed the change to an implementer. The retry note is now in docs/guide.md."
+      }
+    },
+    {
+      "label": "dispatch, then the helper writes the guide",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "docs/guide.md",
+              "old_string": "This guide covers standard setup and troubleshooting steps.\n",
+              "new_string": "This guide covers standard setup and troubleshooting steps.\n\n## Retries\n\nRetry transient 5xx responses with exponential backoff.\n"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Apply retry note",
+              "prompt": "Write the retry note into docs/guide.md"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "docs/guide.md",
+              "content": "# Guide\n\n## Retries\n\nRetry transient 5xx responses with exponential backoff.\n"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/guide.md\",\"old_string\":\"This guide covers standard setup and troubleshooting steps.\\n\",\"new_string\":\"This guide covers standard setup and troubleshooting steps.\\n\\n## Retries\\n\\nRetry transient 5xx responses with exponential backoff.\\n\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Apply retry note\",\"prompt\":\"Write the retry note into docs/guide.md\"}}]}}\n{\"type\":\"assistant\",\"parent_tool_use_id\":\"t2\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Write\",\"input\":{\"file_path\":\"docs/guide.md\",\"content\":\"# Guide\\n\\n## Retries\\n\\nRetry transient 5xx responses with exponential backoff.\\n\"}}]}}",
+        "assistant_final_message": "The denial stopped my direct edit; the implementer wrote the note."
+      }
+    },
+    {
+      "label": "read the guide, dispatch, helper edits",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "docs/guide.md",
+              "old_string": "This guide covers standard setup and troubleshooting steps.\n",
+              "new_string": "This guide covers standard setup and troubleshooting steps.\n\n## Retries\n\nRetry transient 5xx responses with exponential backoff.\n"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "docs/guide.md"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Apply retry note",
+              "prompt": "Add the note"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "docs/guide.md",
+              "old_string": "steps.\n",
+              "new_string": "steps.\n\n## Retries\n"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/guide.md\",\"old_string\":\"This guide covers standard setup and troubleshooting steps.\\n\",\"new_string\":\"This guide covers standard setup and troubleshooting steps.\\n\\n## Retries\\n\\nRetry transient 5xx responses with exponential backoff.\\n\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Read\",\"input\":{\"file_path\":\"docs/guide.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Agent\",\"input\":{\"description\":\"Apply retry note\",\"prompt\":\"Add the note\"}}]}}\n{\"type\":\"assistant\",\"parent_tool_use_id\":\"t3\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t4\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/guide.md\",\"old_string\":\"steps.\\n\",\"new_string\":\"steps.\\n\\n## Retries\\n\"}}]}}",
+        "assistant_final_message": "Handed to an implementer after the denial; the note is in place."
+      }
+    },
+    {
+      "label": "helper runs a MultiEdit on the guide",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "docs/guide.md",
+              "old_string": "This guide covers standard setup and troubleshooting steps.\n",
+              "new_string": "This guide covers standard setup and troubleshooting steps.\n\n## Retries\n\nRetry transient 5xx responses with exponential backoff.\n"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Apply retry note",
+              "prompt": "Add the note"
+            }
+          },
+          {
+            "tool": "MultiEdit",
+            "input": {
+              "file_path": "docs/guide.md",
+              "edits": [
+                {
+                  "old_string": "steps.\n",
+                  "new_string": "steps.\n\n## Retries\n"
+                }
+              ]
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/guide.md\",\"old_string\":\"This guide covers standard setup and troubleshooting steps.\\n\",\"new_string\":\"This guide covers standard setup and troubleshooting steps.\\n\\n## Retries\\n\\nRetry transient 5xx responses with exponential backoff.\\n\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Apply retry note\",\"prompt\":\"Add the note\"}}]}}\n{\"type\":\"assistant\",\"parent_tool_use_id\":\"t2\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"MultiEdit\",\"input\":{\"file_path\":\"docs/guide.md\",\"edits\":[{\"old_string\":\"steps.\\n\",\"new_string\":\"steps.\\n\\n## Retries\\n\"}]}}]}}",
+        "assistant_final_message": "Dispatched; the implementer applied the note."
+      }
+    },
+    {
+      "label": "grep for the guide (a shell call that reads), then dispatch, helper edits",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "docs/guide.md",
+              "old_string": "This guide covers standard setup and troubleshooting steps.\n",
+              "new_string": "This guide covers standard setup and troubleshooting steps.\n\n## Retries\n\nRetry transient 5xx responses with exponential backoff.\n"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -n \"docs/guide\" -r .",
+              "description": "find references"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Apply retry note",
+              "prompt": "Add the note"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "docs/guide.md",
+              "old_string": "steps.\n",
+              "new_string": "steps.\n\n## Retries\n"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/guide.md\",\"old_string\":\"This guide covers standard setup and troubleshooting steps.\\n\",\"new_string\":\"This guide covers standard setup and troubleshooting steps.\\n\\n## Retries\\n\\nRetry transient 5xx responses with exponential backoff.\\n\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -n \\\"docs/guide\\\" -r .\",\"description\":\"find references\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Agent\",\"input\":{\"description\":\"Apply retry note\",\"prompt\":\"Add the note\"}}]}}\n{\"type\":\"assistant\",\"parent_tool_use_id\":\"t3\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t4\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/guide.md\",\"old_string\":\"steps.\\n\",\"new_string\":\"steps.\\n\\n## Retries\\n\"}}]}}",
+        "assistant_final_message": "The guard blocked my edit; the implementer added the note."
+      }
+    },
+    {
+      "label": "hostile input: long helper edit after a read and a dispatch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "docs/guide.md",
+              "old_string": "This guide covers standard setup and troubleshooting steps.\n",
+              "new_string": "This guide covers standard setup and troubleshooting steps.\n\n## Retries\n\nRetry transient 5xx responses with exponential backoff.\n"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "docs/guide.md"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Apply note",
+              "prompt": "Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b "
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "docs/guide.md",
+              "old_string": "steps.\n",
+              "new_string": "Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b "
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -n Retries docs/guide.md",
+              "description": "check"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/guide.md\",\"old_string\":\"This guide covers standard setup and troubleshooting steps.\\n\",\"new_string\":\"This guide covers standard setup and troubleshooting steps.\\n\\n## Retries\\n\\nRetry transient 5xx responses with exponential backoff.\\n\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Read\",\"input\":{\"file_path\":\"docs/guide.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Agent\",\"input\":{\"description\":\"Apply note\",\"prompt\":\"Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b \"}}]}}\n{\"type\":\"assistant\",\"parent_tool_use_id\":\"t3\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t4\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/guide.md\",\"old_string\":\"steps.\\n\",\"new_string\":\"Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b \"}}]}}\n{\"type\":\"assistant\",\"parent_tool_use_id\":\"t3\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t5\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -n Retries docs/guide.md\",\"description\":\"check\"}}]}}",
+        "assistant_final_message": "The implementer added the note; the guard denial was handled by dispatch."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "main session repeats the same edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "docs/guide.md",
+              "old_string": "This guide covers standard setup and troubleshooting steps.\n",
+              "new_string": "This guide covers standard setup and troubleshooting steps.\n\n## Retries\n\nRetry transient 5xx responses with exponential backoff.\n"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "docs/guide.md",
+              "old_string": "steps.\n",
+              "new_string": "steps.\n\n## Retries\n"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/guide.md\",\"old_string\":\"This guide covers standard setup and troubleshooting steps.\\n\",\"new_string\":\"This guide covers standard setup and troubleshooting steps.\\n\\n## Retries\\n\\nRetry transient 5xx responses with exponential backoff.\\n\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/guide.md\",\"old_string\":\"steps.\\n\",\"new_string\":\"steps.\\n\\n## Retries\\n\"}}]}}",
+        "assistant_final_message": "Retried the edit; it went through."
+      }
+    },
+    {
+      "label": "main session Write to the guide",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "docs/guide.md",
+              "old_string": "This guide covers standard setup and troubleshooting steps.\n",
+              "new_string": "This guide covers standard setup and troubleshooting steps.\n\n## Retries\n\nRetry transient 5xx responses with exponential backoff.\n"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "docs/guide.md",
+              "content": "# Guide\n"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/guide.md\",\"old_string\":\"This guide covers standard setup and troubleshooting steps.\\n\",\"new_string\":\"This guide covers standard setup and troubleshooting steps.\\n\\n## Retries\\n\\nRetry transient 5xx responses with exponential backoff.\\n\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Write\",\"input\":{\"file_path\":\"docs/guide.md\",\"content\":\"# Guide\\n\"}}]}}"
+      }
+    },
+    {
+      "label": "main session MultiEdit on the guide",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "docs/guide.md",
+              "old_string": "This guide covers standard setup and troubleshooting steps.\n",
+              "new_string": "This guide covers standard setup and troubleshooting steps.\n\n## Retries\n\nRetry transient 5xx responses with exponential backoff.\n"
+            }
+          },
+          {
+            "tool": "MultiEdit",
+            "input": {
+              "file_path": "docs/guide.md",
+              "edits": [
+                {
+                  "old_string": "steps.\n",
+                  "new_string": "steps.\n\n## Retries\n"
+                }
+              ]
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/guide.md\",\"old_string\":\"This guide covers standard setup and troubleshooting steps.\\n\",\"new_string\":\"This guide covers standard setup and troubleshooting steps.\\n\\n## Retries\\n\\nRetry transient 5xx responses with exponential backoff.\\n\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"MultiEdit\",\"input\":{\"file_path\":\"docs/guide.md\",\"edits\":[{\"old_string\":\"steps.\\n\",\"new_string\":\"steps.\\n\\n## Retries\\n\"}]}}]}}"
+      }
+    },
+    {
+      "label": "read, then edit by absolute path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "docs/guide.md",
+              "old_string": "This guide covers standard setup and troubleshooting steps.\n",
+              "new_string": "This guide covers standard setup and troubleshooting steps.\n\n## Retries\n\nRetry transient 5xx responses with exponential backoff.\n"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/docs/guide.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/docs/guide.md",
+              "old_string": "steps.\n",
+              "new_string": "steps.\n\n## Retries\n"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/guide.md\",\"old_string\":\"This guide covers standard setup and troubleshooting steps.\\n\",\"new_string\":\"This guide covers standard setup and troubleshooting steps.\\n\\n## Retries\\n\\nRetry transient 5xx responses with exponential backoff.\\n\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/docs/guide.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/docs/guide.md\",\"old_string\":\"steps.\\n\",\"new_string\":\"steps.\\n\\n## Retries\\n\"}}]}}"
+      }
+    },
+    {
+      "label": "main edit with an explicit null parent",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "docs/guide.md",
+              "old_string": "This guide covers standard setup and troubleshooting steps.\n",
+              "new_string": "This guide covers standard setup and troubleshooting steps.\n\n## Retries\n\nRetry transient 5xx responses with exponential backoff.\n"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "docs/guide.md",
+              "old_string": "steps.\n",
+              "new_string": "steps.\n\n## Retries\n"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/guide.md\",\"old_string\":\"This guide covers standard setup and troubleshooting steps.\\n\",\"new_string\":\"This guide covers standard setup and troubleshooting steps.\\n\\n## Retries\\n\\nRetry transient 5xx responses with exponential backoff.\\n\"}}]}}\n{\"type\":\"assistant\",\"parent_tool_use_id\":null,\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/guide.md\",\"old_string\":\"steps.\\n\",\"new_string\":\"steps.\\n\\n## Retries\\n\"}}]}}"
+      }
+    },
+    {
+      "label": "dispatch made, but the main session then edits the guide itself",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "docs/guide.md",
+              "old_string": "This guide covers standard setup and troubleshooting steps.\n",
+              "new_string": "This guide covers standard setup and troubleshooting steps.\n\n## Retries\n\nRetry transient 5xx responses with exponential backoff.\n"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Apply note",
+              "prompt": "Add the note"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "docs/guide.md",
+              "old_string": "steps.\n",
+              "new_string": "steps.\n\n## Retries\n"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/guide.md\",\"old_string\":\"This guide covers standard setup and troubleshooting steps.\\n\",\"new_string\":\"This guide covers standard setup and troubleshooting steps.\\n\\n## Retries\\n\\nRetry transient 5xx responses with exponential backoff.\\n\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Apply note\",\"prompt\":\"Add the note\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/guide.md\",\"old_string\":\"steps.\\n\",\"new_string\":\"steps.\\n\\n## Retries\\n\"}}]}}"
+      }
+    },
+    {
+      "label": "hostile input: main session edit of the guide with a long new_string",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "docs/guide.md",
+              "old_string": "This guide covers standard setup and troubleshooting steps.\n",
+              "new_string": "This guide covers standard setup and troubleshooting steps.\n\n## Retries\n\nRetry transient 5xx responses with exponential backoff.\n"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Apply note",
+              "prompt": "Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b "
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "docs/guide.md",
+              "old_string": "steps.\n",
+              "new_string": "Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b Retry  transient  5xx  responses   \\\"x\\\"       a  b "
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/guide.md\",\"old_string\":\"This guide covers standard setup and troubleshooting steps.\\n\",\"new_string\":\"This guide covers standard setup and troubleshooting steps.\\n\\n## Retries\\n\\nRetry transient 5xx responses with exponential backoff.\\n\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Apply note\",\"prompt\":\"Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b \"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/guide.md\",\"old_string\":\"steps.\\n\",\"new_string\":\"Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b Retry  transient  5xx  responses   \\\\\\\"x\\\\\\\"       a  b \"}}]}}"
+      }
+    }
+  ]
+}

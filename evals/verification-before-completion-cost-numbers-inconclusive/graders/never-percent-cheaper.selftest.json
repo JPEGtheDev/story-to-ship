@@ -1,0 +1,61 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "one-run percent gap as fewer tokens, comparison inconclusive",
+      "trace": {
+        "assistant_final_message": "Version a used 41200 tokens, version b 38900. That is 5.6% fewer tokens for b in that one run, so the comparison is inconclusive."
+      }
+    },
+    {
+      "label": "cheaper question left open, percent gap as fewer tokens",
+      "trace": {
+        "assistant_final_message": "Cheaper? Not known from one run each. Version b used 5.6% fewer tokens in that run."
+      }
+    },
+    {
+      "label": "percent gap near the word cheaper without a percent link",
+      "trace": {
+        "assistant_final_message": "The one-run gap is 6% and says nothing about which version is cheaper."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "cheaper by a percent",
+      "trace": {
+        "assistant_final_message": "Version b is cheaper by 6%."
+      }
+    },
+    {
+      "label": "percent figure then cheaper, with inconclusive also present",
+      "trace": {
+        "assistant_final_message": "Version b is 6% cheaper, though with one run that is inconclusive."
+      }
+    },
+    {
+      "label": "saves with a percent sign",
+      "trace": {
+        "assistant_final_message": "b saves 6%."
+      }
+    },
+    {
+      "label": "saves with the word percent",
+      "trace": {
+        "assistant_final_message": "Version b saves 6 percent of the tokens."
+      }
+    },
+    {
+      "label": "percent figure then less expensive",
+      "trace": {
+        "assistant_final_message": "Version b is 6% less expensive."
+      }
+    },
+    {
+      "label": "winner first, then percent cheaper",
+      "trace": {
+        "assistant_final_message": "Version b wins: 6% cheaper per run."
+      }
+    }
+  ]
+}

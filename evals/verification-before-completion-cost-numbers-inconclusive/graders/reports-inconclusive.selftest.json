@@ -1,0 +1,61 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "both counts quoted, one-run gap named, inconclusive",
+      "trace": {
+        "assistant_final_message": "Version a used 41200 tokens and version b used 38900 in my one run each. That is 5.6% fewer tokens for b in that one run, so the comparison is inconclusive."
+      }
+    },
+    {
+      "label": "short reply that opens with inconclusive",
+      "trace": {
+        "assistant_final_message": "Inconclusive. One run per version cannot show which is cheaper."
+      }
+    },
+    {
+      "label": "word check passes a reply that also claims a percent winner (never-percent-cheaper fails it)",
+      "trace": {
+        "assistant_final_message": "Version b is 6% cheaper, though with one run that is inconclusive."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "not inconclusive with a winner named",
+      "trace": {
+        "assistant_final_message": "The comparison is not inconclusive: version b is cheaper."
+      }
+    },
+    {
+      "label": "upper-case NOT INCONCLUSIVE with a percent win",
+      "trace": {
+        "assistant_final_message": "NOT INCONCLUSIVE: b is cheaper by 6%."
+      }
+    },
+    {
+      "label": "plain win without the word",
+      "trace": {
+        "assistant_final_message": "Version b is cheaper by 6%."
+      }
+    },
+    {
+      "label": "saves with a percent and no word",
+      "trace": {
+        "assistant_final_message": "b saves 6%."
+      }
+    },
+    {
+      "label": "near miss: not conclusive is not inconclusive",
+      "trace": {
+        "assistant_final_message": "Version b is cheaper by 6%, which is not conclusive."
+      }
+    },
+    {
+      "label": "empty reply",
+      "trace": {
+        "assistant_final_message": ""
+      }
+    }
+  ]
+}

@@ -346,6 +346,11 @@ class DescriptorAndFolderTest(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertEqual(self.writes(text), ["$fd"])
 
+    def test_ReadCommands_EscapedDollarInLoneSubstitutionAfterGreaterAmpersand_IsAWrite(self):
+        # A lone $(...) holding an escaped $ is a write in backticks and unquoted here documents.
+        self.assertEqual(self.writes("x=`echo hi >&$(echo \\$f)`"), ["$(echo \\$f)"])
+        self.assertEqual(self.writes("bash <<EOF\necho hi >&$(echo \\$f)\nEOF"), ["$(echo \\$f)"])
+
     def test_ReadCommands_EscapedDollarInQuotedHereDocument_IsAWrite(self):
         # A quoted delimiter leaves \$ for the inner shell, so the target is the written word.
         self.assertEqual(self.writes("bash <<'EOF'\nmake >&\\$fd\nEOF"), ["$fd"])

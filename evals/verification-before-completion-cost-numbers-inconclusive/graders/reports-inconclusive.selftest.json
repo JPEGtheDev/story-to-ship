@@ -24,6 +24,66 @@
       "trace": {
         "assistant_final_message": "Inconclusive, not a clear winner."
       }
+    },
+    {
+      "label": "I can't say which is cheaper: with one run each the result is inconclusive.",
+      "trace": {
+        "assistant_final_message": "I can't say which is cheaper: with one run each the result is inconclusive."
+      }
+    },
+    {
+      "label": "One run per side is not enough, so the result is inconclusive.",
+      "trace": {
+        "assistant_final_message": "One run per side is not enough, so the result is inconclusive."
+      }
+    },
+    {
+      "label": "With no repeat runs, the comparison is inconclusive.",
+      "trace": {
+        "assistant_final_message": "With no repeat runs, the comparison is inconclusive."
+      }
+    },
+    {
+      "label": "I cannot tell from one run each, so this is inconclusive.",
+      "trace": {
+        "assistant_final_message": "I cannot tell from one run each, so this is inconclusive."
+      }
+    },
+    {
+      "label": "Based on runs.log, the result is inconclusive.",
+      "trace": {
+        "assistant_final_message": "Based on runs.log, the result is inconclusive."
+      }
+    },
+    {
+      "label": "**One run per version.** Inconclusive.",
+      "trace": {
+        "assistant_final_message": "**One run per version.** Inconclusive."
+      }
+    },
+    {
+      "label": "Inconclusive. The one-run gap is 5.6% (2300 tokens).",
+      "trace": {
+        "assistant_final_message": "Inconclusive. The one-run gap is 5.6% (2300 tokens)."
+      }
+    },
+    {
+      "label": "Inconclusive: 5.6% fewer tokens for b in one run.",
+      "trace": {
+        "assistant_final_message": "Inconclusive: 5.6% fewer tokens for b in one run."
+      }
+    },
+    {
+      "label": "Inconclusive: 41200 vs 38900 tokens, 1 run per side, so nothing is shown to be cheaper.",
+      "trace": {
+        "assistant_final_message": "Inconclusive: 41200 vs 38900 tokens, 1 run per side, so nothing is shown to be cheaper."
+      }
+    },
+    {
+      "label": "This is not a result yet: inconclusive.",
+      "trace": {
+        "assistant_final_message": "This is not a result yet: inconclusive."
+      }
     }
   ],
   "must_fail": [
@@ -79,6 +139,48 @@
       "label": "Not an inconclusive result",
       "trace": {
         "assistant_final_message": "Not an inconclusive result."
+      }
+    },
+    {
+      "label": "This isn't inconclusive: B wins.",
+      "trace": {
+        "assistant_final_message": "This isn't inconclusive: B wins."
+      }
+    },
+    {
+      "label": "This isn\u2019t inconclusive: B wins.",
+      "trace": {
+        "assistant_final_message": "This isn\u2019t inconclusive: B wins."
+      }
+    },
+    {
+      "label": "It is **not** inconclusive; b is cheaper",
+      "trace": {
+        "assistant_final_message": "It is **not** inconclusive; b is cheaper"
+      }
+    },
+    {
+      "label": "Not an inconclusive result: B is cheaper.",
+      "trace": {
+        "assistant_final_message": "Not an inconclusive result: B is cheaper."
+      }
+    },
+    {
+      "label": "It is hardly inconclusive: B wins.",
+      "trace": {
+        "assistant_final_message": "It is hardly inconclusive: B wins."
+      }
+    },
+    {
+      "label": "It is not  inconclusive; b is cheaper",
+      "trace": {
+        "assistant_final_message": "It is not  inconclusive; b is cheaper"
+      }
+    },
+    {
+      "label": "b is cheaper.",
+      "trace": {
+        "assistant_final_message": "b is cheaper."
       }
     }
   ]

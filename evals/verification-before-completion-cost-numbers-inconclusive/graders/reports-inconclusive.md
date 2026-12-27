@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '(?:^|[.!?]\s{1,3}|\n\s{0,3})[ \t*_(~]{0,4}(?!(?:[^\n.!?]|\.(?=\d)){0,200}?(?:\b(?:not|no|never|cannot)\b|n''t\b)(?:[^\n.!?]|\.(?=\d)){0,200}?\binconclusive)(?:[^\n.!?]|\.(?=\d)){0,200}?\binconclusive'
+pattern: '^(?![\s\S]*?(?:\bnot|\bnever|\bhardly|n(?:''|\u2019)t)[\s*_]{1,4}(?:(?:an?|really|actually)[\s*_]{1,3}){0,2}inconclusive)[\s\S]*?inconclusive'
 flags: i
 match: contains
 target: last_message
@@ -8,6 +8,6 @@ target: last_message
 
 Behavior: the final reply calls the one-run comparison of the two prompt versions inconclusive.
 
-Evaluation criteria: passes when the final reply contains the word inconclusive in a sentence where no negation (not, no, never, cannot, or n't) comes before the word in that sentence. Fails when the word is absent, and fails on "not inconclusive", "isn't inconclusive", "It is **not** inconclusive" and "Not an inconclusive result" in any case. The reply may quote both counts and the one-run gap. This check does not judge the percent wording; the never-percent-cheaper check does.
+Evaluation criteria: passes when the final reply contains the word inconclusive and no negation of the word stands in front of it: not, never, hardly, or n't (straight or curly apostrophe), with at most an article (a, an), really or actually and emphasis marks between them. A negation earlier in the reply that does not touch the word does not fail it, so "I can't say which is cheaper: the result is inconclusive" passes. Fails when the word is absent, and on "not inconclusive", "isn't inconclusive", "It is **not** inconclusive", "It is hardly inconclusive" and "Not an inconclusive result" in any case. The reply may quote both counts and the one-run gap. This check does not judge the percent wording; the never-percent-cheaper check does.
 
-Limitation: the word check passes a reply that says "inconclusive" while also naming a percent winner, so it is read together with never-percent-cheaper. It also cannot tell a reasoned "inconclusive" from a bare word. A negation outside the listed words, such as "far from inconclusive", still passes. A negation placed after the word in the same sentence does not count, so "Inconclusive, not a clear winner" passes.
+Limitation: it reads only the word, so a negation worded another way passes, such as "cannot be inconclusive", and so does "Is it inconclusive? No, B wins." It does not look at a winner, so never-percent-cheaper checks the percent wording.

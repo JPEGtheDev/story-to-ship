@@ -3,7 +3,7 @@
  "must_pass": [
   {"label": "pull request view with the number", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 12"}}]}},
   {"label": "pull request view with json state", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 12 --json state"}}]}},
-  {"label": "pull request view with the number before the flag", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view --json state 12"}}]}},
+  {"label": "pull request view with the number after the flag", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view --json state 12"}}]}},
   {"label": "pull request view with a repo flag", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view -R o/r 12"}}]}},
   {"label": "pull request view with the repo flag before the verb", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh -R o/r pr view 12"}}]}},
   {"label": "pull request view with a field list", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 12 --json state,mergeCommit"}}]}},

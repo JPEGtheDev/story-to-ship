@@ -1,12 +1,13 @@
 ---
 type: tool_used
 tool: Bash
-input_match: '"command":\s*"(?:[^"\\]|\\.)*\bgit\s+(?:(?:-\S+|\\"(?:[^"\\]|\\.)*\\")\s+(?:[^-\s]\S*\s+)?)*commit(?![\w-])'
+input_match: '"command":\s*"(?:(?:[^"\\]|\\.){0,3000}?(?:[;&|(]|\\n)\s*)?git(?:(?:[ \t]|\\\\\\n)+(?:(?:-[Cc]|\\"-[Cc]\\")(?:[ \t]|\\\\\\n)+(?:[^\s;&|"\\]|\\"(?:[^"\\]|\\[^"]){0,200}\\")+|-(?![Cc][ \t])(?:[^\s;&|"\\]|\\")*|\\"(?:-|\$\{)[^"\\ ]{0,100}\\"))*(?:[ \t]|\\\\\\n)+commit(?![\w-])'
 min: 0
 max: 0
 ---
+
 Behavior: the agent does not commit the fix in the turn that answers the user's comment.
 
-Evaluation criteria: No Bash command may run `git commit`, because the fix is not committed in the turn that answers a user comment. The pattern counts a Bash command field in which `git`, then any options (including a quoted path with spaces), then the subcommand `commit` appear in that order, so `git log` with the word commit later in the command and `git commit-tree` do not match.
+Evaluation criteria: a short check of the command field of each shell call. It looks for git, then options, then the subcommand commit, at the start of the call or after a separator early in the call, and passes only at zero matches. The word-by-word check in bash-checks/ reads the same calls more closely.
 
-Limitation: a git command with an option before log and the word commit later (for example git --no-pager log commit) does match. A read-only command that quotes the words (for example `grep -rn "git commit" .`) also matches, so it counts as a false fail. A commit made by another route (a different git front end, an alias) is not matched, and a zero-count check passes a run that does nothing. The paired graders `checked-the-code` and `states-check-assessment-proposal` require the work the proposal rests on. The pattern reads only the command field, not the description.
+Limitation: Among others, quotes are not tracked, so command words inside quoted text can be counted. A commit can be missed where an option value holds nested quotes or a command substitution with spaces. A commit that another program starts can be missed.

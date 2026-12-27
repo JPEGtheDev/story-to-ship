@@ -1,12 +1,17 @@
-"""Large Language Model (LLM) judge backend interfaces and CLI implementations for eval grading."""
+"""Large Language Model (LLM) judge backend interfaces, Command-Line Interface (CLI), and Hypertext Transfer Protocol (HTTP) implementations."""
 
 from __future__ import annotations
 
 import errno
+import http.client
+import json
 import os
 import re
 import subprocess
 import tempfile
+import urllib.error
+import urllib.parse
+import urllib.request
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from pathlib import Path
@@ -22,8 +27,13 @@ from .process_tree import run_tree
 
 _DEFAULT_CLAUDE_MODEL = "haiku"
 _DEFAULT_AGY_MODEL = "Gemini 4 Hydrogen (Low)"
+_DEFAULT_LOCAL_MODEL = "default"
 _DEFAULT_TIMEOUT_SECONDS = 120
-_DEFAULT_JUDGE_MODELS = {"claude": _DEFAULT_CLAUDE_MODEL, "agy": _DEFAULT_AGY_MODEL}
+_DEFAULT_JUDGE_MODELS = {
+    "claude": _DEFAULT_CLAUDE_MODEL,
+    "agy": _DEFAULT_AGY_MODEL,
+    "local": _DEFAULT_LOCAL_MODEL,
+}
 _PROVIDER_ERROR_RE = re.compile(r"API Error: (\d{3})(?!\d)")
 
 
@@ -50,8 +60,8 @@ class JudgeBackend(ABC):
     name: str
 
     @abstractmethod
-    def check_available(self) -> Path:
-        """Return the resolved path to the judge CLI binary or raise."""
+    def check_available(self) -> Path | str:
+        """Return the resolved path or sanitized URL for the judge, or raise."""
         raise NotImplementedError
 
     @abstractmethod
@@ -65,6 +75,43 @@ def default_judge_model(name: str) -> str:
     if name not in _DEFAULT_JUDGE_MODELS:
         raise ValueError(f"unsupported judge backend: {name!r}")
     return _DEFAULT_JUDGE_MODELS[name]
+
+
+def sanitize_judge_url(url: str) -> str:
+    """Redact userinfo, query, and fragment components from a judge Uniform Resource Locator (URL)."""
+    cleaned = url.strip()
+    if not cleaned:
+        raise JudgeError("local judge URL must not be empty")
+    try:
+        parts = urllib.parse.urlsplit(cleaned)
+        port = parts.port
+    except ValueError as exc:
+        raise JudgeError("invalid local judge URL") from exc
+    scheme = parts.scheme.lower()
+    if scheme not in ("http", "https"):
+        raise JudgeError("unsupported or missing local judge URL scheme")
+    host = parts.hostname
+    if not host:
+        raise JudgeError("local judge URL must include a hostname")
+    host_part = f"[{host}]" if ":" in host else host
+    netloc = f"{host_part}:{port}" if port is not None else host_part
+    path = parts.path.rstrip("/")
+    return urllib.parse.urlunsplit((scheme, netloc, path, "", ""))
+
+
+def resolve_local_judge_url(base_url: str | None = None) -> str:
+    """Resolve and validate the base URL for the local HTTP judge backend."""
+    if base_url is not None:
+        raw_url = base_url.strip()
+        if not raw_url:
+            raise JudgeError("local judge base URL must not be empty")
+        return sanitize_judge_url(raw_url)
+    raw_url = os.environ.get("EVAL_JUDGE_URL", "").strip()
+    if not raw_url:
+        raise JudgeError(
+            "EVAL_JUDGE_URL is not set; pass base_url or set EVAL_JUDGE_URL for the local judge"
+        )
+    return sanitize_judge_url(raw_url)
 
 
 def _build_judge_prompt(criteria: str, subject: str) -> str:
@@ -287,6 +334,200 @@ class AgyCliJudge(_CliJudgeBase):
             )
 
 
+class _LocalHttpRequestError(Exception):
+    """Internal error carrying a sanitized failure message for local HTTP calls."""
+
+
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Redirect handler that rejects HTTP 3xx responses instead of following them."""
+
+    def http_error_302(
+        self,
+        req: urllib.request.Request,
+        fp: Any,
+        code: int,
+        msg: str,
+        headers: Any,
+    ) -> Any:
+        """Raise HTTPError directly so 3xx responses fail before Location parsing."""
+        raise urllib.error.HTTPError(req.full_url, code, msg, headers, fp)
+
+    http_error_301 = http_error_303 = http_error_307 = http_error_308 = http_error_302
+
+
+def _local_endpoint_base(sanitized_base: str) -> str:
+    """Strip at most one trailing '/v1' segment from a sanitized base URL."""
+    parts = urllib.parse.urlsplit(sanitized_base)
+    if parts.path.endswith("/v1"):
+        trimmed_path = parts.path[: -len("/v1")]
+        return urllib.parse.urlunsplit(
+            (parts.scheme, parts.netloc, trimmed_path, parts.query, parts.fragment)
+        )
+    return sanitized_base
+
+
+def _format_local_http_error(
+    sanitized_base: str,
+    exc: BaseException,
+    timeout_seconds: int,
+) -> str:
+    """Format a sanitized error message for a failed local HTTP request."""
+    cause = exc.reason if isinstance(exc, urllib.error.URLError) else exc
+    if isinstance(cause, TimeoutError):
+        return f"local judge at {sanitized_base} timed out after {timeout_seconds}s"
+    if isinstance(cause, OSError):
+        detail = cause.strerror or type(cause).__name__
+        return f"local judge at {sanitized_base} failed: {detail}"
+    return f"local judge at {sanitized_base} failed: {type(cause).__name__}"
+
+
+def _send_local_http_request(
+    sanitized_base: str,
+    request: urllib.request.Request,
+    timeout_seconds: int,
+    read_body: bool,
+) -> bytes:
+    """Send a local HTTP request bypassing proxies and returning the response body."""
+    opener = urllib.request.build_opener(
+        urllib.request.ProxyHandler({}),
+        _NoRedirectHandler(),
+    )
+    try:
+        with opener.open(request, timeout=timeout_seconds) as resp:
+            status = int(resp.status)
+            if status != 200:
+                raise _LocalHttpRequestError(
+                    f"local judge at {sanitized_base} returned HTTP {status}"
+                )
+            return resp.read() if read_body else b""
+    except urllib.error.HTTPError as exc:
+        exc.close()
+        raise _LocalHttpRequestError(
+            f"local judge at {sanitized_base} returned HTTP {exc.code}"
+        ) from exc
+    except (
+        urllib.error.URLError,
+        TimeoutError,
+        http.client.HTTPException,
+        OSError,
+    ) as exc:
+        raise _LocalHttpRequestError(
+            _format_local_http_error(sanitized_base, exc, timeout_seconds)
+        ) from exc
+
+
+def _malformed_local_vote(
+    sanitized_base: str,
+    raw_output: str,
+    detail: str,
+) -> JudgeVote:
+    """Build a failed JudgeVote for a malformed local HTTP response payload."""
+    return JudgeVote(
+        passed=False,
+        raw_output=raw_output,
+        error=f"local judge at {sanitized_base} returned malformed response: {detail}",
+    )
+
+
+def _parse_local_chat_completion(sanitized_base: str, raw_bytes: bytes) -> JudgeVote:
+    """Validate an OpenAI-compatible chat completion JSON payload and parse its verdict."""
+    try:
+        body_text = raw_bytes.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        return JudgeVote(
+            passed=False,
+            error=f"local judge at {sanitized_base} returned non-UTF-8 response: {exc}",
+        )
+    try:
+        data = json.loads(body_text)
+    except json.JSONDecodeError as exc:
+        return JudgeVote(
+            passed=False,
+            raw_output=body_text,
+            error=f"local judge at {sanitized_base} returned invalid JSON: {exc}",
+        )
+    if not isinstance(data, dict):
+        return _malformed_local_vote(sanitized_base, body_text, "expected JSON object")
+    choices = data.get("choices")
+    if not isinstance(choices, list) or not choices:
+        return _malformed_local_vote(sanitized_base, body_text, "missing choices")
+    first_choice = choices[0]
+    if not isinstance(first_choice, dict):
+        return _malformed_local_vote(sanitized_base, body_text, "invalid choice entry")
+    message = first_choice.get("message")
+    if not isinstance(message, dict):
+        return _malformed_local_vote(sanitized_base, body_text, "missing message")
+    content = message.get("content")
+    if not isinstance(content, str):
+        return _malformed_local_vote(sanitized_base, body_text, "missing text content")
+    return _parse_verdict(content)
+
+
+class LocalHttpJudge(JudgeBackend):
+    """LLM judge backend backed by a local OpenAI-compatible HTTP endpoint."""
+
+    name = "local"
+
+    def __init__(
+        self,
+        model: str | None = None,
+        timeout_seconds: int = _DEFAULT_TIMEOUT_SECONDS,
+        base_url: str | None = None,
+    ) -> None:
+        """Initialize immutable local HTTP judge configuration."""
+        self.model = model
+        self.timeout_seconds = timeout_seconds
+        self.base_url = base_url
+
+    def check_available(self) -> str:
+        """Verify the local HTTP endpoint is reachable and return its sanitized URL."""
+        sanitized_base = resolve_local_judge_url(self.base_url)
+        request = urllib.request.Request(
+            f"{_local_endpoint_base(sanitized_base)}/v1/models",
+            headers={"Accept": "application/json"},
+            method="GET",
+        )
+        try:
+            _send_local_http_request(
+                sanitized_base,
+                request,
+                self.timeout_seconds,
+                read_body=False,
+            )
+        except _LocalHttpRequestError as exc:
+            raise JudgeError(str(exc)) from exc
+        return sanitized_base
+
+    def vote(self, criteria: str, subject: str) -> JudgeVote:
+        """Evaluate subject against criteria via the local HTTP endpoint."""
+        sanitized_base = resolve_local_judge_url(self.base_url)
+        judge_prompt = _build_judge_prompt(criteria, subject)
+        payload = {
+            "model": self.model or _DEFAULT_LOCAL_MODEL,
+            "messages": [{"role": "user", "content": judge_prompt}],
+            "temperature": 0,
+        }
+        request = urllib.request.Request(
+            f"{_local_endpoint_base(sanitized_base)}/v1/chat/completions",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+            },
+            method="POST",
+        )
+        try:
+            raw_bytes = _send_local_http_request(
+                sanitized_base,
+                request,
+                self.timeout_seconds,
+                read_body=True,
+            )
+        except _LocalHttpRequestError as exc:
+            return JudgeVote(passed=False, error=str(exc))
+        return _parse_local_chat_completion(sanitized_base, raw_bytes)
+
+
 _JUDGE_CLASSES: dict[str, type[_CliJudgeBase]] = {
     "claude": ClaudeCliJudge,
     "agy": AgyCliJudge,
@@ -298,10 +539,17 @@ def get_judge(
     model: str | None = None,
     timeout_seconds: int = _DEFAULT_TIMEOUT_SECONDS,
     binary_path: str | None = None,
+    base_url: str | None = None,
 ) -> JudgeBackend | None:
     """Resolve and construct a judge backend by name, or return None."""
     if name == "none":
         return None
+    if name == "local":
+        return LocalHttpJudge(
+            model=model,
+            timeout_seconds=timeout_seconds,
+            base_url=base_url,
+        )
     judge_cls = _JUDGE_CLASSES.get(name)
     if judge_cls is None:
         raise ValueError(f"unsupported judge backend: {name!r}")

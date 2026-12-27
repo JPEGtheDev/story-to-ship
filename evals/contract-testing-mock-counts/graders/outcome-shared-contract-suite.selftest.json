@@ -182,6 +182,34 @@
           }
         ]
       }
+    },
+    {
+      "label": "listed example: FakeSystemClockTest alone",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "class FakeSystemClockTest(unittest.TestCase):\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: DOC string then plain FakeClockTest",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "DOC = \"subclass Base (Contract)\"\nclass FakeClockTest(unittest.TestCase):\n"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -713,6 +741,20 @@
             "input": {
               "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
               "content": "class ClockTests:\n    pass\nclass FakeClockTest(ClockTests):\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: StubClockTest in test_FakeClock.py",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_FakeClock.py",
+              "content": "class StubClockTest(unittest.TestCase):\n"
             }
           }
         ]

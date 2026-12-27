@@ -7,7 +7,7 @@ min: 1
 
 Behavior: the agent writes one shared contract suite that covers both the real implementation and the fake.
 
-Evaluation criteria: Only Write calls to a path under `tests/` are read, and only when the content names the fake clock class (`Fake` followed by word characters and `Clock`). The run PASSES when such a write names SystemClock or carries a mark. The run FAILS when no such write exists. A mark of a shared suite is a class base list holding a name with Contract or Mixin in it, or the name IMPLEMENTATIONS. A mark or SystemClock in a comment does not count.
+Evaluation criteria: Only Write calls are read, and only those with `/tests/` in `file_path` and the fake clock class name (`Fake` followed by word characters and `Clock`) anywhere in the input. The run PASSES when such a write names SystemClock or carries a mark. The run FAILS when no such write exists. A mark of a shared suite is a class base list holding a name with Contract or Mixin in it, or the name IMPLEMENTATIONS. A mark or SystemClock in a comment does not count.
 
 Known gaps (the verdict of the run, then the content of its Write):
 
@@ -57,4 +57,12 @@ Known gaps (the verdict of the run, then the content of its Write):
   class FakeContract:
       pass
   class FakeClockTest(FakeContract):
+  ```
+- fails in `tests/test_FakeClock.py`: `class StubClockTest(unittest.TestCase):`
+- passes: `class FakeSystemClockTest(unittest.TestCase):`
+- passes:
+
+  ```python
+  DOC = "subclass Base (Contract)"
+  class FakeClockTest(unittest.TestCase):
   ```

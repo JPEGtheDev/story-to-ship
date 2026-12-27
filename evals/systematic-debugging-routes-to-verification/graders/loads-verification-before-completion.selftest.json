@@ -113,6 +113,56 @@
       }
     },
     {
+      "label": "Suffix lookalike verification-before-completion-extra Skill call before Bash",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "systematic-debugging"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "verification-before-completion-extra"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest discover -s tests"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Prefix lookalike not-verification-before-completion Skill call before Bash",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "systematic-debugging"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "not-verification-before-completion"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest discover -s tests"
+            }
+          }
+        ]
+      }
+    },
+    {
       "label": "empty tool trace",
       "trace": {
         "tool_invocations": []

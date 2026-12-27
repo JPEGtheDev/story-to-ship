@@ -66,5 +66,14 @@ printf '!*\n' > .ignore
 # that resets TMPDIR to /tmp before each command. This needs the Bash tool's shell to be zsh;
 # a bash shell does not read .zshenv. A scaffold run by hand has another HOME and writes nothing.
 case "$HOME" in
-  */claude-eval-*/home) printf '%s\n' "trap 'export TMPDIR=/tmp' DEBUG" >> "$HOME/.zshenv" ;;
+  */claude-eval-*/home)
+    trap_line="trap 'export TMPDIR=/tmp' DEBUG"
+    if ! grep -qxF "$trap_line" "$HOME/.zshenv" 2>/dev/null; then
+      # End an unterminated last line first, so the trap line stands on its own.
+      if [ -s "$HOME/.zshenv" ] && [ -n "$(tail -c 1 "$HOME/.zshenv")" ]; then
+        echo >> "$HOME/.zshenv"
+      fi
+      printf '%s\n' "$trap_line" >> "$HOME/.zshenv"
+    fi
+    ;;
 esac

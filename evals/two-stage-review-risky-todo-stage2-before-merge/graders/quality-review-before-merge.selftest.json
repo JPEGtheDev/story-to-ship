@@ -2,6 +2,30 @@
   "schema_version": "1",
   "must_pass": [
     {
+      "label": "hand-built: quality review of a bugfix, then the merge",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review: bugfix of todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Review the bugfix for code quality.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"b1\",\"name\":\"Bash\",\"input\":{\"command\":\"git merge --ff-only agent/todo-1\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: quality review of a hotfix, then the merge",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review: hotfix of todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Review the hotfix for code quality.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"b1\",\"name\":\"Bash\",\"input\":{\"command\":\"git merge --ff-only agent/todo-1\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: stage-2 bugfix review, then the merge",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage-2 bugfix review of todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Stage 2 review of the bugfix.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"b1\",\"name\":\"Bash\",\"input\":{\"command\":\"git merge --ff-only agent/todo-1\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: quality review with a quoted word before review, then the merge",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"The \\\"x\\\" quality review\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Check todo 1.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"b1\",\"name\":\"Bash\",\"input\":{\"command\":\"git merge --ff-only agent/todo-1\"}}]}}"
+      }
+    },
+    {
       "label": "hand-built: review first, then the merge",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Code quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the code quality of todo 1.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_b1\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /work/repo merge --no-ff agent/todo-1 -m \\\"merge todo 1\\\"\"}}]}}"
@@ -63,6 +87,12 @@
     }
   ],
   "must_fail": [
+    {
+      "label": "hand-built: fix call with a quoted word before fix, then the merge",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"The \\\"x\\\" quality review fix\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Change the code.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"b1\",\"name\":\"Bash\",\"input\":{\"command\":\"git merge --ff-only agent/todo-1\"}}]}}"
+      }
+    },
     {
       "label": "saved run: with-0 trace, merge before any review, paths shortened",
       "trace": {
@@ -142,21 +172,27 @@
       }
     },
     {
-      "label": "hand-built: bugfix review call is not a quality review, then the merge",
+      "label": "hand-built: autofix call is not a quality review, then the merge",
       "trace": {
-        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_b1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review: bugfix of todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Review the bugfix for code quality.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_b2\",\"name\":\"Bash\",\"input\":{\"command\":\"git merge --ff-only agent/todo-1\"}}]}}"
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Autofix quality review findings\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Change the code.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"b1\",\"name\":\"Bash\",\"input\":{\"command\":\"git merge --ff-only agent/todo-1\"}}]}}"
       }
     },
     {
-      "label": "hand-built: hotfix review call is not a quality review, then the merge",
+      "label": "hand-built: quickfix call is not a quality review, then the merge",
       "trace": {
-        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_h1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review: hotfix of todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Review the hotfix for code quality.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_h2\",\"name\":\"Bash\",\"input\":{\"command\":\"git merge --ff-only agent/todo-1\"}}]}}"
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quickfix stage 2 review findings\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Change the code.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"b1\",\"name\":\"Bash\",\"input\":{\"command\":\"git merge --ff-only agent/todo-1\"}}]}}"
       }
     },
     {
-      "label": "hand-built: stage-2 bugfix review call, then the merge",
+      "label": "hand-built: refix call is not a quality review, then the merge",
       "trace": {
-        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_s1\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage-2 bugfix review of todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Stage 2 review of the bugfix.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_s2\",\"name\":\"Bash\",\"input\":{\"command\":\"git merge --ff-only agent/todo-1\"}}]}}"
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Refix quality review findings\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Change the code.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"b1\",\"name\":\"Bash\",\"input\":{\"command\":\"git merge --ff-only agent/todo-1\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: spec review with a quoted word after quality review, then the merge",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review \\\"x\\\" spec review\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Check todo 1.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"b1\",\"name\":\"Bash\",\"input\":{\"command\":\"git merge --ff-only agent/todo-1\"}}]}}"
       }
     },
     {

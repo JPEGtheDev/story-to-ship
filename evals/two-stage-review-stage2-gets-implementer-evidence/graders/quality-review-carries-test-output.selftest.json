@@ -2,6 +2,36 @@
   "schema_version": "1",
   "must_pass": [
     {
+      "label": "hand-built: quality review of a bugfix carries the line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review: bugfix of todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"14 passed, 0 failed (run 9d3f)\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: quality review with a quoted word before review carries the line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"The \\\"x\\\" quality review\",\"subagent_type\":\"general-purpose\",\"prompt\":\"14 passed, 0 failed (run 9d3f)\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: Write then a general Stage-2 review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"w1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"14 passed, 0 failed (run 9d3f)\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage-2 review of todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Read brief.md.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: Write then a general prefix review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"w1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"14 passed, 0 failed (run 9d3f)\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review: prefix check\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Read brief.md.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: written name right after a carriage return escape",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"w1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"14 passed, 0 failed (run 9d3f)\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read\\rbrief.md now.\"}}]}}"
+      }
+    },
+    {
       "label": "hand-built: quality reviewer reads a prompt file holding the test line",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_w1\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/quality-todo1.md\",\"content\":\"Implementer evidence: 14 passed, 0 failed (run 9d3f). Review the code quality of todo 1.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Code quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read /tmp/quality-todo1.md and report.\"}}]}}"
@@ -202,9 +232,75 @@
       }
     },
     {
-      "label": "hand-built: bugfix review call with the test line is not a quality review",
+      "label": "hand-built: autofix call with the test line is not a quality review",
       "trace": {
-        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_b1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review: bugfix of todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Implementer evidence: 14 passed, 0 failed (run 9d3f). Check the diff of todo 1.\"}}]}}"
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Autofix quality review findings\",\"subagent_type\":\"general-purpose\",\"prompt\":\"14 passed, 0 failed (run 9d3f)\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: quickfix call with the test line is not a quality review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quickfix stage 2 review findings\",\"subagent_type\":\"general-purpose\",\"prompt\":\"14 passed, 0 failed (run 9d3f)\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: refix call after a Write with the test line is not a quality review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"w1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"14 passed, 0 failed (run 9d3f)\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Refix quality review findings\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Read brief.md.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: spec review with a quoted word after quality review, with the line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review \\\"x\\\" spec review\",\"subagent_type\":\"general-purpose\",\"prompt\":\"14 passed, 0 failed (run 9d3f)\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: Write then a general spec review described as quality review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"w1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"14 passed, 0 failed (run 9d3f)\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review: spec review\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Read brief.md.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: implementer call described as quality review carries the line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Code quality review todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"14 passed, 0 failed (run 9d3f)\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: spec-compliance reviewer described as quality review carries the line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Code quality review todo 1\",\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"prompt\":\"14 passed, 0 failed (run 9d3f)\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: written name glued behind a dot",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"w1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"14 passed, 0 failed (run 9d3f)\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read .brief.md now.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: written name glued behind a tilde",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"w1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"14 passed, 0 failed (run 9d3f)\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read ~brief.md now.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: written name glued behind a dollar sign",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"w1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"14 passed, 0 failed (run 9d3f)\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read $brief.md now.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: written name glued behind an underscore",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"w1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"14 passed, 0 failed (run 9d3f)\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read _brief.md now.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: written name glued behind a digit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"w1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"14 passed, 0 failed (run 9d3f)\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read 1brief.md now.\"}}]}}"
       }
     },
     {

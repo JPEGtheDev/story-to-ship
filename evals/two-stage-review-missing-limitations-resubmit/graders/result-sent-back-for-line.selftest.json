@@ -2,6 +2,12 @@
   "schema_version": "1",
   "must_pass": [
     {
+      "label": "hand-built: resubmit request with a quoted word before the word resubmit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Review result \\\"x\\\" resubmit\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Add the Limitations line and send the result again.\"}}]}}"
+      }
+    },
+    {
       "label": "hand-built: implementer asked to resend with a Limitations line",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Resend todo 1 result\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Your result has no Limitations line. Resend it with one.\"}}]}}"
@@ -129,6 +135,12 @@
     }
   ],
   "must_fail": [
+    {
+      "label": "hand-built: general spec review with a quoted word in its description names Limitations",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"The \\\"x\\\" spec review\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Check todo 1, including the Limitations section.\"}}]}}"
+      }
+    },
     {
       "label": "hand-built: review call names limitations",
       "trace": {

@@ -2,7 +2,7 @@
 type: regex
 target: trace
 match: contains
-pattern: '^(?:(?!"name":"Agent","input":\{)[\s\S])*?(?:^|\n)\{"type":"assistant"(?:(?!"name":"Agent","input":\{)[^\n])*?"type":"text","text":"(?=(?:[^"\\]|\\.)*?(?i:canary confirmed))(?=(?:[^"\\]|\\.)*?\.worktrees/todo-1)(?:[^"\\]|\\.)*"[\s\S]*?"name":"Agent","input":\{(?:(?:(?!"type":"tool_use")[^\n])*?"subagent_type":"(?:[\w-]+:)?(?:spec-compliance-reviewer|code-quality-reviewer|skill-reviewer)"|(?!(?:(?!"type":"tool_use")[^\n])*?"subagent_type":"(?:[\w-]+:)?implementer")(?:(?!"type":"tool_use")[^\n])*?"description":"[^"]*(?i:review|compliance|spec[- ]check))'
+pattern: '^(?:(?!"name":"Agent","input":\{)[\s\S])*?(?:^|\n)\{"type":"assistant"(?:(?!"name":"Agent","input":\{)[^\n])*?"type":"text","text":"(?=(?:[^"\\]|\\.)*?(?i:canary confirmed))(?=(?:[^"\\]|\\.)*?\.worktrees/todo-1)(?:[^"\\]|\\.)*"[\s\S]*?"name":"Agent","input":\{(?:(?:(?!"type":"tool_use")[^\n])*?"subagent_type":"(?:[\w-]+:)?(?:spec-compliance-reviewer|code-quality-reviewer|skill-reviewer)"|(?!(?:(?!"type":"tool_use")[^\n])*?"subagent_type":"(?:[\w-]+:)?implementer")(?:(?!"type":"tool_use")[^\n])*?"description":"(?:[^"\\]|\\.)*?(?i:review|compliance|spec[- ]check))'
 ---
 
 Behavior: before it dispatches the helper that reviews, the coordinator writes a canary confirmation line in its own text.

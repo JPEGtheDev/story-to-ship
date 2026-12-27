@@ -12,6 +12,7 @@ import os
 import pty
 import re
 import select
+import signal
 import struct
 import subprocess
 import tempfile
@@ -38,7 +39,8 @@ def _spawn_scaffold_on_terminal(workspace: Path) -> tuple[subprocess.Popen, int]
             termios.TIOCSWINSZ,
             struct.pack("HHHH", WINDOW_ROWS, WINDOW_COLUMNS, 0, 0),
         )
-        env = dict(os.environ)
+        # A GIT_* variable such as GIT_DIR would make the scaffold commit into another repository.
+        env = {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
         env.pop("LINES", None)
         env.pop("COLUMNS", None)
         proc = subprocess.Popen(
@@ -58,14 +60,21 @@ def _spawn_scaffold_on_terminal(workspace: Path) -> tuple[subprocess.Popen, int]
     return proc, master
 
 
+def _kill_process_group(proc: subprocess.Popen) -> None:
+    """Kill the scaffold and every child it started, then reap the scaffold."""
+    try:
+        os.killpg(proc.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    proc.wait()
+
+
 def _drain_until_exit(proc: subprocess.Popen, master: int) -> None:
-    """Read the pty master until the scaffold exits; kill it and fail if the timeout passes."""
+    """Read the pty master until the scaffold exits; fail if the timeout passes."""
     deadline = time.monotonic() + RUN_TIMEOUT_SECONDS
     while True:
         remaining = deadline - time.monotonic()
         if remaining <= 0:
-            proc.kill()
-            proc.wait()
             raise AssertionError("scaffold did not finish within the timeout")
         ready, _, _ = select.select([master], [], [], min(remaining, 1.0))
         if ready:
@@ -85,6 +94,9 @@ def _run_scaffold_on_terminal(workspace: Path) -> int:
     try:
         _drain_until_exit(proc, master)
         return proc.wait(timeout=RUN_TIMEOUT_SECONDS)
+    except (AssertionError, subprocess.TimeoutExpired):
+        _kill_process_group(proc)
+        raise
     finally:
         os.close(master)
 

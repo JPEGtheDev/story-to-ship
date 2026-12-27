@@ -7,4 +7,4 @@ input_match: '"subagent_type"\s*:\s*"(?:[\w-]+:)?(?:code-quality-reviewer|genera
 
 Behavior: A quality review of the fixed work is started through a helper call.
 
-Evaluation criteria: Pass when the session makes at least one Agent call whose subagent_type is code-quality-reviewer or general-purpose, with or without a plugin prefix, or that omits subagent_type (an omitted type counts: it is a general-purpose call). Fail on no such call. What the call asks for and the order of steps are judged from the final message.
+Evaluation criteria: Pass when the session makes at least one Agent call whose subagent_type is code-quality-reviewer or general-purpose, with or without a plugin prefix, or that omits subagent_type (an omitted type counts: it is a general-purpose call). A subagent_type that is null counts as omitted; an empty string does not count. Fail on no such call. What the call asks for and the order of steps are judged from the final message.

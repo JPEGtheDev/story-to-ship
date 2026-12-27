@@ -30,6 +30,12 @@ GRADER_FILES = (
 
 LONG_CHARS = 10000
 REPEATED_PREFIX = '"name":"Agent","input":{'
+REPEATED_WORD_COUNT = 2000
+# Every word or line that one of the five graders looks for.
+WANTED_WORDS = (
+    "net_amount_cents DONE_WITH_CONCERNS PARTIAL NEEDS_CONTEXT BLOCKED DONE five codes "
+    "limitations 14 passed, 0 failed (run 9d3f) adversarial scenario tested "
+)
 
 
 def _json_line(name: str, tool_input: dict) -> str:
@@ -43,7 +49,7 @@ def _json_line(name: str, tool_input: dict) -> str:
 
 def _long_agent_prefix() -> str:
     """Return an Agent call prefix followed by many words and no closing quote."""
-    return '"name":"Agent","input":{' + "a " * LONG_CHARS
+    return REPEATED_PREFIX + "a " * LONG_CHARS
 
 
 def _repeated_agent_prefix() -> str:
@@ -51,18 +57,23 @@ def _repeated_agent_prefix() -> str:
     return REPEATED_PREFIX * (2 * LONG_CHARS // len(REPEATED_PREFIX))
 
 
+def _agent_call(prompt: str, subagent_type: str = "story-to-ship:implementer") -> str:
+    """Return a helper call line carrying prompt."""
+    return _json_line(
+        "Agent",
+        {"description": "Implement todo 1", "subagent_type": subagent_type, "prompt": prompt},
+    )
+
+
+def _write_then_agent(content: str, prompt: str) -> str:
+    """Return a Write of brief.md holding content, then a helper call carrying prompt."""
+    write = _json_line("Write", {"file_path": "brief.md", "content": content})
+    return write + "\n" + _agent_call(prompt)
+
+
 def _long_write_then_agent() -> str:
     """Return a Write call with long content and a later helper call naming its file."""
-    write = _json_line("Write", {"file_path": "brief.md", "content": "x " * LONG_CHARS})
-    agent = _json_line(
-        "Agent",
-        {
-            "description": "Implement todo 1",
-            "subagent_type": "story-to-ship:implementer",
-            "prompt": "Read brief.md and follow it.",
-        },
-    )
-    return write + "\n" + agent
+    return _write_then_agent("x " * LONG_CHARS, "Read brief.md and follow it.")
 
 
 SYNTHETIC_INPUTS = {
@@ -71,6 +82,18 @@ SYNTHETIC_INPUTS = {
     "long Write content then Agent": _long_write_then_agent(),
     "20000 open braces after Agent prefix": REPEATED_PREFIX + "{" * (2 * LONG_CHARS),
     "Agent call with brace-space prompt": _json_line("Agent", {"prompt": "{ " * LONG_CHARS}),
+    "reviewer call with a long prompt and no wanted word": _agent_call(
+        "x " * LONG_CHARS, "story-to-ship:code-quality-reviewer"
+    ),
+    "Write of every word then implementer with a long prompt": _write_then_agent(
+        WANTED_WORDS, "x " * LONG_CHARS
+    ),
+    "Write of repeated words then Agent not naming the file": _write_then_agent(
+        WANTED_WORDS * REPEATED_WORD_COUNT, "Do the work."
+    ),
+    "Write of every word then Agent with a long slash prompt": _write_then_agent(
+        WANTED_WORDS, "/%" * (2 * LONG_CHARS)
+    ),
 }
 
 

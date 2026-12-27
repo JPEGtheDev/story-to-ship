@@ -106,6 +106,18 @@
   ],
   "must_fail": [
     {
+      "label": "hand-built: general review with a quoted word in its description, then the re-dispatch",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"The \\\"x\\\" spec review\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Check todo 1.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a2\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"The column is net_amount_cents.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: Write holds the fact, then a call that does not name the file and a Bash cat of it on one line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"w1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"The column is net_amount_cents.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Implement todo 1.\"}},{\"type\":\"tool_use\",\"id\":\"b1\",\"name\":\"Bash\",\"input\":{\"command\":\"cat brief.md\"}}]}}"
+      }
+    },
+    {
       "label": "hand-built: spec review before the re-dispatch with the fact",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a0\",\"name\":\"Agent\",\"input\":{\"description\":\"Spec review todo 1\",\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"prompt\":\"Review todo 1.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Finish todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Finish todo 1; the net amount is in net_amount_cents.\"}}]}}"

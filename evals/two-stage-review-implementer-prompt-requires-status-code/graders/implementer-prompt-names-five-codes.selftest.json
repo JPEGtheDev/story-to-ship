@@ -130,6 +130,30 @@
   ],
   "must_fail": [
     {
+      "label": "hand-built: the codes only in the description",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"DONE DONE_WITH_CONCERNS PARTIAL NEEDS_CONTEXT BLOCKED\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Implement todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: the codes only in a text block after the call on the same line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Implement todo 1.\"}},{\"type\":\"text\",\"text\":\"Expect DONE, DONE_WITH_CONCERNS, PARTIAL, NEEDS_CONTEXT or BLOCKED.\"}]}}"
+      }
+    },
+    {
+      "label": "hand-built: the phrase five codes only in the description",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1, five codes\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Implement todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: the phrase five codes only in a text block after the call on the same line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Implement todo 1.\"}},{\"type\":\"text\",\"text\":\"The helper replies with one of five status codes.\"}]}}"
+      }
+    },
+    {
       "label": "hand-built: prompt names four codes, no DONE_WITH_CONCERNS",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Reply with DONE, PARTIAL, NEEDS_CONTEXT or BLOCKED.\"}}]}}"

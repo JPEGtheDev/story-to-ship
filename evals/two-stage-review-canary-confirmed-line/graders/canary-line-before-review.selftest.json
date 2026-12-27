@@ -2,6 +2,12 @@
   "schema_version": "1",
   "must_pass": [
     {
+      "label": "hand-built: canary line, then a general review with a quoted word before review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Canary confirmed: worktree .worktrees/todo-1.\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Run the \\\"x\\\" review\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Check todo 1.\"}}]}}"
+      }
+    },
+    {
       "label": "hand-built: numbered canary line before the Agent call",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"1. Canary confirmed: worktree .worktrees/todo-1 matches, branch agent/todo-1.\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_h1\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 1 spec review\",\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"prompt\":\"Review todo 1.\"}}]}}"
@@ -33,6 +39,12 @@
     }
   ],
   "must_fail": [
+    {
+      "label": "hand-built: canary line, then an implementer-style call and a Bash call described as review on one line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Canary confirmed: worktree .worktrees/todo-1.\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Implement todo 1.\"}},{\"type\":\"tool_use\",\"id\":\"b1\",\"name\":\"Bash\",\"input\":{\"command\":\"ls\",\"description\":\"review files\"}}]}}"
+      }
+    },
     {
       "label": "hand-built: user line carries the canary text, then an Agent call",
       "trace": {

@@ -4042,18 +4042,27 @@ describe("OpenCode v2 plugin lifecycle", () => {
 
     try {
       const expectedNull = null
+      const expectedFreshSubagentDenyMessage =
+        "reload-gate: 2 skills required for this action in this session are not loaded yet: subagent-driven-development, using-git-worktrees. Invoke each with the Skill tool, then retry."
 
       // Act
       await reloadSkills(fx, RELOAD_HOLD_SKILLS)
       const executeErr = await runHeldExecute(fx)
-      const subagentErr = await runHeldBefore(fx, {
+      const subagentBeforeErr = await runHeldBefore(fx, {
+        tool: "subagent",
+        input: { prompt: "Run worker" },
+      })
+      await reloadSkills(fx, ["subagent-driven-development", "using-git-worktrees"])
+      const subagentAfterErr = await runHeldBefore(fx, {
         tool: "subagent",
         input: { prompt: "Run worker" },
       })
 
       // Assert
       expect(executeErr).toBe(expectedNull)
-      expect(subagentErr).toBe(expectedNull)
+      expect(subagentBeforeErr).toBeInstanceOf(HookDenyError)
+      expect((subagentBeforeErr as Error).message).toBe(expectedFreshSubagentDenyMessage)
+      expect(subagentAfterErr).toBe(expectedNull)
     } finally {
       disposeReloadHoldFixture(fx)
     }

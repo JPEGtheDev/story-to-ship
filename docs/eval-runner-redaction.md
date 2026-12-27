@@ -153,11 +153,16 @@ The runner reads its own process environment at the time of redaction.
 The runner matches these spellings of each value:
 
 - the raw value
-- the JSON-escaped form, with non-ASCII characters escaped or not, and with the
-  hex digits of `\u` escapes in lower or upper case
-- the Python `repr` escaped form
-- each escaped form with `/` written as `\/`
-- each spelling above, JSON-escaped once more
+- what JSON writes for it, with non-ASCII characters escaped or not, and with
+  the hex digits of `\u` escapes in lower or upper case
+- what Python's `repr` and `ascii` write for it, each with and without an
+  escaped single quote
+- each JSON, `repr` and `ascii` spelling with `/` written as `\/`
+- each spelling above, written by JSON, `repr` or `ascii` once more. The `/`
+  rewrite is not applied a second time
+
+The last item covers text nested one level deeper, such as a JSON answer inside
+an error message.
 
 Secrets that overlap in the text become one `[REDACTED]`.
 
@@ -196,7 +201,8 @@ An error event has `"type": "error"` or `"event": "error"`. The second is the
 The saved `http_error` holds only `status_code`, `error_type` and `message`.
 Both texts get the free-text rule. Each is then cut before the first `{`, `<`,
 or `[` that does not begin `[REDACTED]`. It is then trimmed and limited to 300
-characters.
+characters. When the limit would cut through a `[REDACTED]` marker, the marker
+and any space before it are dropped.
 
 A Claude API error result can record `success` as its `error_type`.
 
@@ -226,6 +232,12 @@ for that run.
 - An environment value shorter than 8 characters, or under a name with another
   ending.
 - Encoded secrets, such as base64 or URL encoding.
+- The repr of bytes of a value that holds a non-ASCII letter. Python writes
+  its UTF-8 bytes as `\x` escapes.
+- Text nested deeper than the two levels above, when the deeper level changes
+  how the value is written.
+- Other ways of writing a value that change it, such as shell quoting or HTML
+  escapes.
 - A secret split across two writes, or cut apart before the write.
 - File contents copied into a kept tool input, the trace text, the final
   message or grader details, unless the free-text rule matches. This does not

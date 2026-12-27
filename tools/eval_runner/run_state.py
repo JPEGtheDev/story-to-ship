@@ -259,7 +259,8 @@ def _compare_with_meta(
     changed = tuple(diff_fingerprints(saved, fingerprint))
     max_runs = _effective_cap(saved_max_runs, cli_max_runs)
     if not changed:
-        merged = merge_fingerprints(saved, fingerprint)
+        # The saved entries may hold a secret under a harness or case this run does not use.
+        merged = redact_data(merge_fingerprints(saved, fingerprint))
         if merged != saved or max_runs != saved_max_runs:
             _write_meta(store.output_dir, merged, max_runs)
         return max_runs
@@ -323,8 +324,9 @@ def open_run_state(
 ) -> Iterator[RunState]:
     """Check or save the run configuration and hold the users lock until the block exits.
 
-    Raises CheckpointError, changing nothing, when the saved configuration cannot be
-    adopted. The store lock is released before the block runs.
+    The fingerprint and the merged saved configuration pass through redact_data before
+    any meta write. Raises CheckpointError, changing nothing, when the saved configuration
+    cannot be adopted. The store lock is released before the block runs.
     """
     fingerprint = redact_data(fingerprint)
     _ensure_folder(store.output_dir)

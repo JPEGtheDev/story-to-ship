@@ -284,7 +284,11 @@ def build_aggregate_report(
 
 
 def write_report(report: AggregateReport, path: Path | str) -> Path:
-    """Write an AggregateReport as JSON to the specified file or directory path."""
+    """Write an AggregateReport as ASCII JSON to a file or directory path.
+
+    The report passes through redact_data before it is serialized; the file holds no
+    value outside the allowlisted fields, and no secret text.
+    """
     target = Path(path)
     if target.is_dir() or (not target.exists() and str(path).endswith(("/", "\\"))):
         target = target / REPORT_FILENAME

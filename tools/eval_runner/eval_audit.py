@@ -69,7 +69,7 @@ def _printable(char: str) -> bool:
 
 
 def _ascii(text: str) -> str:
-    """Return text with every non-printable or non-ASCII character replaced by a question mark."""
+    """Redact secrets with redact_text, then replace non-printable or non-ASCII characters with ?."""
     text = redact_text(text)
     return "".join(char if _printable(char) else "?" for char in text)
 

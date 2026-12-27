@@ -24,7 +24,7 @@ _MIN_SECRET_LENGTH = 8
 # Not glued to a preceding word, but allowed right after a written-out \n, \r or \t.
 _KEY_LEFT_BOUNDARY = r"(?:(?<![A-Za-z0-9_])|(?<=\\[nrt]))"
 _KEY_BODIES = (
-    r"sk-(?:ant-|proj-|svcacct-)?[A-Za-z0-9_-]{20,}",
+    r"sk-[A-Za-z0-9_-]{20,}",
     r"AIza[A-Za-z0-9_-]{35}",
     r"gh[pousr]_[A-Za-z0-9]{36,}",
     r"github_pat_[A-Za-z0-9_]{22,}",
@@ -191,10 +191,26 @@ class _Redactor:
 
     def data(self, value: Any) -> Any:
         """Return a redacted copy of value; the input is never changed."""
-        return self._walk(value, name=None, off=False, id_levels=0, path=set())
+        return self._walk(value, name=None, off=False, id_levels=0, path=set(), at_id=False)
 
-    def _walk(self, node, name, off, id_levels, path):
-        """Return the redacted copy of one node that stands under name."""
+    def strings(self, value: Any) -> Any:
+        """Return a copy with every string and dict key redacted; other scalars are kept."""
+        if isinstance(value, str):
+            return self.text(value)
+        if isinstance(value, Mapping):
+            return {
+                (self.text(key) if isinstance(key, str) else key): self.strings(item)
+                for key, item in value.items()
+            }
+        if isinstance(value, (list, tuple)):
+            return [self.strings(item) for item in value]
+        return value
+
+    def _walk(self, node, name, off, id_levels, path, at_id):
+        """Return the redacted copy of one node that stands under name.
+
+        at_id is True when name is an ID key (a case, harness or arm id), not a field name.
+        """
         if not _is_container(node):
             return self._scalar(node, name, off)
         node_id = id(node)
@@ -203,16 +219,17 @@ class _Redactor:
         path.add(node_id)
         try:
             if isinstance(node, Mapping):
-                return self._walk_dict(node, name, off, id_levels, path)
-            return [self._walk(item, name, off, id_levels, path) for item in node]
+                return self._walk_dict(node, name, off, id_levels, path, at_id)
+            return [self._walk(item, name, off, id_levels, path, at_id) for item in node]
         finally:
             path.discard(node_id)
 
-    def _walk_dict(self, node, name, off, id_levels, path):
+    def _walk_dict(self, node, name, off, id_levels, path, at_id):
         """Return the redacted copy of a dict; keys are ID positions while id_levels is above 0."""
         keeps_counts = name is not None and name.casefold() == _COUNT_MAP_NAME and not off
-        if name is not None and name.casefold() == _FILES_MAP_NAME:
+        if not at_id and name is not None and name.casefold() == _FILES_MAP_NAME:
             # Every value under a key of a files map is file text, whatever the key is.
+            # A case or harness id spelled files is an ID, not a files map.
             off = True
         result = {}
         for key, value in node.items():
@@ -223,10 +240,9 @@ class _Redactor:
                 result[out_key] = value
                 continue
             child_off, child_levels = _child_context(child_name, off, id_levels)
-            if _is_container(value):
-                result[out_key] = self._walk(value, child_name, child_off, child_levels, path)
-            else:
-                result[out_key] = self._scalar(value, child_name, child_off)
+            result[out_key] = self._walk(
+                value, child_name, child_off, child_levels, path, id_levels > 0
+            )
         return result
 
     def _scalar(self, value, name, off):
@@ -271,6 +287,15 @@ def redact_text(text: str, env: Mapping[str, str] | None = None) -> str:
     return _Redactor(secret_values(_env_mapping(env))).text(text)
 
 
+def redact_strings(value: Any, env: Mapping[str, str] | None = None) -> Any:
+    """Return a copy of a structure with every string and dict key passed through redact_text.
+
+    Unlike redact_data, no allowlist applies: names and non-string scalars are kept.
+    When env is None, the process environment is read at call time.
+    """
+    return _Redactor(secret_values(_env_mapping(env))).strings(value)
+
+
 def redact_data(value: Any, env: Mapping[str, str] | None = None) -> Any:
     """Return a redacted copy of a structure; the input is never changed.
 
@@ -295,6 +320,11 @@ class RedactingStream:
         """Write the redacted text to the wrapped stream and return the length of the input."""
         self._stream.write(redact_text(text, self._env))
         return len(text)
+
+    def writelines(self, lines) -> None:
+        """Write each redacted line to the wrapped stream, in order."""
+        for line in lines:
+            self.write(line)
 
     def __getattr__(self, name: str) -> Any:
         """Delegate every other attribute to the wrapped stream."""

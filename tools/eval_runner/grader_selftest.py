@@ -26,7 +26,7 @@ from typing import Any
 from .cases import CaseLoadError, _load_grader
 from .contracts import CanonicalTrace, GraderSpec, ToolInvocation
 from .graders import evaluate_grader
-from .redact import install_excepthook, redact_text
+from .redact import install_excepthook, redact_strings, redact_text
 
 PROGRAM = "grader-selftest"
 FIXTURE_SUFFIX = ".selftest.json"
@@ -553,12 +553,16 @@ def render_text(report: Report) -> list[str]:
 
 def render_json(report: Report, code: int) -> str:
     """Return the single JSON object for stdout, with sorted keys and ASCII escapes."""
-    payload = {
-        "exit_code": code,
-        "errors": list(report.errors),
-        "results": report.results,
-        "summary": _summary(report),
-    }
+    # Redact the Python strings before json.dumps escapes them, so a secret after an
+    # escaped newline is never cut into a broken JSON escape.
+    payload = redact_strings(
+        {
+            "exit_code": code,
+            "errors": list(report.errors),
+            "results": report.results,
+            "summary": _summary(report),
+        }
+    )
     return json.dumps(payload, ensure_ascii=True, sort_keys=True) + "\n"
 
 

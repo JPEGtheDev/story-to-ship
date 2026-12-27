@@ -196,6 +196,17 @@ class RedactDataTests(unittest.TestCase):
         self.assertTrue("files" in redact_mod.ALLOWED_NAMES, "files is not on the allowlist")
         _same(self, redact_data(data, env={}), expected, "workspace_snapshot output differs")
 
+    def test_case_named_files_keeps_its_counts(self):
+        """A case whose id is files keeps its statistics; the files rule applies to file maps only."""
+        data = {"cases": {"files": {"opencode": {"passed": 2, "runs": 3}}}}
+        _same(self, redact_data(data, env={}), data, "case named files output differs")
+
+    def test_case_named_files_keeps_its_fingerprints_distinct(self):
+        """Two fingerprints of a case named files with different digests stay different after redaction."""
+        first = {"cases": {"files": {"case": "sha256:" + "a" * 64, "grader": "sha256:" + "b" * 64}}}
+        second = {"cases": {"files": {"case": "sha256:" + "c" * 64, "grader": "sha256:" + "b" * 64}}}
+        self.assertNotEqual(redact_data(first, env={}), redact_data(second, env={}))
+
     def test_report_text_and_counts_are_unchanged(self):
         """Ordinary report text, case names and counts pass through unchanged."""
         data = {
@@ -362,6 +373,13 @@ class RedactingStreamTests(unittest.TestCase):
         written = stream.write(text)
         _same(self, buf.getvalue(), "value [REDACTED] end", "written text differs")
         self.assertEqual(written, len(text))
+
+    def test_writelines_redacts_every_line(self):
+        """writelines sends each line through the redaction before the wrapped stream sees it."""
+        buf = io.StringIO()
+        stream = RedactingStream(buf, env={"X_TOKEN": "zq8-invented-value"})
+        stream.writelines(["one zq8-invented-value\n", "two\n"])
+        _same(self, buf.getvalue(), "one [REDACTED]\ntwo\n", "writelines output differs")
 
     def test_flush_and_closed_are_delegated_to_wrapped_stream(self):
         """flush and closed reach the wrapped stream."""

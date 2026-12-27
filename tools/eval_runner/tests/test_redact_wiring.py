@@ -416,6 +416,30 @@ class RedactWiringTests(unittest.TestCase):
                     with open_run_state(store, fingerprint(60, "fake-model-b", SECRET), no_resume=False):
                         pass
 
+    def test_OpenRunState_ResumeWithOtherHarness_SavedSecretIsNotRewritten(self) -> None:
+        # Arrange
+        output_dir = self._temp_dir() / "out"
+        store = CheckpointStore(output_dir)
+        current = {
+            "global": {"skill": "sha256:0", "judge": "none", "timeout": 60},
+            "harnesses": {"claude": {"model": "fake-model-a"}},
+            "cases": {},
+        }
+        with mock.patch.dict(os.environ, {SECRET_ENV_NAME: SECRET}):
+            with open_run_state(store, current, no_resume=False):
+                pass
+            meta_path = output_dir / META_FILENAME
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+            # An invented secret saved under a harness the new run does not use
+            meta["fingerprint"]["harnesses"]["opencode"] = {"model": SECRET}
+            meta_path.write_text(json.dumps(meta), encoding="utf-8")
+            # Act
+            with open_run_state(store, current, no_resume=False):
+                pass
+            meta_text = meta_path.read_text(encoding="utf-8")
+        # Assert
+        self.assertNotIn(SECRET, meta_text)
+
     def test_PrintedErrorLine_NonAsciiSecret_ShowsRedactedAndNoOtherPart(self) -> None:
         # Arrange
         with mock.patch.dict(os.environ, {SECRET_ENV_NAME: NON_ASCII_SECRET}):
@@ -639,6 +663,18 @@ class RedactWiringTests(unittest.TestCase):
         for fragment in _fragments(SECRET):
             self.assertNotIn(fragment, stdout.getvalue(), "secret part found in --json stdout")
         self.assertIn(REDACTED, stdout.getvalue())
+
+    def test_RenderJson_SecretAfterWrittenNewline_JsonParsesAndHoldsNoPart(self) -> None:
+        # Arrange
+        secret = "nabcdefghij"
+        report = grader_selftest.Report(errors=[f"line\n{secret} end"])
+        # Act
+        with mock.patch.dict(os.environ, {"EVAL_T6_API_KEY": secret}):
+            text = grader_selftest.render_json(report, 2)
+        # Assert
+        payload = json.loads(text)
+        self.assertEqual(payload["errors"], ["line\n[REDACTED] end"])
+        self.assertNotIn(secret, text)
 
     def test_EntryPoint_UncaughtErrorWithSecret_HookPrintsRedactedTraceback(self) -> None:
         # Arrange

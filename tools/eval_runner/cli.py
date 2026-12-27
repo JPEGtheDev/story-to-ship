@@ -227,6 +227,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def _write_line(stream: TextIO, message: str) -> None:
     """Write a plain-ASCII line to the given output stream."""
+    # redact_text must run before the ASCII replacement, or a non-ASCII secret is partly hidden.
     ascii_msg = redact_text(message).encode("ascii", errors="replace").decode("ascii")
     stream.write(f"{ascii_msg}\n")
 

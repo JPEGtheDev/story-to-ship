@@ -28,6 +28,7 @@ from .outcomes import (
     categorize_record,
     summarize_outcomes,
 )
+from .redact import redact_data, redact_text
 
 REPORT_FILENAME = "aggregate-report.json"
 _BLOCKED_CATEGORIES = frozenset((CATEGORY_INFRASTRUCTURE, CATEGORY_FORMAT_MISMATCH))
@@ -289,7 +290,7 @@ def write_report(report: AggregateReport, path: Path | str) -> Path:
         target = target / REPORT_FILENAME
     target.parent.mkdir(parents=True, exist_ok=True)
     serialized = json.dumps(
-        report.to_dict(),
+        redact_data(report.to_dict()),
         indent=2,
         sort_keys=True,
         ensure_ascii=True,
@@ -518,5 +519,5 @@ def render_comparison_table(report: AggregateReport) -> str:
     if isinstance(outcomes, dict):
         lines.extend(_render_outcomes_section(outcomes))
 
-    rendered = "\n".join(lines) + "\n"
+    rendered = redact_text("\n".join(lines) + "\n")
     return rendered.encode("ascii", errors="replace").decode("ascii")

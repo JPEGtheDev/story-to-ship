@@ -10,6 +10,7 @@ Standard library only.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import os
 import re
 import stat
@@ -18,6 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
 from tools.eval_runner.cases import _GRADER_VALIDATORS, _split_frontmatter
+from tools.eval_runner.redact import RedactingStream, install_excepthook, redact_text
 
 AUDIT_REL = Path("tools") / "eval_runner" / "audit-data"
 HEADER = b"path\tcategory\tskill_area\treplacement\treason\tstatus"
@@ -68,6 +70,7 @@ def _printable(char: str) -> bool:
 
 def _ascii(text: str) -> str:
     """Return text with every non-printable or non-ASCII character replaced by a question mark."""
+    text = redact_text(text)
     return "".join(char if _printable(char) else "?" for char in text)
 
 
@@ -632,7 +635,10 @@ def _parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     """Run the checker; return 0 when clean, 1 with findings, 2 when the audit input cannot be read."""
-    args = _parser().parse_args(argv)
+    out = RedactingStream(sys.stdout) if sys.stdout is not None else sys.stdout
+    err = RedactingStream(sys.stderr) if sys.stderr is not None else sys.stderr
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        args = _parser().parse_args(argv)
     repo_root = Path(args.repo_root) if args.repo_root is not None else _default_repo_root()
     audit_dir = Path(args.audit_dir) if args.audit_dir is not None else repo_root / AUDIT_REL
     try:
@@ -645,9 +651,10 @@ def main(argv: list[str] | None = None) -> int:
     else:
         lines = list(report.findings)
     lines.append(_summary_line(report))
-    sys.stdout.write("".join(line + "\n" for line in lines))
+    RedactingStream(sys.stdout).write("".join(line + "\n" for line in lines))
     return 1 if report.findings else 0
 
 
 if __name__ == "__main__":
+    install_excepthook()
     sys.exit(main())

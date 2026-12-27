@@ -10,6 +10,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from .contracts import CheckpointRecord, RunKey, is_trace_error, utc_timestamp_now
+from .redact import redact_data
 
 try:
     import fcntl
@@ -178,7 +179,7 @@ class CheckpointStore:
         if record.trace.rate_limited:
             return
         payload = json.dumps(
-            record.to_dict(),
+            redact_data(record.to_dict()),
             separators=(",", ":"),
             ensure_ascii=True,
         )
@@ -187,11 +188,13 @@ class CheckpointStore:
     def append_started(self, run_key: RunKey) -> None:
         """Append a start record for a run that is about to be attempted."""
         payload = json.dumps(
-            {
-                "run_key": run_key.to_dict(),
-                "timestamp": utc_timestamp_now(),
-                "status": START_STATUS,
-            },
+            redact_data(
+                {
+                    "run_key": run_key.to_dict(),
+                    "timestamp": utc_timestamp_now(),
+                    "status": START_STATUS,
+                }
+            ),
             separators=(",", ":"),
             ensure_ascii=True,
         )

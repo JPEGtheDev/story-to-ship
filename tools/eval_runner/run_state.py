@@ -13,6 +13,7 @@ from typing import Any, TypeVar, cast
 
 from .checkpoint import CheckpointError, CheckpointStore
 from .fingerprint import NESTED_SECTIONS, diff_fingerprints, merge_fingerprints
+from .redact import redact_data
 
 try:
     import fcntl
@@ -325,6 +326,7 @@ def open_run_state(
     Raises CheckpointError, changing nothing, when the saved configuration cannot be
     adopted. The store lock is released before the block runs.
     """
+    fingerprint = redact_data(fingerprint)
     _ensure_folder(store.output_dir)
     if no_resume:
         with _users_lock(store.output_dir, exclusive=True):

@@ -11,6 +11,8 @@ from __future__ import annotations
 import json
 import os
 import re
+import sys
+import traceback
 from collections.abc import Mapping
 from typing import Any
 
@@ -37,6 +39,8 @@ _ID_LEVELS_BY_NAME = {
     "cases": 2,
 }
 _COUNT_MAP_NAME = "skipped_grader_counts"
+_FILES_MAP_NAME = "files"
+_HOOK_FAILURE_LINE = "eval runner failed; the traceback could not be redacted and is withheld."
 
 _ALLOWED_NAME_LIST = (
     # Saved run
@@ -110,25 +114,26 @@ def _upper_hex(text: str) -> str:
     )
 
 
+def _json_forms(text: str) -> set[str]:
+    """Return the JSON-escaped forms of text, ASCII and non-ASCII, with upper-cased hex variants."""
+    forms = set()
+    for encoded in (
+        json.dumps(text)[1:-1],
+        json.dumps(text, ensure_ascii=False)[1:-1],
+    ):
+        forms.add(encoded)
+        forms.add(_upper_hex(encoded))
+    return forms
+
+
 def _spellings(secret: str) -> set[str]:
     """Return every spelling of one secret: raw, JSON-escaped, and escaped inside JSON."""
-    escaped = set()
-    for text in (
-        json.dumps(secret)[1:-1],
-        json.dumps(secret, ensure_ascii=False)[1:-1],
-    ):
-        escaped.add(text)
-        escaped.add(_upper_hex(text))
+    escaped = _json_forms(secret)
     escaped |= {spelling.replace("/", "\\/") for spelling in escaped}
     first_level = {secret} | escaped
     twice = set()
     for spelling in first_level:
-        for text in (
-            json.dumps(spelling)[1:-1],
-            json.dumps(spelling, ensure_ascii=False)[1:-1],
-        ):
-            twice.add(text)
-            twice.add(_upper_hex(text))
+        twice |= _json_forms(spelling)
     return first_level | twice
 
 
@@ -206,6 +211,9 @@ class _Redactor:
     def _walk_dict(self, node, name, off, id_levels, path):
         """Return the redacted copy of a dict; keys are ID positions while id_levels is above 0."""
         keeps_counts = name is not None and name.casefold() == _COUNT_MAP_NAME and not off
+        if name is not None and name.casefold() == _FILES_MAP_NAME:
+            # Every value under a key of a files map is file text, whatever the key is.
+            off = True
         result = {}
         for key, value in node.items():
             out_key = self.text(key) if isinstance(key, str) else key
@@ -294,3 +302,20 @@ class RedactingStream:
         if stream is None:
             raise AttributeError(name)
         return getattr(stream, name)
+
+
+def _print_redacted_traceback(exc_type, exc, tb) -> None:
+    """Write the redacted traceback, chained exceptions included, to stderr.
+
+    When redaction or formatting fails, write only the fixed failure line.
+    """
+    try:
+        text = "".join(traceback.format_exception(exc_type, exc, tb))
+        sys.stderr.write(redact_text(text))
+    except BaseException:  # The hook must never leak the raw traceback, even on Ctrl-C.
+        sys.stderr.write(_HOOK_FAILURE_LINE + "\n")
+
+
+def install_excepthook() -> None:
+    """Install an excepthook that prints the redacted traceback instead of the raw one."""
+    sys.excepthook = _print_redacted_traceback

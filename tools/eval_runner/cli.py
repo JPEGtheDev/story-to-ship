@@ -39,6 +39,7 @@ from .contracts import (
 from .fingerprint import build_fingerprint
 from .graders import evaluate_all
 from .judges import JudgeBackend, JudgeError, get_judge
+from .redact import RedactingStream, redact_text
 from .report import REPORT_FILENAME, build_aggregate_report, render_comparison_table, write_report
 from .run_state import RunState, open_run_state, split_by_run_cap
 from .scaffold import ScaffoldError, StagedWorkspace, stage_workspace
@@ -226,7 +227,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def _write_line(stream: TextIO, message: str) -> None:
     """Write a plain-ASCII line to the given output stream."""
-    ascii_msg = message.encode("ascii", errors="replace").decode("ascii")
+    ascii_msg = redact_text(message).encode("ascii", errors="replace").decode("ascii")
     stream.write(f"{ascii_msg}\n")
 
 
@@ -654,8 +655,8 @@ def main(
     stderr: TextIO | None = None,
 ) -> int:
     """Run the portable eval runner CLI and return an exit status code."""
-    out_stream = stdout if stdout is not None else sys.stdout
-    err_stream = stderr if stderr is not None else sys.stderr
+    out_stream = RedactingStream(stdout if stdout is not None else sys.stdout)
+    err_stream = RedactingStream(stderr if stderr is not None else sys.stderr)
 
     args, parse_exit = _parse_cli_args(argv, out_stream, err_stream)
     if parse_exit is not None or args is None:

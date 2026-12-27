@@ -26,6 +26,7 @@ from typing import Any
 from .cases import CaseLoadError, _load_grader
 from .contracts import CanonicalTrace, GraderSpec, ToolInvocation
 from .graders import evaluate_grader
+from .redact import install_excepthook, redact_text
 
 PROGRAM = "grader-selftest"
 FIXTURE_SUFFIX = ".selftest.json"
@@ -547,7 +548,7 @@ def render_text(report: Report) -> list[str]:
         f"checked {counts['checked']} fixtures in {report.graders_checked} graders: "
         f"{counts['failed']} failed, {counts['invalid']} invalid"
     )
-    return [_ascii(_escape_controls(line)) for line in lines]
+    return [_ascii(_escape_controls(redact_text(line))) for line in lines]
 
 
 def render_json(report: Report, code: int) -> str:
@@ -567,7 +568,7 @@ def _write_stderr(text: str) -> None:
     if stream is None or stream.closed:
         return
     try:
-        stream.write(_ascii(_escape_controls(text)) + "\n")
+        stream.write(_ascii(_escape_controls(redact_text(text))) + "\n")
         stream.flush()
     except OSError:
         pass
@@ -596,7 +597,7 @@ def _write_stdout(text: str) -> bool:
         stream = sys.stdout
         if stream is None or stream.closed:
             raise OSError("stdout is not open")
-        stream.write(text)
+        stream.write(redact_text(text))
         stream.flush()
     except OSError as exc:
         _silence_stdout()
@@ -642,4 +643,5 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    install_excepthook()
     sys.exit(main())

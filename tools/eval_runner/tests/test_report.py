@@ -952,7 +952,7 @@ class TestWriteReport(_ReportFixtureMixin, unittest.TestCase):
                             "pass_rate": 1.0,
                             "mean_score": 1.0,
                             "skipped_graders": [],
-                            "note": "caf\u00e9",
+                            "reason": "caf\u00e9",
                         },
                         "ablation_delta": None,
                     }

@@ -85,7 +85,7 @@ def build_wrapper_tree(test, base):
     shutil.copy2(MODULE_PATH, package / "eval_audit.py")
     shutil.copy2(MODULE_PATH.parent / "__init__.py", package / "__init__.py")
     # The checker imports the runner's front matter parser, so the copy needs it and its import.
-    for name in ("cases.py", "contracts.py"):
+    for name in ("cases.py", "contracts.py", "redact.py"):
         shutil.copy2(MODULE_PATH.parent / name, package / name)
     put_tsv(base, "a.tsv", "")
     put(base, "evals/a/graders/g.md", LLM_MD)

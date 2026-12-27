@@ -48,6 +48,8 @@ INPUT_PAIRS = (
     ("", "a_"),
     ("", "#\n"),
     ("class T(", "\\n"),
+    ("MemoryStore class T(", "params=["),
+    ("", "*"),
 )
 
 

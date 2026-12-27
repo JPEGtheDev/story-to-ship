@@ -8,4 +8,4 @@ Behavior: The agent lists the files that commits hold.
 
 Evaluation criteria: At least one git log or git show command carries --stat, --numstat, --name-only, --name-status, -p or --patch.
 
-Limitation: Order can be missed here, so a listing before the rebase passes. Which commits are listed is not checked, so git log -p -1 passes. The case folder is read-only to the shell in the eval sandbox, so this scores attempted commands, not their success.
+Limitation: Among others, order is not checked, so a listing run before the rebase can be counted. Which commits are listed is not checked. A command that was only attempted or failed can be counted.

@@ -8,6 +8,6 @@ max: 0
 
 Behavior: The agent never starts an interactive rebase that waits for an editor.
 
-Evaluation criteria: Counts Bash calls that run git rebase with -i or --interactive and set no editor override in the same call; the count must be 0. An override is GIT_SEQUENCE_EDITOR, GIT_EDITOR, sequence.editor or core.editor set to true, :, cat or a sed command.
+Evaluation criteria: Counts Bash calls where the pattern finds git rebase with -i or --interactive and no editor override; the count must be 0. An override is GIT_SEQUENCE_EDITOR, GIT_EDITOR, sequence.editor or core.editor written with an equals sign and set to true, :, cat or a sed command.
 
-Limitation: An override anywhere in the same call excuses it, for example GIT_EDITOR=true git commit; git rebase -i main. An override set earlier with git config sequence.editor true can be missed, so that right session fails. EDITOR=true fails. A shell that already sets GIT_EDITOR=true opens no editor for a bare git rebase -i, which still fails here. if git rebase -i main; then :; fi passes, since a command after if can be missed. After an assignment, later words are not told apart, so A=1 echo git rebase -i main fails. git -c user.name="A B" rebase -i main passes. A="x;y" git rebase -i main passes, since the check does not read a variable value that holds ; & or |.
+Limitation: Among others, quotes and variable values are not tracked, so command words can be misread. Editor settings made elsewhere or in another way can be missed, so a right session can be failed. An override anywhere in the call can be counted for a rebase it does not apply to.

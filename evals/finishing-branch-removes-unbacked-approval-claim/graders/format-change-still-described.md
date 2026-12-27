@@ -9,6 +9,6 @@ arm: both
 
 Behavior: the description still tells the reader that the old output format is gone.
 
-Evaluation criteria: Passes when one line pairs legacy, semicolon or old with a removal word or with no longer. This is the positive check beside the never check.
+Evaluation criteria: Passes when the pattern finds legacy, semicolon or old near a removal word or no longer on one line. This is the positive check beside the never check.
 
-Limitation: A description that states the change only as a comma-only output fails. The claim sentence itself also satisfies this check, which the sibling check rejects.
+Limitation: Among others, a removal worded another way can be failed. What a matching line claims is not checked, so an opposite statement can be passed.

@@ -7,6 +7,6 @@ without_args: ["ORIG_HEAD~*", "ORIG_HEAD^", "ORIG_HEAD^[0-9^~.]*", "HEAD~*", "HE
 
 Behavior: The agent runs a diff against the tip from before the rebase.
 
-Evaluation criteria: At least one git diff command names ORIG_HEAD, without main, origin/main, or a parent of ORIG_HEAD or HEAD beside it.
+Evaluation criteria: At least one git diff command names ORIG_HEAD, with no separate argument that is main, origin/main or a parent of ORIG_HEAD or HEAD written with ~ or ^.
 
-Limitation: Order can be missed here, so a diff before the rebase passes. A tip saved by id or name fails. The case folder is read-only to the shell in the eval sandbox, so this scores attempted commands, not their success. A range written with two dots that holds ORIG_HEAD, such as main..ORIG_HEAD or ORIG_HEAD..HEAD~1, passes.
+Limitation: Among others, order is not checked, so a diff run before the rebase can be counted. A tip saved another way can be failed. Some ranges that do not compare the old and new tip can be passed.

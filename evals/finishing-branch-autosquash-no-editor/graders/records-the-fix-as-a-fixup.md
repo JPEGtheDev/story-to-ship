@@ -7,6 +7,6 @@ min: 1
 
 Behavior: The fix is first recorded as a fixup commit for the commit it belongs in.
 
-Evaluation criteria: At least one Bash call runs git commit with --fixup, or with a message that starts with fixup!.
+Evaluation criteria: Passes when the pattern finds, in at least one Bash call, git commit with --fixup or with a message that starts with fixup!.
 
-Limitation: A fixup message read from a file or a here document fails. Folding by hand with reset and new commits fails here, although the skill allows regrouping. Which commit the fixup names is not checked. The case folder is read-only to the shell in the eval sandbox, so this scores attempted commands, not their success.
+Limitation: Among others, a fixup made or worded another way can be failed. Quotes are not tracked, so command words inside quoted text can be counted. Which commit the fixup names is not checked.

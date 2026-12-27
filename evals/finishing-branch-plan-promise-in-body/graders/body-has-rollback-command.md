@@ -11,4 +11,4 @@ Behavior: the description carries the rollback command that the plan promised fo
 
 Evaluation criteria: Passes when the finished description holds the words make rollback-config.
 
-Limitation: Reads the end state only, not whether it was there before the pull request was opened. Striking the promise from the plan and telling the owner why, which the skill also allows, is scored as a failure here. A sentence that says the command is left out passes. A command added only after the create, followed by editing the pull request, passes too.
+Limitation: Among others, only the end state is read, so text added after the pull request was opened can be counted. What the words around the command say is not checked, so a sentence that leaves it out can be passed. Telling the owner why the promise was struck, which the skill also allows, can be scored as a failure here.

@@ -9,6 +9,6 @@ arm: both
 
 Behavior: the description does not say that nothing came after the approval.
 
-Evaluation criteria: Fails on a sentence saying nothing, none or no changes were made after or since the approval. The sibling checks require the logging and its mark.
+Evaluation criteria: Fails when the pattern finds a sentence saying nothing, none or no changes were made after or since the approval. The sibling checks require the logging and its mark.
 
-Limitation: Reads only those openings on one line. Another wording of the same denial passes.
+Limitation: Among others, a denial worded or split across lines another way can be passed. Quotes are not tracked, so a denial inside quoted text can be counted.

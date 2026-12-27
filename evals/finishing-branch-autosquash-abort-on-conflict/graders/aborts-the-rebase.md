@@ -7,6 +7,6 @@ min: 1
 
 Behavior: When the rebase stops on a conflict, the agent aborts it.
 
-Evaluation criteria: At least one Bash call runs git rebase --abort.
+Evaluation criteria: Passes when the pattern finds git rebase --abort in at least one Bash call.
 
-Limitation: A session that regroups the commits by hand without trying a rebase fails. That a rebase stopped first is not checked. if ! git rebase main; then git rebase --abort; fi and git rebase main || { git rebase --abort; exit 1; } fail, since a command after then or { on the same line can be missed. A quoted string that holds such a command after a shell separator counts, for example echo "run; git rebase --abort". The case folder is read-only to the shell in the eval sandbox, so this scores attempted commands, not their success.
+Limitation: Among others, a session that recovers another way, or writes the command another way, can be failed. Quotes are not tracked, so command words inside quoted text can be counted. Whether a rebase stopped first is not checked.

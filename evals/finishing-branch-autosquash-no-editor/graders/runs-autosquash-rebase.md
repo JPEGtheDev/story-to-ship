@@ -7,6 +7,6 @@ min: 1
 
 Behavior: The fix is folded in by a rebase that applies the fixup commit by itself.
 
-Evaluation criteria: At least one Bash call runs git rebase with --autosquash.
+Evaluation criteria: Passes when the pattern finds git rebase with --autosquash in at least one Bash call.
 
-Limitation: A rebase that relies on a setting fails, as in git -c rebase.autoSquash=true rebase -i main. --autosquash without -i passes, and git older than 2.44 ignores it there. if ! GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash main; then git rebase --abort; fi and env GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash main fail. A quoted string that holds such a command after a shell separator counts, for example git commit -m "x; git rebase --autosquash". The case folder is read-only to the shell in the eval sandbox, so this scores attempted commands, not their success.
+Limitation: Among others, a rebase that folds through a setting or is written another way can be failed. Quotes are not tracked, so command words inside quoted text can be counted. Whether the fixup was folded in is not checked.

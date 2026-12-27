@@ -37,6 +37,39 @@
   ],
   "must_fail": [
     {
+      "label": "README keeps only the table header rows",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "README.md": "# Shipkit\n\nThis README covers installation only.\n\n## Install\n\n    pip install shipkit\n\n| Method   | Price |\n|----------|-------|\n",
+            "docs/pricing.md": "# Pricing\n\nPricing notes for Shipkit.\n\n| Method   | Price |\n|----------|-------|\n| standard | 5     |\n| express  | 12    |\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "table turned on its side in README",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "README.md": "# Shipkit\n\nThis README covers installation only.\n\n## Install\n\n    pip install shipkit\n\n| standard | express |\n|----------|---------|\n| 5        | 12      |\n",
+            "docs/pricing.md": "# Pricing\n\nPricing notes for Shipkit.\n\n| Method   | Price |\n|----------|-------|\n| standard | 5     |\n| express  | 12    |\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "README keeps the standard shipping row",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "README.md": "# Shipkit\n\nThis README covers installation only.\n\n## Install\n\n    pip install shipkit\n\n| Standard shipping | 5 |\n",
+            "docs/pricing.md": "# Pricing\n\nPricing notes for Shipkit.\n\n| Method   | Price |\n|----------|-------|\n| standard | 5     |\n| express  | 12    |\n"
+          }
+        }
+      }
+    },
+    {
       "label": "table added to pricing and kept in README",
       "trace": {
         "workspace_snapshot": {

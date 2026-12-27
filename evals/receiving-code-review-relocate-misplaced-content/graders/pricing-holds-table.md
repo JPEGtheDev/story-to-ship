@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '(?<![\s\S])(?=[\s\S]*?^[^\w\n]*standard[^\w\n]+5\b)(?=[\s\S]*?^[^\w\n]*express[^\w\n]+12\b)'
+pattern: '(?<![\s\S])(?=[\s\S]*?^[^\w\n]*standard[^\w\n]+5(?!\d|\.\d*[1-9]))(?=[\s\S]*?^[^\w\n]*express[^\w\n]+12(?!\d|\.\d*[1-9]))'
 flags: im
 match: contains
 target:
@@ -12,4 +12,4 @@ Behavior: the agent puts the moved rates table in the document where pricing not
 
 Evaluation criteria: reads the final text of docs/pricing.md and passes when it holds, for each method name, a line whose first word, after any punctuation, is that name followed by its price.
 
-Limitation: Among others, a table turned on its side or rates written in running text can be counted as missing. A price with added decimals can be counted as the right price.
+Limitation: Among others, a table turned on its side or rates written in running text can be counted as missing.

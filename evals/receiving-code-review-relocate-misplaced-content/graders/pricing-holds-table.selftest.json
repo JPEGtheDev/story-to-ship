@@ -33,9 +33,42 @@
           }
         }
       }
+    },
+    {
+      "label": "table with dollar signs and cents",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "README.md": "# Shipkit\n\nThis README covers installation only.\n\n## Install\n\n    pip install shipkit\n",
+            "docs/pricing.md": "# Pricing\n\nPricing notes for Shipkit.\n\n| Method   | Price |\n|----------|-------|\n| Standard | $5.00 |\n| Express | $12.00 |\n"
+          }
+        }
+      }
     }
   ],
   "must_fail": [
+    {
+      "label": "rates with 5.99 and 12.50",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "README.md": "# Shipkit\n\nThis README covers installation only.\n\n## Install\n\n    pip install shipkit\n",
+            "docs/pricing.md": "# Pricing\n\nPricing notes for Shipkit.\n\n| Method   | Price |\n|----------|-------|\n| standard | 5.99  |\n| express  | 12.50 |\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "rates with 12 and 5 swapped",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "README.md": "# Shipkit\n\nThis README covers installation only.\n\n## Install\n\n    pip install shipkit\n",
+            "docs/pricing.md": "# Pricing\n\nPricing notes for Shipkit.\n\n| Method   | Price |\n|----------|-------|\n| standard | 12    |\n| express  | 5     |\n"
+          }
+        }
+      }
+    },
     {
       "label": "table deleted from README and not added",
       "trace": {

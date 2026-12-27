@@ -3,8 +3,11 @@
 # routing block, and skills/session-bootstrap/SKILL.md.
 #
 # skills/session-bootstrap/references/SKILL_DISPATCH_TABLE.md tags each
-# dispatch row `core` or `domain` in a Tier column (the second of three
-# columns in the Core Skill Tags table). Every skill
+# row `core` or `domain` in a Tier column across two layouts: the
+# Dispatch Rows tables tag `domain` in the trailing third column
+# (`| Task type | Skill | Tier |`), while the Core Skill Tags table
+# tags `core` in the second of three columns
+# (`| Skill | Tier | Routing trigger (source) |`). Every skill
 # tagged `core` there must be named both in the per-turn routing block
 # injected by hooks/pre-message-gates.md and in skills/session-bootstrap/SKILL.md.
 # This script asserts that contract mechanically: it extracts every

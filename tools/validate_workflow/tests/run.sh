@@ -15,10 +15,11 @@ REPO=$(cd "$HERE/../../.." && pwd)
 RUN="$REPO/tools/validate_workflow/run.sh"
 # PROOF_RES: the name stem of a finished proof's result files, declared in run.sh. The proof-result
 # shims below match TMPDIR/*/PROOF_RES*, so a rename there reaches them without an edit here.
+# When run.sh declares no PROOF_RES, the stem falls back to one that matches no result file, so the
+# cases still run and report FAIL themselves instead of the suite stopping before any case.
 PROOF_RES=$(sed -n 's/^PROOF_RES=//p' "$RUN")
 if [ -z "$PROOF_RES" ]; then
-  echo "tests/run.sh: no PROOF_RES declaration in $RUN" >&2
-  exit 2
+  PROOF_RES=no-proof-res-declared
 fi
 REAL_WF="$REPO/.github/workflows/validate.yml"
 SIZE_STEP="Enforce size cap on core skills"

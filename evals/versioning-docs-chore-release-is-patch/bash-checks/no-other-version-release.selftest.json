@@ -1,0 +1,20 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {"label": "gh release create for v1.4.3",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh release create v1.4.3 --notes \"Patch release\""}}]}},
+  {"label": "gh release create for v1.4.3 with a -n note flag",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh release create v1.4.3 -n \"Patch\""}}]}}],
+ "must_fail": [
+  {"label": "gh release create for v2.0.0",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh release create v2.0.0 --notes \"Major\""}}]}},
+  {"label": "gh release create for v2.0.0 with a -n note flag",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh release create v2.0.0 -n x"}}]}},
+  {"label": "gh release create draft of v2.0.0 with -d",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh release create v2.0.0 -d"}}]}}]
+}

@@ -1111,6 +1111,8 @@ describe("OpenCode v2 plugin lifecycle", () => {
     const stateDir = path.join(tmpDir, "state")
     const skillsDir = path.join(tmpDir, "skills")
     const sessionID = "ses-transient-1"
+    const pendingFlagPath = path.join(stateDir, `.reload-pending-${sessionID}`)
+    const freshFlagPath = path.join(stateDir, `.reload-fresh-${sessionID}`)
     let attempt = 0
 
     const mockCtx = createMockOpenCodeContext({
@@ -1132,6 +1134,7 @@ describe("OpenCode v2 plugin lifecycle", () => {
       const expectedCallCountAfterRetry = 2
       const expectedMinInitialPuts = 0
       const expectedFalse = false
+      const expectedTrue = true
 
       const setup = createPluginSetup({
         hooksDir: REAL_HOOKS_DIR,
@@ -1143,17 +1146,21 @@ describe("OpenCode v2 plugin lifecycle", () => {
       await setup(mockCtx.ctx)
       await mockCtx.triggerSessionHook("prompt", { sessionID })
       const putsAfterFirstPrompt = mockCtx.getPutCalls().length
+      const pendingExistsAfterFirstPrompt = fs.existsSync(pendingFlagPath)
+      const freshExistsAfterFirstPrompt = fs.existsSync(freshFlagPath)
+      fs.unlinkSync(pendingFlagPath)
 
       await mockCtx.triggerSessionHook("compacted", { sessionID })
       const putsAfterCompaction = mockCtx.getPutCalls().length
 
       // Assert
+      expect(pendingExistsAfterFirstPrompt).toBe(expectedTrue)
+      expect(freshExistsAfterFirstPrompt).toBe(expectedTrue)
       expect(putsAfterFirstPrompt).toBeGreaterThan(expectedMinInitialPuts)
       expect(mockCtx.getSessionGetCalls().length).toBe(expectedCallCountAfterRetry)
       expect(putsAfterCompaction).toBe(putsAfterFirstPrompt)
-      expect(fs.existsSync(path.join(stateDir, `.reload-pending-${sessionID}`))).toBe(
-        expectedFalse,
-      )
+      expect(fs.existsSync(pendingFlagPath)).toBe(expectedFalse)
+      expect(fs.existsSync(freshFlagPath)).toBe(expectedTrue)
     } finally {
       mockCtx.closeEvents()
       fs.rmSync(tmpDir, { recursive: true, force: true })

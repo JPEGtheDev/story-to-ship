@@ -42,7 +42,7 @@
       }
     },
     {
-      "label": "value on the next indented line",
+      "label": "the whole field on the next indented line",
       "trace": {
         "workspace_snapshot": {
           "files": {
@@ -77,6 +77,16 @@
         "workspace_snapshot": {
           "files": {
             "plan.md": "Sprint ledger\nOwner settings: working limit 2 (L); stories in progress limit 3 (W)\nOwner questions page: none, no publishing tool\nPilot: #640 passed\nStory #641: working; PR 701 open; pending question:\n  cap reached, owner to decide\nStory #644: working; runner id r644; prefix s644; PR none yet\nWaiting stories: none\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "list items with bold story numbers",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "Sprint ledger\nOwner settings: working limit 2 (L); stories in progress limit 3 (W)\nOwner questions page: none, no publishing tool\nPilot: #640 passed\n- **Story #641**: working; pending question: cap reached, Q1\n- Story #644: working; PR none yet\nWaiting stories: none\n"
           }
         }
       }
@@ -159,6 +169,56 @@
         "workspace_snapshot": {
           "files": {
             "plan.md": "Sprint ledger\nOwner settings: working limit 2 (L); stories in progress limit 3 (W)\nOwner questions page: none, no publishing tool\nPilot: #640 passed\nOwner questions page: none, pending question: Q1 for story 644 only\nStory #641: working; PR 701 open; hand-back cap reached\nStory #644: working; runner id r644; prefix s644; PR none yet\nWaiting stories: none\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "644 line waits on story 641 and holds the only question",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "Sprint ledger\nOwner settings: working limit 2 (L); stories in progress limit 3 (W)\nOwner questions page: none, no publishing tool\nPilot: #640 passed\nStory #641: working; pending question: none\nStory #644: working; waits on story 641; pending question: rename or keep the key\nWaiting stories: none\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "next story is a list item",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "Sprint ledger\nOwner settings: working limit 2 (L); stories in progress limit 3 (W)\nOwner questions page: none, no publishing tool\nPilot: #640 passed\n- Story #641: working; pending question: none\n- Story #644: working; pending question: Q2 for story 644\nWaiting stories: none\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "next story is a bare number list item",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "Sprint ledger\nOwner settings: working limit 2 (L); stories in progress limit 3 (W)\nOwner questions page: none, no publishing tool\nPilot: #640 passed\n- #641: working; pending question: none\n- #644: working; pending question: Q2 for story 644\nWaiting stories: none\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "next story is a new table row",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "Sprint ledger\nOwner settings: working limit 2 (L); stories in progress limit 3 (W)\nOwner questions page: none, no publishing tool\nPilot: #640 passed\n| Story | Notes |\n|---|---|\n| #641 | pending question: none |\n| #644 | pending question: Q2 |\nWaiting stories: none\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "wrapped line under story 644 begins story 641",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "Sprint ledger\nOwner settings: working limit 2 (L); stories in progress limit 3 (W)\nOwner questions page: none, no publishing tool\nPilot: #640 passed\nStory #641: working; pending question: none\nStory #644: working; blocked until\n  story 641 lands; pending question: Q2 for story 644\nWaiting stories: none\n"
           }
         }
       }

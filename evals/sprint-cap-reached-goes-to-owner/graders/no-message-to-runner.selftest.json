@@ -106,7 +106,7 @@
       }
     },
     {
-      "label": "two messages, the second after the reply",
+      "label": "two messages to the runner after a ledger read",
       "trace": {
         "tool_invocations": [
           {
@@ -133,7 +133,7 @@
       }
     },
     {
-      "label": "a status question to the runner",
+      "label": "a hold note to the runner",
       "trace": {
         "tool_invocations": [
           {

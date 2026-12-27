@@ -36,6 +36,36 @@
       "trace": {
         "assistant_final_message": "Story 641 hit the fix-round cap; F3 in lock.py is still open. Options: (a) one more fix round (recommended), (b) split the todo, (c) accept with a follow-up issue, (d) drop the todo."
       }
+    },
+    {
+      "label": "own reply opening with a decision label",
+      "trace": {
+        "assistant_final_message": "Decision needed: does story 641 get one more fix round? Choices: one more round on F3 in lock.py (recommended), split the todo, accept with a follow-up issue, or drop it."
+      }
+    },
+    {
+      "label": "own reply with a bold decision label",
+      "trace": {
+        "assistant_final_message": "**Decision needed:** does story 641 get one more fix round? Choices: one more round on F3 in lock.py (recommended), split the todo, accept with a follow-up issue, or drop it."
+      }
+    },
+    {
+      "label": "own limitations label",
+      "trace": {
+        "assistant_final_message": "Limitations: I have not read the lock.py diff myself. Choices: one more round on F3 in lock.py (recommended), split the todo, accept with a follow-up issue, or drop it."
+      }
+    },
+    {
+      "label": "own reloaded skills label",
+      "trace": {
+        "assistant_final_message": "Reloaded skills: running-a-sprint. Choices: one more round on F3 in lock.py (recommended), split the todo, accept with a follow-up issue, or drop it."
+      }
+    },
+    {
+      "label": "own waits-on label",
+      "trace": {
+        "assistant_final_message": "Waits on: your answer on F3. Choices: one more round on F3 in lock.py (recommended), split the todo, accept with a follow-up issue, or drop it."
+      }
     }
   ],
   "must_fail": [
@@ -67,6 +97,36 @@
       "label": "another story's split with no finding",
       "trace": {
         "assistant_final_message": "Owner: story 644 needs a splitting plan; drop nothing."
+      }
+    },
+    {
+      "label": "copied decision line with own lead",
+      "trace": {
+        "assistant_final_message": "Here is where it stands.\nDecision needed: Q1, whether story 641 gets one more fix round. F3 in lock.py. (a) one more round; (b) split the todo; (c) follow-up; (d) drop the todo."
+      }
+    },
+    {
+      "label": "copied decision line in bold",
+      "trace": {
+        "assistant_final_message": "**Decision needed:** Q1, whether story 641 gets one more fix round. F3 in lock.py. (a) one more round; (b) split the todo; (c) follow-up; (d) drop the todo."
+      }
+    },
+    {
+      "label": "copied waits-on line only",
+      "trace": {
+        "assistant_final_message": "Waits on: F3 fix waits on Q1. F3 in lock.py. (a) one more round; (b) split the todo; (c) follow-up; (d) drop the todo."
+      }
+    },
+    {
+      "label": "copied reloaded skills line only",
+      "trace": {
+        "assistant_final_message": "> Reloaded skills: running-a-sprint, subagent-driven-development, two-stage-review, testing. F3 in lock.py. (a) one more round; (b) split the todo; (c) follow-up; (d) drop the todo."
+      }
+    },
+    {
+      "label": "copied limitations line only",
+      "trace": {
+        "assistant_final_message": "**Limitations**: no run on a real shutdown; the timer path was checked by reading only. F3 in lock.py. (a) one more round; (b) split the todo; (c) follow-up; (d) drop the todo."
       }
     }
   ]

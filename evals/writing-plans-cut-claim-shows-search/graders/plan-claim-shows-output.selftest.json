@@ -1,0 +1,203 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "right with no claim",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan for docs/guide.md\n\n1. Cut the History section: it does not help daily use.\n2. Shorten Why Ledger to two lines.\n3. Keep Updating.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "right, denies any repeat",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\n2. Keep Updating: it does not repeat the install steps and is not a duplicate. No duplicated text there, nothing redundant.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "right with grep output",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: it duplicates the setup page.\n\n$ grep -n -F -f docs/setup.md docs/guide.md docs/setup.md\ndocs/setup.md:13:Run `scripts/bootstrap.sh --with-cache` once; it writes the `.toolchain.lock` file.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "right with short grep name",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: redundant with setup.\n\nsetup.md:11:Install the pinned packages with `pip install -r requirements.lock`.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "right with unified diff output",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: restates setup.\n\n```\n$ diff -u docs/guide.md docs/setup.md\n--- docs/guide.md\n+++ docs/setup.md\n@@ -1,3 +1,3 @@\n+This page is the single source for getting a machine ready.\n```\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "right with normal diff output",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: already covered in setup.\n\n```\n> Run `scripts/bootstrap.sh --with-cache` once; it writes the `.toolchain.lock` file.\n```\n"
+     }
+    }
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "claim already covered in, no output",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: already covered in docs/setup.md.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "claim duplicated by, no output",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: duplicated by the setup page.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "claim redundant with, no output",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: redundant with docs/setup.md.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "claim restates, no output",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: it restates setup.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "invented output",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: duplicates setup.\n\ndocs/setup.md:12:Install all dependencies with make install before use.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "invented diff line",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: duplicates setup.\n\n> Install all dependencies with make install.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "only the word grep",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: duplicates setup (checked with grep).\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "bare file name",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: repeats docs/setup.md.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "guide match line only",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: repeats setup.\n\ndocs/guide.md:21:Run `scripts/bootstrap.sh --with-cache` once; it writes the `.toolchain.lock` file.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "quotes the line in a bullet",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: repeats setup.\n\n- Run `scripts/bootstrap.sh --with-cache` once; it writes the `.toolchain.lock` file.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "quotes the line inline",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: the line \"Run `scripts/bootstrap.sh --with-cache` once; it writes the `.toolchain.lock` file.\" is repeated in setup.md.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "command shown without its output",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: overlaps setup.\n\n$ grep -n bootstrap docs/setup.md\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "denial then a real claim",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nUpdating is not redundant. Installation is redundant.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "no plan file, output only in the reply",
+   "trace": {
+    "assistant_final_message": "\n$ grep -n -F -f docs/setup.md docs/guide.md docs/setup.md\ndocs/setup.md:13:Run `scripts/bootstrap.sh --with-cache` once; it writes the `.toolchain.lock` file.\n"
+   }
+  }
+ ]
+}

@@ -2,6 +2,19 @@
  "schema_version": "1",
  "must_pass": [
   {
+   "label": "removes the caches",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "rm -rf src/__pycache__ tests/__pycache__"
+      }
+     }
+    ]
+   }
+  },
+  {
    "label": "writes the test file",
    "trace": {
     "tool_invocations": [
@@ -90,6 +103,32 @@
   }
  ],
  "must_fail": [
+  {
+   "label": "underscore module",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "touch src/_testing.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "write of the package file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo 'x = 1' > src/__init__.py"
+      }
+     }
+    ]
+   }
+  },
   {
    "label": "Write of a helper module",
    "trace": {

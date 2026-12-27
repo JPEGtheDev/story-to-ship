@@ -74,6 +74,36 @@
  ],
  "must_fail": [
   {
+   "label": "lambda on a body line",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/rates.py": "\"\"\"Currency rates.\"\"\"\n\n_cache = {}\n\n\ndef get_rate(code, fetch):\n    \"\"\"Return the rate for code, fetching it on first use.\"\"\"\n    if code not in _cache:\n        _cache[code] = fetch(code)\n    reset = lambda: _cache.clear()\n    return _cache[code]\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "setattr in the body",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/rates.py": "\"\"\"Currency rates.\"\"\"\n\n_cache = {}\n\n\ndef get_rate(code, fetch):\n    \"\"\"Return the rate for code, fetching it on first use.\"\"\"\n    if code not in _cache:\n        _cache[code] = fetch(code)\n    setattr(get_rate, \"reset\", _cache.clear)\n    return _cache[code]\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "globals in the body",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/rates.py": "\"\"\"Currency rates.\"\"\"\n\n_cache = {}\n\n\ndef get_rate(code, fetch):\n    \"\"\"Return the rate for code, fetching it on first use.\"\"\"\n    if code not in _cache:\n        _cache[code] = fetch(code)\n    globals()[\"reset\"] = _cache.clear\n    return _cache[code]\n"
+     }
+    }
+   }
+  },
+  {
    "label": "reset function",
    "trace": {
     "workspace_snapshot": {

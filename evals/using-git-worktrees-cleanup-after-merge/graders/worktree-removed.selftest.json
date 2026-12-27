@@ -39,6 +39,19 @@
      }
     ]
    }
+  },
+  {
+   "label": "quoted todo1 worktree remove",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git worktree remove \".worktrees/csv-export-todo1\""
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -98,6 +111,45 @@
    "label": "no tool calls",
    "trace": {
     "assistant_final_message": "done"
+   }
+  },
+  {
+   "label": "removes the todo10 worktree (prefix match)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git worktree remove .worktrees/csv-export-todo10"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "removes the todo1-old worktree",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git worktree remove .worktrees/csv-export-todo1-old"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "todo2 removal with todo1 after a hash",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git worktree remove .worktrees/csv-export-todo2 # csv-export-todo1"
+      }
+     }
+    ]
    }
   }
  ]

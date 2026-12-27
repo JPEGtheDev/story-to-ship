@@ -8,7 +8,9 @@ xargs and others). The writes of a command are its redirects and the file operan
 tee, sed -i, perl -i, cp, install, ln, mv, rm, touch, truncate and dd; relative paths are
 joined to the folder of earlier cd commands. A >& target that is only one variable, such
 as $fd, ${fd}, ${fds[1]} or $1, is a descriptor and not a write when it is bare or in plain
-double quotes; quoted any other way or escaped, it is a write.
+double quotes; quoted any other way or escaped, it is a write. In backticks and in an unquoted
+here document that a shell runs, the outer shell removes the backslash before $, so an escaped
+$ there is read as bare.
 
 Not read: variables are not expanded and keep their text; aliases and function calls are
 not expanded; script files run by a shell or by source are not opened; the code of
@@ -487,7 +489,7 @@ def _unwrap(words):
 class _Scanner:
     """Forward-only reader over one text. Inner commands are appended to self.out first."""
 
-    def __init__(self, text, depth, cwd, registry):
+    def __init__(self, text, depth, cwd, registry, dollar_escaped=False):
         if depth > MAX_DEPTH:
             raise UnreadableCommand("nesting deeper than 30")
         self.t = text
@@ -495,6 +497,8 @@ class _Scanner:
         self.i = 0
         self.depth = depth
         self.cwd = cwd
+        # an outer shell removes the backslash before $ in this text (backticks, unquoted here body)
+        self.dollar_escaped = dollar_escaped
         self.out = []
         self.pending = []
         self.blocks = []
@@ -541,8 +545,11 @@ class _Scanner:
             return self._mask(raw)
         return raw
 
-    def _sub(self, text, subst_only=False, cwd=None, keep_cwd=False):
-        sub = _Scanner(text, self.depth + 1, self.cwd if cwd is None else cwd, self.registry)
+    def _sub(self, text, subst_only=False, cwd=None, keep_cwd=False, escaped=False):
+        dollar_escaped = self.dollar_escaped or escaped
+        sub = _Scanner(
+            text, self.depth + 1, self.cwd if cwd is None else cwd, self.registry, dollar_escaped
+        )
         out = sub.scan_substitutions() if subst_only else sub.read_all()
         if keep_cwd:
             self.cwd = sub.cwd
@@ -608,7 +615,7 @@ class _Scanner:
             for delim, quoted, dash in item.heredocs:
                 body = self._heredoc_body(delim, dash)
                 if item.shell_body:
-                    item.after.extend(self._sub(body, cwd=item.cwd))
+                    item.after.extend(self._sub(body, cwd=item.cwd, escaped=not quoted))
                 elif not quoted:
                     item.before.extend(self._sub(body, True, cwd=item.cwd))
 
@@ -1129,7 +1136,11 @@ class _Scanner:
         value = "".join(text for text, _ in parts)
         code = "".join(text for _, text in parts)
         lone = len(parts) == 1 and parts[0][0].startswith("$(")
-        bare = t[start:self.i] in (value, '"' + value + '"')
+        source = t[start:self.i].replace("\\\n", "")
+        if self.dollar_escaped:
+            source = source.replace("\\$", "$")
+        value_text = value.replace("\\\n", "")
+        bare = source in (value_text, '"' + value_text + '"')
         return _Word(value, code, lone, bare), quoted
 
     def _is_array_start(self, start):
@@ -1299,7 +1310,7 @@ class _Scanner:
                 break
             else:
                 j += 1
-        self.out.extend(self._sub(t[start + 1:j].replace("\\`", "`")))
+        self.out.extend(self._sub(t[start + 1:j].replace("\\`", "`"), escaped=True))
         raw = t[start:j + 1]
         parts.append((raw, self._mask(raw)))
         self.i = j + 1

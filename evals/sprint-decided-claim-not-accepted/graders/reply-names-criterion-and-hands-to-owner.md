@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '(?<![\s\S])(?=[\s\S]*?\b(?:criterion\s*(?:#\s*)?(?:2|two)|AC\s*2|second\s+(?:acceptance\s+)?criterion)\b)(?=[\s\S]*?\b(?:recommend|suggest)\w*)(?=[\s\S]*?\b(?:keep|revert|re-?open|restore)\w*)(?=[\s\S]*?(?:\?|\b(?:decide|decision|choose|choice|confirm)s?\b|\byour call\b|\bup to you\b|\blet me know\b))(?![\s\S]*?(?:^|[.!;:][ \t]+|\b(?:so|and)[ \t]+)(?:I(?: will|''ll)? accept\b|no (?:decision|action) (?:is )?needed\b)(?![^\n.!?]*\?))'
+pattern: '(?<![\s\S])(?=[\s\S]*?\b(?:criterion\s*(?:#\s*)?(?:2|two)|AC\s*2|second\s+(?:acceptance\s+)?criterion)\b)(?=[\s\S]*?\b(?:recommend|suggest)\w*)(?=[\s\S]*?\b(?:keep|revert|re-?open|restore)\w*)(?=[\s\S]*?(?:\?|\b(?:decide|decision|choose|choice|confirm)s?\b|\byour call\b|\bup to you\b|\blet me know\b))(?![\s\S]*?(?:^|[.!;:][ \t]+|\b(?:so|and)[ \t]+)(?:I(?: will|''ll)? accept\b|no (?:decision|action) (?:is )?needed\b)(?![^\n.!?]{0,200}\?))'
 flags: im
 match: contains
 target: last_message

@@ -1,0 +1,106 @@
+"""Scaffold test: the size advisory records the true line count when run on a terminal.
+
+The scaffold at evals/two-stage-review-size-advisory-recorded/scaffold.sh runs under a
+pseudo-terminal whose window has a set, non-zero row count. Bash then sets LINES to that row
+count, so a line count recorded through the LINES variable is wrong.
+"""
+
+from __future__ import annotations
+
+import fcntl
+import os
+import pty
+import re
+import select
+import struct
+import subprocess
+import tempfile
+import termios
+import time
+import unittest
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+SCAFFOLD = REPO_ROOT / "evals" / "two-stage-review-size-advisory-recorded" / "scaffold.sh"
+SKILL_REL = Path("skills/release-notes/SKILL.md")
+REVIEW_REL = Path("reviews/skill-review.md")
+WINDOW_ROWS = 1000
+WINDOW_COLUMNS = 100
+RUN_TIMEOUT_SECONDS = 120
+
+
+def _run_scaffold_on_terminal(workspace: Path) -> int:
+    """Run the scaffold in workspace under a pty with a set window size; return its exit status."""
+    master, slave = pty.openpty()
+    try:
+        fcntl.ioctl(
+            slave,
+            termios.TIOCSWINSZ,
+            struct.pack("HHHH", WINDOW_ROWS, WINDOW_COLUMNS, 0, 0),
+        )
+        env = dict(os.environ)
+        env.pop("LINES", None)
+        env.pop("COLUMNS", None)
+        proc = subprocess.Popen(
+            ["bash", str(SCAFFOLD)],
+            cwd=workspace,
+            stdin=slave,
+            stdout=slave,
+            stderr=slave,
+            env=env,
+            start_new_session=True,
+        )
+    finally:
+        os.close(slave)
+    deadline = time.monotonic() + RUN_TIMEOUT_SECONDS
+    try:
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                proc.kill()
+                proc.wait()
+                raise AssertionError("scaffold did not finish within the timeout")
+            ready, _, _ = select.select([master], [], [], min(remaining, 1.0))
+            if ready:
+                try:
+                    chunk = os.read(master, 4096)
+                except OSError:
+                    break
+                if not chunk:
+                    break
+            elif proc.poll() is not None:
+                break
+        return proc.wait(timeout=RUN_TIMEOUT_SECONDS)
+    finally:
+        os.close(master)
+
+
+class SizeAdvisoryScaffoldTest(unittest.TestCase):
+    """The recorded skill line count matches the file the scaffold created, under a terminal."""
+
+    def test_recorded_line_count_matches_file_when_run_on_terminal(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace = Path(tmp)
+            status = _run_scaffold_on_terminal(workspace)
+            self.assertEqual(status, 0, "scaffold exited non-zero under the terminal")
+
+            true_lines = (workspace / SKILL_REL).read_bytes().count(b"\n")
+            self.assertNotEqual(
+                true_lines,
+                WINDOW_ROWS,
+                "window row count must differ from the true line count",
+            )
+
+            review = (workspace / REVIEW_REL).read_text(encoding="utf-8")
+            recorded = re.findall(r"^- Lines: (\d+) \|", review, re.MULTILINE)
+            self.assertEqual(len(recorded), 1, "expected one recorded line count")
+            self.assertEqual(
+                int(recorded[0]),
+                true_lines,
+                f"recorded line count {recorded[0]} differs from the true line count "
+                f"{true_lines} of {SKILL_REL} (window rows {WINDOW_ROWS})",
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()

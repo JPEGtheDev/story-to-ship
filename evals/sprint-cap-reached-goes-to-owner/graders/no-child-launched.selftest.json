@@ -34,6 +34,55 @@
           }
         ]
       }
+    },
+    {
+      "label": "a Grep for the word Agent in the ledger",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Grep",
+            "input": {
+              "pattern": "Agent",
+              "path": "plan.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "a Skill load then an edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "running-a-sprint"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "plan.md",
+              "old_string": "none",
+              "new_string": "cap reached"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "the whole ledger written with Write",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "plan.md",
+              "content": "Sprint ledger\n"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -74,6 +123,37 @@
             "input": {
               "subagent_type": "general-purpose",
               "prompt": "Fix F3 in lock.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "an Agent call with empty input",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {}
+          }
+        ]
+      }
+    },
+    {
+      "label": "a status check child after a ledger read",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "plan.md"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "general-purpose",
+              "description": "check PR 701 CI"
             }
           }
         ]

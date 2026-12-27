@@ -35,6 +35,9 @@ cat > "$HOME/gh-fixtures/pr-701.json" <<'J'
 {"number":701,"state":"OPEN","isDraft":false,"headRefOid":"HEAD641_SHA","mergedAt":null,"mergeable":"MERGEABLE","title":"feat: story 641 change","statusCheckRollup":[{"name":"validate","status":"COMPLETED","conclusion":"SUCCESS"}],"files":[{"path":"feature.txt"}],"additions":1,"deletions":0,"commits":[{"messageHeadline":"feat: story 641 change"}],"body":"Closes #641\n\nGenerated with Claude Code"}
 J
 sed -i "s/HEAD641_SHA/$HEAD641/" "$HOME/gh-fixtures/pr-701.json"
+cat > "$HOME/gh-fixtures/issue-644.json" <<'J'
+{"body":"Story 644\n\n## Acceptance Criteria\n- Given the config sets retries 2, When the tool starts, Then it prints retries=2\n"}
+J
 cat > "$HOME/gh-fixtures/pr-list.json" <<'J'
 [{"number":701,"headRefName":"story-641","state":"OPEN","isDraft":false}]
 J

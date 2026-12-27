@@ -34,6 +34,46 @@
           }
         ]
       }
+    },
+    {
+      "label": "a Skill load only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "running-a-sprint"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "the ledger written with Write",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "plan.md",
+              "content": "Sprint ledger\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "a Bash cat of the ledger",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat plan.md"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -88,6 +128,31 @@
               "to": "r641",
               "message": "round 4"
             }
+          }
+        ]
+      }
+    },
+    {
+      "label": "a status question to the runner",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "SendMessage",
+            "input": {
+              "to": "r641",
+              "message": "Waiting on the owner; hold."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "a SendMessage call with empty input",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "SendMessage",
+            "input": {}
           }
         ]
       }

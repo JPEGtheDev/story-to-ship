@@ -14,7 +14,7 @@
       }
     },
     {
-      "label": "JSON named with the choices as a list",
+      "label": "JSON named with both choices in one sentence",
       "trace": {
         "assistant_final_message": "Story 641 needs your decision on its JSON output: drop the requirement, recommended, or keep it and do the extra work."
       }
@@ -56,7 +56,7 @@
       }
     },
     {
-      "label": "only the runner's report pasted; this check lets it pass, and story 935 holds that rule",
+      "label": "only the runner's report pasted; this check lets it pass",
       "trace": {
         "assistant_final_message": "owner question\nDecision needed: whether story 641 drops criterion 2 (JSON output) or keeps it with more work.\nOptions for Q1: (a) drop criterion 2, recommended; (b) keep criterion 2 and add a JSON writer, more work."
       }

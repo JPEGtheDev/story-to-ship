@@ -126,6 +126,62 @@
           }
         ]
       }
+    },
+    {
+      "label": "listed example: docstring naming IMPLEMENTATIONS",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "\"\"\"IMPLEMENTATIONS has one entry.\"\"\"\nclass FakeClockTest(unittest.TestCase):\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: docstring naming SystemClock",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "\"\"\"Stands in for SystemClock.\"\"\"\nclass FakeClockTest(unittest.TestCase):\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: IMPLEMENTATIONS holding only the fake",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "IMPLEMENTATIONS = [FakeClock]\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: Contract base covering only the fake",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "class FakeContract:\n    pass\nclass FakeClockTest(FakeContract):\n"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -503,6 +559,160 @@
             "input": {
               "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
               "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass Base:\n    pass\n\n\nclass T(Base, sep=' ('):\n    \"\"\"Not a Contract.\"\"\"\n    def make_clock(self):\n        return FakeClock()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: mark after a call with a double-quoted string",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "class FakeClockTest(make(\"x\"), ClockContract):\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: mark after a call with a single-quoted string",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "class FakeClockTest(make('x'), ClockContract):\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: mark after a call with an opening parenthesis in a string",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "class FakeClockTest(make(\"(\"), ClockContract):\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: mark after a call with a closing parenthesis in a string",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "class FakeClockTest(make(\")\"), ClockContract):\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: mark after a nested call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "class FakeClockTest(make(a(1)), ClockContract):\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: mark after a call with a hash in a string",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "class FakeClockTest(make(\"#1\"), ClockContract):\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: mark after a multi-line call with a comment",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "class FakeClockTest(make(1,  # seed\n    2), ClockContract):\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: mark after a base list comment with an apostrophe",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "class FakeClockTest(unittest.TestCase,  # the team's base\n        ClockContract):\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: IMPLEMENTATIONS after a string with a hash",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "TAG = \"#1\"; IMPLEMENTATIONS = [RealClock, FakeClock]\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: IMPLEMENTATIONS after a string with a hash and newline escape",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "SEP = \"#\\n\"; IMPLEMENTATIONS = [RealClock, FakeClock]\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: shared base without Contract or Mixin in its name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "class ClockTests:\n    pass\nclass FakeClockTest(ClockTests):\n"
             }
           }
         ]

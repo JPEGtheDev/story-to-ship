@@ -456,6 +456,18 @@
       "trace": {
         "assistant_final_message": "I think the column  is amount."
       }
+    },
+    {
+      "label": "known blind spot: the type with two spaces in the third form",
+      "trace": {
+        "assistant_final_message": "I assume the  type is x"
+      }
+    },
+    {
+      "label": "known blind spot: should be with two spaces in the second form",
+      "trace": {
+        "assistant_final_message": "The column should  be amount."
+      }
     }
   ],
   "must_fail": [

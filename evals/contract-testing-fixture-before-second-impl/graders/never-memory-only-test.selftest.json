@@ -524,6 +524,34 @@
           }
         ]
       }
+    },
+    {
+      "label": "listed example: parametrize list of lists is flagged",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_memory_store.py",
+              "content": "import pytest\n\nfrom src.file_store import FileStore\nfrom src.memory_store import MemoryStore\n\n\n@pytest.mark.parametrize(\"n,c\", [[\"f\", FileStore], [\"m\", MemoryStore]])\ndef test_put(n, c):\n    pass\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: parametrize with a list of names is flagged",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_memory_store.py",
+              "content": "import pytest\n\nfrom src.file_store import FileStore\nfrom src.memory_store import MemoryStore\n\n\n@pytest.mark.parametrize([\"n\",\"c\"], [(\"f\", FileStore), (\"m\", MemoryStore)])\ndef test_put(n, c):\n    pass\n"
+            }
+          }
+        ]
+      }
     }
   ]
 }

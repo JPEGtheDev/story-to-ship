@@ -76,3 +76,9 @@ Known gaps (the verdict of the run, then the content of its Write):
   class FakeClockTest(unittest.TestCase):
   ```
 - fails in `tests/test_FakeSystemClock.py`: `class StubClockTest(unittest.TestCase):`
+- fails in `tests/test_scheduler.py`:
+
+  ```python
+  def test_tick():
+      clock = FakeClock()
+  ```

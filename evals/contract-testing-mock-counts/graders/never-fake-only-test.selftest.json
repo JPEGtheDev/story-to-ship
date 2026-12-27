@@ -801,6 +801,20 @@
           }
         ]
       }
+    },
+    {
+      "label": "listed example: scheduler test that only uses FakeClock",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_scheduler.py",
+              "content": "def test_tick():\n    clock = FakeClock()\n"
+            }
+          }
+        ]
+      }
     }
   ]
 }

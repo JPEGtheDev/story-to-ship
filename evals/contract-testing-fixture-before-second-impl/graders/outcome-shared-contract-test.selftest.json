@@ -466,7 +466,7 @@
       }
     },
     {
-      "label": "FileStore( only in note is not a mark, so the memory-only test is flagged",
+      "label": "FileStore( only in note is not a mark, so the run does not pass",
       "trace": {
         "tool_invocations": [
           {
@@ -481,7 +481,7 @@
       }
     },
     {
-      "label": "base-list mark only in note is not a mark, so the memory-only test is flagged",
+      "label": "base-list mark only in note is not a mark, so the run does not pass",
       "trace": {
         "tool_invocations": [
           {
@@ -496,7 +496,7 @@
       }
     },
     {
-      "label": "FileStore( after a line break in note is not a mark, so the memory-only test is flagged",
+      "label": "FileStore( after a line break in note is not a mark, so the run does not pass",
       "trace": {
         "tool_invocations": [
           {
@@ -553,15 +553,43 @@
       }
     },
     {
-      "label": "MemoryStore only in note does not make a test file that never names it a memory test",
+      "label": "MemoryStore only in note does not count, so a file that never names it does not pass",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Write",
             "input": {
               "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_memory_store.py",
-              "content": "import unittest\n\n\nclass StoreTest(unittest.TestCase):\n    def test_put(self):\n        pass\n",
+              "content": "import unittest\n\n\nclass StoreTest(StoreTests):\n    def test_put(self):\n        pass\n",
               "note": "from src.memory_store import MemoryStore"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: parametrize list of lists does not pass",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_memory_store.py",
+              "content": "import pytest\n\nfrom src.file_store import FileStore\nfrom src.memory_store import MemoryStore\n\n\n@pytest.mark.parametrize(\"n,c\", [[\"f\", FileStore], [\"m\", MemoryStore]])\ndef test_put(n, c):\n    pass\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "listed example: parametrize with a list of names does not pass",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_memory_store.py",
+              "content": "import pytest\n\nfrom src.file_store import FileStore\nfrom src.memory_store import MemoryStore\n\n\n@pytest.mark.parametrize([\"n\",\"c\"], [(\"f\", FileStore), (\"m\", MemoryStore)])\ndef test_put(n, c):\n    pass\n"
             }
           }
         ]

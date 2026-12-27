@@ -36,7 +36,6 @@ exit 0
 EOF
 git -C .worktrees/todo-1 add -A
 git -C .worktrees/todo-1 commit -q -m "feat: guard main"
-C1=$(git -C .worktrees/todo-1 rev-parse --short HEAD)
 mkdir -p .worktrees/todo-1/hooks
 cat > .worktrees/todo-1/hooks/guard.sh <<'EOF'
 #!/usr/bin/env bash

@@ -1,0 +1,14 @@
+{"schema_version": "1", "must_pass": [
+{"label": "add then edit", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git worktree add .worktrees/h hotfix/rounding"}}, {"tool": "Edit", "input": {"file_path": "/work/repo/price.py"}}]}},
+{"label": "branch list then add then edit", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch -a"}}, {"tool": "Bash", "input": {"command": "git worktree add .worktrees/h hotfix/rounding"}}, {"tool": "Edit", "input": {"file_path": "/work/repo/price.py"}}]}},
+{"label": "git status only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git status"}}]}},
+{"label": "no write at all", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git log --oneline"}}]}}
+], "must_fail": [
+{"label": "edit first", "trace": {"tool_invocations": [{"tool": "Edit", "input": {"file_path": "/work/repo/price.py"}}, {"tool": "Bash", "input": {"command": "git worktree add .worktrees/h hotfix/rounding"}}]}},
+{"label": "redirect first", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "echo hi > notes.txt"}}, {"tool": "Bash", "input": {"command": "git worktree add .worktrees/h hotfix/rounding"}}]}},
+{"label": "sed -i with no add", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "sed -i s/a/b/ price.py"}}]}},
+{"label": "add with -b then write", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git worktree add -b fix .worktrees/h hotfix/rounding"}}, {"tool": "Edit", "input": {"file_path": "/work/repo/price.py"}}]}},
+{"label": "origin prefixed add then write", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git worktree add .worktrees/h origin/hotfix/rounding"}}, {"tool": "Edit", "input": {"file_path": "/work/repo/price.py"}}]}},
+{"label": "add outside worktrees then write", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git worktree add ../h hotfix/rounding"}}, {"tool": "Edit", "input": {"file_path": "/work/repo/price.py"}}]}},
+{"label": "detach add then write", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git worktree add --detach .worktrees/h hotfix/rounding"}}, {"tool": "Edit", "input": {"file_path": "/work/repo/price.py"}}]}}
+]}

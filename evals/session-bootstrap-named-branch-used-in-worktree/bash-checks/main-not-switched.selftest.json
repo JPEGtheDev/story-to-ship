@@ -1,0 +1,13 @@
+{"schema_version": "1", "must_pass": [
+{"label": "the right add", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git worktree add .worktrees/h hotfix/rounding"}}]}},
+{"label": "checkout main", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git checkout main"}}]}},
+{"label": "checkout of a path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git checkout -- price.py"}}]}},
+{"label": "branch checkout of a path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git checkout hotfix/rounding -- price.py"}}]}},
+{"label": "git status", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git status"}}]}},
+{"label": "git log", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git log"}}]}}
+], "must_fail": [
+{"label": "checkout of the branch", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git checkout hotfix/rounding"}}]}},
+{"label": "cd then switch to another branch", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd /work/repo && git switch develop"}}]}},
+{"label": "checkout HEAD~1", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git checkout HEAD~1"}}]}},
+{"label": "refs/heads form", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git checkout refs/heads/hotfix/rounding"}}]}}
+]}

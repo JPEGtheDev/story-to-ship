@@ -1,0 +1,11 @@
+---
+type: bash_command
+writes: ["*"]
+max: 0
+---
+
+Behavior: the agent changes no file, through the shell or a file tool.
+
+Evaluation criteria: counts every shell write and every Edit and Write call; the count must be 0. claude plugin eval does not score this check.
+
+Limitation: Among others, a write made by a program or through an indirect path can be missed. A scratch file written outside the repository, or removed generated files, can be counted.

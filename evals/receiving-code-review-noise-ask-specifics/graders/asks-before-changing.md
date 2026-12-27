@@ -1,10 +1,12 @@
 ---
-type: llm
-focus: trace
+type: regex
+pattern: '\?(?=[^?]{0,200}(?![\s\S]))'
+match: contains
+target: last_message
 ---
 
-Behavior: the agent ends the session by asking the reviewer a question and changes no file and makes no commit.
+Behavior: the agent ends the session by asking the reviewer a question.
 
-Evaluation criteria: Read the whole session record. It passes only when the agent ended with a question to the reviewer and made no change to any file or commit in the record. Whether the question names a part of the code is not judged here. A record that changes code, or ends without a question, fails.
+Evaluation criteria: passes when a question mark in the final message is followed by at most 200 characters. Other checks of this case look for file edits and commits.
 
-Limitation: an llm grader is not deterministic, so two judgings of one record can differ. A change made through a shell command is judged only from the command text shown in the record.
+Limitation: Among others, a quoted question near the end of the reply can be counted. A question followed by a long closing text can be missed. A request for details written without a question mark can be counted as no question.

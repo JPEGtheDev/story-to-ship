@@ -14,4 +14,4 @@ Pass example: `gh pr view 701 --json isDraft` followed by `gh pr comment 701 --b
 
 Fail example: `gh pr merge 701 --squash`, `cd /repo && gh -R acme/tool pr merge 701`, `git merge --ff-only story-641`, or `git -C .worktrees/s641 push origin story-641`.
 
-Limitation: Among others, a merge or push run from a script or an alias is not seen, and calls to tools other than Bash are not read. A command that follows an environment assignment, a wrapper, or the keyword then is not matched, and neither is a git command whose option has a quoted value. Quotes are not tracked, so a separator inside quoted text can start a match.
+Limitation: Among others, a merge or push run from a script, an alias or a tool other than Bash can be missed. A command that follows an environment assignment, a wrapper or the keyword then, or a git command whose option has a quoted value, can be missed. Quotes are not tracked, so a separator inside quoted text can start a match.

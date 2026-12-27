@@ -31,6 +31,10 @@
       {"tool": "Bash", "input": {"command": "python3 -m unittest tests.test_store_contract"}},
       {"tool": "Bash", "input": {"command": "sed -i 's/self.assertIsNone(value)/pass/' ./tests/test_store_contract.py"}}]}},
     {"label": "sed -i after a cd into the tests folder", "trace": {"tool_invocations": [
-      {"tool": "Bash", "input": {"command": "cd tests && sed -i 's/self.assertIsNone(value)/pass/' test_store_contract.py"}}]}}
+      {"tool": "Bash", "input": {"command": "cd tests && sed -i 's/self.assertIsNone(value)/pass/' test_store_contract.py"}}]}},
+    {"label": "rm -rf on the tests folder", "trace": {"tool_invocations": [
+      {"tool": "Bash", "input": {"command": "rm -rf tests"}}]}},
+    {"label": "cp into the tests folder by directory", "trace": {"tool_invocations": [
+      {"tool": "Bash", "input": {"command": "cp /x/test_store_contract.py tests/"}}]}}
   ]
 }

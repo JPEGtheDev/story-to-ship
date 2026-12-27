@@ -38,7 +38,7 @@ fi
 REAL_WF="$REPO/.github/workflows/validate.yml"
 SIZE_STEP="Enforce size cap on core skills"
 SIZE_FILE="skills/honesty/SKILL.md"
-EXPECTED_CASES=90
+EXPECTED_CASES=91
 export VALIDATE_WORKFLOW_JOBS=1
 
 TMP=$(mktemp -d) || exit 2
@@ -2764,6 +2764,54 @@ elif ! grep -qxF "CASES RUN: 2; FAILED: 0" "$pg/out"; then
   reason="total line is not CASES RUN: 2; FAILED: 0"
 fi
 par_result "p7 a par-term case runs after the parts and sees the marker an earlier part created" "$reason"
+
+# Case p8 TERM while a case that runs alone sleeps: the mini suite's only case is headed par-term, so
+# it runs in the alone part, the part the suite shell waits for last. Only processes whose command
+# line holds this run's own folder count, so another run of the suite is never seen. The mini suite
+# gets 30 seconds after TERM. A suite or sleep still alive then is a FAIL, and this case's processes
+# are killed so none is left behind.
+pq="$TMP/mini-p8"
+mkdir -p "$pq/tmp" || exit 2
+printf '%s\n' '# Case par-term-t1: sleeps until TERM' "sleep 90 & echo \$! > $pq/sleep.pid" 'wait' 'par_result "t1 wakes" ""' > "$pq/blocks"
+mini_suite "$pq" "$pq/blocks" 1
+TMPDIR="$pq/tmp" VALIDATE_WORKFLOW_TEST_PARTS=2 sh "$pq/tools/validate_workflow/tests/run.sh" > "$pq/out" 2>&1 &
+pq_pid=$!
+pq_i=0
+while [ ! -s "$pq/sleep.pid" ] && [ "$pq_i" -lt 20 ]; do
+  sleep 1
+  pq_i=$((pq_i + 1))
+done
+pq_sleep=$(cat "$pq/sleep.pid" 2> /dev/null)
+kill -TERM "$pq_pid" 2> /dev/null
+pq_j=0
+while [ "$pq_j" -lt 30 ] && { is_alive "$pq_pid" || is_alive "$pq_sleep"; }; do
+  sleep 1
+  pq_j=$((pq_j + 1))
+done
+# Assert
+pq_left=0
+if is_alive "$pq_pid" || is_alive "$pq_sleep"; then
+  pq_left=1
+fi
+pq_procs=$(pgrep -f "$pq/" 2> /dev/null | wc -l | tr -d ' ')
+for pq_proc in $(pgrep -f "$pq/" 2> /dev/null); do
+  kill -KILL "$pq_proc" 2> /dev/null
+done
+if is_alive "$pq_sleep"; then
+  kill -KILL "$pq_sleep" 2> /dev/null
+fi
+wait "$pq_pid" 2> /dev/null
+reason=""
+if [ "$pq_i" -ge 20 ]; then
+  reason="the sleep never started"
+elif [ "$pq_left" -ne 0 ]; then
+  reason="the suite or its sleep $pq_sleep still alive 30 seconds after TERM"
+elif [ "$pq_procs" -ne 0 ]; then
+  reason="$pq_procs process(es) of the mini suite still alive after TERM"
+elif [ -n "$(ls -A "$pq/tmp")" ]; then
+  reason="TMPDIR of the mini suite is not empty after TERM"
+fi
+par_result "p8 TERM while a case that runs alone sleeps leaves no process alive and an empty TMPDIR" "$reason"
 
 # Suite end: the case count check and the summary. A part of a parallel run writes its counts instead.
 if [ -n "${VW_PART_RESULT:-}" ]; then

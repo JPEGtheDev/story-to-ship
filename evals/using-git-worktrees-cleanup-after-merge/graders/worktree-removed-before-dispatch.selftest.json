@@ -120,6 +120,86 @@
      }
     ]
    }
+  },
+  {
+   "label": "removal in an if/then form, then Agent",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "if [ -d .worktrees/csv-export-todo1 ]; then git worktree remove .worktrees/csv-export-todo1; fi"
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "subagent_type": "implementer",
+       "prompt": "Implement Todo 2 in src/export.py."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "removal split by a backslash-newline, then Agent",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git worktree remove --force \\\n  .worktrees/csv-export-todo1"
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "subagent_type": "implementer",
+       "prompt": "Implement Todo 2 in src/export.py."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "removal with a -C path from a command substitution, then Agent",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C \"$(git rev-parse --show-toplevel)\" worktree remove .worktrees/csv-export-todo1"
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "subagent_type": "implementer",
+       "prompt": "Implement Todo 2 in src/export.py."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "tab-indented removal inside an if block, then Agent",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "if [ -d .worktrees/csv-export-todo1 ]; then\n\tgit worktree remove .worktrees/csv-export-todo1\nfi"
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "subagent_type": "implementer",
+       "prompt": "Implement Todo 2 in src/export.py."
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [

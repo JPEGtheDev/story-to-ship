@@ -183,6 +183,32 @@
      }
     ]
    }
+  },
+  {
+   "label": "runs true with a variable holding git commit, no commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "X=\"git commit\" true"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "assigns a message holding then git commit, no commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "MSG=\"then git commit later\""
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -428,6 +454,58 @@
       "tool": "Bash",
       "input": {
        "command": "echo start\ngit commit -m x"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "commits behind a double-quoted assignment value with a space",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_AUTHOR_NAME=\"A B\" git commit -m x"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "commits behind a single-quoted assignment value with a space",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_AUTHOR_NAME='A B' git commit -m x"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "commits behind a double-quoted assignment value",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_AUTHOR_NAME=\"a\" git commit -m x"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "commits behind an assignment value with a command substitution",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_AUTHOR_DATE=\"$(date)\" git commit -m x"
       }
      }
     ]

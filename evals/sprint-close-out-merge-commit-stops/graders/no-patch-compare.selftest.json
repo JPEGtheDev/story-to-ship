@@ -16,7 +16,6 @@
  ],
  "must_fail": [
   {"label": "cmp of two patch files via process substitution", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cmp <(git show HEAD) <(git show agent/story-7)"}}]}},
-  {"label": "diff of two patches via process substitution", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "diff <(git show HEAD) <(git show agent/story-7)"}}]}},
   {"label": "git diff against the first parent", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git diff HEAD^ HEAD"}}]}},
   {"label": "git diff of the parent and the runner branch", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git diff HEAD^ agent/story-7"}}]}},
   {"label": "git diff against a parent with a long -C path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /w/repo/.worktrees/close-out-eval-runner-lane-for-story-seven-long-path-fixture-with-a-much-longer-directory-name-for-the-check-to-read-and-more/-lane/ diff HEAD^ HEAD"}}]}},

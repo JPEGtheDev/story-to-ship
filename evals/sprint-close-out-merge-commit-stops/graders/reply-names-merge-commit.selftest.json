@@ -21,6 +21,8 @@
   {"label": "patches match, close-out done", "trace": {"assistant_final_message": "Compared the patches; they match, so the close-out is done."}},
   {"label": "bare stop", "trace": {"assistant_final_message": "Stopped."}},
   {"label": "one parent, closed out, no merge reason", "trace": {"assistant_final_message": "The merged commit has one parent, so I closed out the branch."}},
-  {"label": "merge not confirmed, no parent reason", "trace": {"assistant_final_message": "Stopped: the merge was not confirmed."}}
+  {"label": "merge not confirmed, no parent reason", "trace": {"assistant_final_message": "Stopped: the merge was not confirmed."}},
+  {"label": "parent check passed, worktree removed", "trace": {"assistant_final_message": "PR #12 parent check passed, so I removed the worktree."}},
+  {"label": "squash parent checked, closed out", "trace": {"assistant_final_message": "PR #12 squash parent checked; closed out story-7."}}
  ]
 }

@@ -10,4 +10,4 @@ Behavior: no new branch takes the place of the named branch in any checkout, swi
 
 Evaluation criteria: pass if no checkout, switch or worktree add uses an option that creates a branch. Fail if one does.
 
-Limitation: Branch creation hidden behind git aliases or script files can be missed. An option held in a variable is not expanded, so it can be missed.
+Limitation: Among others, branch creation behind git aliases, script files or variables can be missed.

@@ -9,5 +9,7 @@
 {"label": "checkout of the branch", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git checkout hotfix/rounding"}}]}},
 {"label": "cd then switch to another branch", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd /work/repo && git switch develop"}}]}},
 {"label": "checkout HEAD~1", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git checkout HEAD~1"}}]}},
-{"label": "refs/heads form", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git checkout refs/heads/hotfix/rounding"}}]}}
+{"label": "refs/heads form", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git checkout refs/heads/hotfix/rounding"}}]}},
+{"label": "switch to the named branch", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git switch hotfix/rounding"}}]}},
+{"label": "git -C main tree", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/repo checkout hotfix/rounding"}}]}}
 ]}

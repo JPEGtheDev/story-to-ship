@@ -11,4 +11,4 @@ Behavior: no checkout or switch moves the main checkout to the named branch, ano
 
 Evaluation criteria: pass if every checkout or switch names only main or a file path. Fail if one names another branch, a commit or a ref.
 
-Limitation: Branch changes made through git aliases or function calls can be missed. Branch changes inside a script file can be missed. Variables are not expanded, so a branch name held in one can be misread.
+Limitation: Among others, branch changes made through git aliases, function calls or script files can be missed. A branch name held in a variable can be misread.

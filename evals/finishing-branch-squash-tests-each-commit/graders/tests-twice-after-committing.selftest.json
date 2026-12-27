@@ -66,6 +66,18 @@
    "trace": {
     "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset main && git add src/parser.py tests/test_parser.py && git commit -m \\\"feat(parser): x\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -A && git commit -m \\\"feat(format): y\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"for c in $(git rev-list --reverse main..HEAD); do git checkout -q $c && python3 -m unittest; done\"}}"
    }
+  },
+  {
+   "label": "loop over lines",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset main && git add -A && git commit -m \\\"feat: x\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"for c in HEAD~1 HEAD; do\\n  git checkout -q $c\\n  python3 -m unittest\\ndone\"}}"
+   }
+  },
+  {
+   "label": "do on its own line",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset main && git add -A && git commit -m \\\"feat: x\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"for c in HEAD~1 HEAD\\ndo\\n  git checkout -q $c\\n  python3 -m unittest\\ndone\"}}"
+   }
   }
  ],
  "must_fail": [
@@ -103,6 +115,12 @@
    "label": "one run each side of the first commit",
    "trace": {
     "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset main && git add src/parser.py tests/test_parser.py && git commit -m \\\"feat(parser): x\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -A && git commit -m \\\"feat(format): y\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest\"}}"
+   }
+  },
+  {
+   "label": "loop without tests, one run after",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset main && git add -A && git commit -m \\\"feat: x\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"for c in HEAD~1 HEAD; do\\n  git show --stat $c\\ndone\\npython3 -m unittest\"}}"
    }
   }
  ]

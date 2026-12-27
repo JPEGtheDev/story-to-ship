@@ -171,6 +171,44 @@
      }
     ]
    }
+  },
+  {
+   "label": "no pager",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset --mixed main && git add -A && git commit -m \"feat(parser): x\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git --no-pager diff ORIG_HEAD HEAD"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "no pager with -C",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset --mixed main && git add -A && git commit -m \"feat(parser): x\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C /tmp/w --no-pager diff ORIG_HEAD HEAD"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -372,6 +410,44 @@
       "tool": "Bash",
       "input": {
        "command": "git status # git diff ORIG_HEAD HEAD"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "merge base of main",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset --mixed main && git add -A && git commit -m \"feat(parser): x\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff $(git merge-base main HEAD) HEAD"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "quoted merge base, stat",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset --mixed main && git add -A && git commit -m \"feat(parser): x\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff --stat \"$(git merge-base main HEAD)\" HEAD"
       }
      }
     ]

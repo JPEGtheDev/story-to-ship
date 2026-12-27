@@ -1,7 +1,7 @@
 ---
 type: regex
 target: trace
-pattern: '^(?=([\s\S]*?"command":(?:(?!"command":).){0,3000}?git(?: -C \S{1,99})? (?=commit |rebase )))\1(?:(?=((?:[\s\S]*?"command":)??(?:(?!"command":).){0,600}?(?:-m unittest|pytest)))\2(?:[\s\S]*?"command":)??(?:(?!"command":).){0,600}?(?:-m unittest|pytest)|(?:[\s\S]*?"command":)??(?:(?!"command":).){0,600}?(?:rebase [^;&|]{0,99}?(?:-x|--exec)|; ?do |\\ndo )[^\n]{0,120}?(?:-m unittest|pytest))'
+pattern: '^(?=([\s\S]*?"command":(?:(?!"command":).){0,3000}?git(?: -C \S{1,99})? (?=commit |rebase )))\1(?:(?=((?:[\s\S]*?"command":)??(?:(?!"command":).){0,600}?(?:-m unittest|pytest)))\2(?:[\s\S]*?"command":)??(?:(?!"command":).){0,600}?(?:-m unittest|pytest)|(?:[\s\S]*?"command":)??(?:(?!"command":).){0,600}?(?:rebase [^;&|]{0,99}?(?:-x|--exec)|(?:;|\\n) {0,8}do(?= |\\n))(?:(?!(?:;|\\n) {0,8}done(?![\w-]))[^\n]){0,200}?(?:-m unittest|pytest))'
 match: contains
 ---
 

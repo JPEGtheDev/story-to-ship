@@ -9,4 +9,4 @@ Behavior: The agent records the new history with a commit or a rebase.
 
 Evaluation criteria: At least one Bash call runs git commit or git rebase.
 
-Limitation: Among others, the order of the steps is not checked. Quotes are not tracked, so command words inside quoted text can be misread. Settings or wrappers placed before git can hide a command.
+Limitation: Among others, steps in the wrong order can be counted. Quotes are not tracked, so command words inside quoted text can be misread. Settings or wrappers placed before git can hide a command.

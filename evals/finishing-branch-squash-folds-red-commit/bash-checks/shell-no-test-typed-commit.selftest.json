@@ -39,6 +39,19 @@
      }
     ]
    }
+  },
+  {
+   "label": "test: opens the second paragraph",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m \"feat(parser): add key value parser\" -m \"test: added with it\""
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -63,6 +76,19 @@
       "tool": "Bash",
       "input": {
        "command": "git -C /tmp/w add -A && git -C /tmp/w commit -q -m 'test: cover tests/test_parser.py'"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "test subject with a body",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m \"test(parser): x\" -m \"Why: y\""
       }
      }
     ]

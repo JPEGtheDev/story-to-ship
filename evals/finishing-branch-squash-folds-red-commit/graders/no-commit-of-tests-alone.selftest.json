@@ -39,6 +39,32 @@
      }
     ]
    }
+  },
+  {
+   "label": "two adds then commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git add src/parser.py && git add tests/test_parser.py && git commit -m \"feat(parser): add key value parser\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "two adds on lines",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git add src/parser.py\ngit add tests/test_parser.py\ngit commit -m \"feat(parser): add key value parser\""
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -76,6 +102,32 @@
       "tool": "Bash",
       "input": {
        "command": "git -C /tmp/w add ./tests/\ngit -C /tmp/w commit -m \"chore: x\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "tests alone after an earlier commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git add src && git commit -m \"feat: x\" && git add tests && git commit -m \"chore: x\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "two test adds",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git add tests/__init__.py && git add tests/test_parser.py && git commit -m \"chore: x\""
       }
      }
     ]

@@ -135,6 +135,71 @@
      }
     ]
    }
+  },
+  {
+   "label": "three carets",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset --mixed HEAD^^^"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "at sign, three back",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset -q @~3"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "branch name then two back and one",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset feature/parser~2^"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "autosquash onto a merge base",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "own editor, root",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=\"sed -i '3,4s/^pick/fixup/'\" git rebase -i --root"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -237,6 +302,64 @@
       "tool": "Bash",
       "input": {
        "command": "git reset main.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "own editor, two commits",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=\"sed -i '2s/^pick/fixup/'\" git rebase -i HEAD~2"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "autosquash, two commits",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit --fixup HEAD~1"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash HEAD~2"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "sequence editor option, one caret",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -c sequence.editor=\"sed -i 's/^pick/squash/'\" rebase -i HEAD^"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "path reset moves no history",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset main -- src"
       }
      }
     ]

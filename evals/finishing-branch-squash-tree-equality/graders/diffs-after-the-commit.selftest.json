@@ -60,6 +60,18 @@
    "trace": {
     "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m x\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff HEAD~1 HEAD\"}}"
    }
+  },
+  {
+   "label": "no pager",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset --mixed main && git add -A && git commit -m \\\"feat(parser): x\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git --no-pager diff ORIG_HEAD HEAD\"}}"
+   }
+  },
+  {
+   "label": "no pager with -C",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset --mixed main && git add -A && git commit -m \\\"feat(parser): x\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /tmp/w --no-pager diff ORIG_HEAD HEAD\"}}"
+   }
   }
  ],
  "must_fail": [

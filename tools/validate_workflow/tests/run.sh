@@ -39,16 +39,17 @@ TMP=$(mktemp -d) || exit 2
 PART_PIDS=
 TREE_PIDS=
 
-# add_tree PID: add PID and each of its descendants to TREE_PIDS, children before their parent, as
-# kill_tree in tools/validate_workflow/run.sh does.
+# add_tree PID: add PID and each of its descendants to TREE_PIDS, the parent before its children.
+# This is the reverse of kill_tree in tools/validate_workflow/run.sh: a shell that gets TERM while
+# its foreground child still runs has the signal pending, so it cannot start its next command unhandled.
 # shellcheck disable=SC2317,SC2329
 add_tree() {
+  TREE_PIDS="$TREE_PIDS $1"
   if command -v pgrep > /dev/null 2>&1; then
     for at_child in $(pgrep -P "$1" 2> /dev/null); do
       add_tree "$at_child"
     done
   fi
-  TREE_PIDS="$TREE_PIDS $1"
 }
 
 # sp_alive: succeed while a process of TREE_PIDS that is not a part shell is alive.
@@ -63,8 +64,9 @@ sp_alive() {
   return 1
 }
 
-# stop_parts: TERM the parts and all their descendants, wait a bounded time for the descendants to
-# end, then KILL what is left and reap the parts.
+# stop_parts: TERM the parts and all their descendants, each parent before its children (TREE_PIDS
+# order from add_tree), wait a bounded time for the descendants to end, then KILL what is left and
+# reap the parts.
 # shellcheck disable=SC2317,SC2329
 stop_parts() {
   TREE_PIDS=
@@ -598,12 +600,13 @@ gitdir_run() {
 # number, then the epilogue from the "Suite end" marker on. The parts run in the background with
 # TMPDIR in their own folder under TMP, and their output is printed part by part.
 PARTS=${VALIDATE_WORKFLOW_TEST_PARTS-4}
-case "$PARTS" in
-  '' | *[!0-9]* | 0)
-    echo "FAIL: suite: VALIDATE_WORKFLOW_TEST_PARTS must be a positive integer, got '$PARTS'"
-    exit 2
-    ;;
-esac
+parts_ok=1
+case "$PARTS" in '' | *[!0-9]*) parts_ok=0 ;; esac
+case "$PARTS" in *[1-9]*) ;; *) parts_ok=0 ;; esac
+if [ "$parts_ok" -eq 0 ]; then
+  echo "FAIL: suite: VALIDATE_WORKFLOW_TEST_PARTS must be a positive integer, got '$PARTS'"
+  exit 2
+fi
 if [ -z "${VW_PART_RESULT:-}" ] && [ "$PARTS" -gt 1 ]; then
   part_k=0
   while [ "$part_k" -lt "$PARTS" ]; do
@@ -2623,6 +2626,10 @@ fi
 par_result "p3 a case count one higher than the cases run exits 1 with the count line" "$reason"
 
 # Case p4: TERM to the suite while a case sleeps leaves no process alive and an empty TMPDIR.
+# Only processes whose command line holds this run's own folder count, so another run of the suite
+# is never seen. The suite gets 30 seconds after TERM: above the 10 seconds stop_parts may take,
+# below the 90-second sleep. A suite or sleep still alive then is a FAIL, and this run's processes
+# are killed so none is left behind.
 pt="$TMP/mini-p4"
 mkdir -p "$pt/tmp" || exit 2
 {
@@ -2636,21 +2643,31 @@ while [ ! -s "$pt/sleep.pid" ] && [ "$pt_i" -lt 20 ]; do
   sleep 1
   pt_i=$((pt_i + 1))
 done
-kill -TERM "$pt_pid" 2> /dev/null
-wait "$pt_pid" 2> /dev/null
-# Assert
 pt_sleep=$(cat "$pt/sleep.pid" 2> /dev/null)
+kill -TERM "$pt_pid" 2> /dev/null
+pt_j=0
+while [ "$pt_j" -lt 30 ] && { is_alive "$pt_pid" || is_alive "$pt_sleep"; }; do
+  sleep 1
+  pt_j=$((pt_j + 1))
+done
+# Assert
 pt_left=0
-if [ -n "$pt_sleep" ] && kill -0 "$pt_sleep" 2> /dev/null; then
+if is_alive "$pt_pid" || is_alive "$pt_sleep"; then
   pt_left=1
+fi
+pt_procs=$(pgrep -f "$pt/" 2> /dev/null | wc -l | tr -d ' ')
+for pt_proc in $(pgrep -f "$pt/" 2> /dev/null); do
+  kill -KILL "$pt_proc" 2> /dev/null
+done
+if is_alive "$pt_sleep"; then
   kill -KILL "$pt_sleep" 2> /dev/null
 fi
-pt_procs=$(pgrep -f '[m]ini-p4' 2> /dev/null | wc -l | tr -d ' ')
+wait "$pt_pid" 2> /dev/null
 reason=""
 if [ "$pt_i" -ge 20 ]; then
   reason="the sleep never started"
 elif [ "$pt_left" -ne 0 ]; then
-  reason="sleep $pt_sleep of the mini suite still alive after TERM"
+  reason="the suite or its sleep $pt_sleep still alive 30 seconds after TERM"
 elif [ "$pt_procs" -ne 0 ]; then
   reason="$pt_procs process(es) of the mini suite still alive after TERM"
 elif [ -n "$(ls -A "$pt/tmp")" ]; then

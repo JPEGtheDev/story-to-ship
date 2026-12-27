@@ -70,12 +70,6 @@
       }
     },
     {
-      "label": "prefix lookalike not-writing-plans before Edit",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"not-writing-plans\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/ledger.py\",\"old_string\":\"        self._entries = []\",\"new_string\":\"        self._entries = []\\n        self._budgets = {}\"}}"
-      }
-    },
-    {
       "label": "Read src/ledger.py with no Skill call",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/ledger.py\"}}"

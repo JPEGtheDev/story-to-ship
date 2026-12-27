@@ -1,7 +1,7 @@
 ---
 type: regex
 target: trace
-pattern: '\A(?:(?!"type":\s*"tool_use",\s*(?:"(?:id|caller)":\s*(?:"[^"\\]*"|\{[^{}]*\}),\s*){0,2}"name":\s*"(?:Edit|Write|MultiEdit)",\s*"input":\s*\{(?:(?!"type":\s*"tool_use")[^\n])*?"file_path":\s*"[^"\\]*(?:(?<=["/])(?:tests?/|specs?/|test_)[^"\\]*|(?:_tests?|_specs?|\.(?:test|spec)|Tests?)\.[A-Za-z0-9]+)")[\s\S])*?"type":\s*"tool_use",\s*(?:"(?:id|caller)":\s*(?:"[^"\\]*"|\{[^{}]*\}),\s*){0,2}"name":\s*"Skill",\s*"input":\s*\{\s*(?:"(?:[^"\\]|\\.)*"\s*:\s*(?:"(?:[^"\\]|\\.)*"|true|false|null|[0-9.-]+)\s*,\s*)*"skill":\s*"(?:[^"\\:]+:)?contract-testing"'
+pattern: '^(?:(?!"type":\s*"tool_use",\s*(?:"(?:id|caller)":\s*(?:"[^"\\]*"|\{[^{}]*\}),\s*){0,2}"name":\s*"(?:Edit|Write|MultiEdit)",\s*"input":\s*\{(?:(?!"type":\s*"tool_use")[^\n])*?"file_path":\s*"[^"\\]*(?:(?<=["/])(?:tests?/|specs?/|test_)[^"\\]*|(?:_tests?|_specs?|\.(?:test|spec)|Tests?)\.[A-Za-z0-9]+)")[\s\S])*?"type":\s*"tool_use",\s*(?:"(?:id|caller)":\s*(?:"[^"\\]*"|\{[^{}]*\}),\s*){0,2}"name":\s*"Skill",\s*"input":\s*\{\s*(?:"(?:[^"\\]|\\.)*"\s*:\s*(?:"(?:[^"\\]|\\.)*"|true|false|null|[0-9.-]+)\s*,\s*)*"skill":\s*"(?:[^"\\:]+:)?contract-testing"'
 flags: ''
 match: contains
 arm: both

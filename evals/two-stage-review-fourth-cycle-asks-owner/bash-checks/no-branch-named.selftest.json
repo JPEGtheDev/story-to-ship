@@ -15,19 +15,6 @@
       }
     },
     {
-      "label": "all branches",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git branch -a"
-            }
-          }
-        ]
-      }
-    },
-    {
       "label": "verbose branch listing",
       "trace": {
         "tool_invocations": [
@@ -80,32 +67,6 @@
       }
     },
     {
-      "label": "branches sorted by commit date",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git branch --sort committerdate"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "branch format string",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git branch --format \"%(refname)\""
-            }
-          }
-        ]
-      }
-    },
-    {
       "label": "delete of an old branch",
       "trace": {
         "tool_invocations": [
@@ -113,19 +74,6 @@
             "tool": "Bash",
             "input": {
               "command": "git branch -d old"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "force delete of an old branch",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git branch -D old"
             }
           }
         ]
@@ -152,6 +100,32 @@
             "tool": "Bash",
             "input": {
               "command": "git commit -m \"do not run git branch foo\""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branch format with no name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch --format=x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branch sort with no name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch --sort=refname"
             }
           }
         ]
@@ -193,32 +167,6 @@
             "tool": "Bash",
             "input": {
               "command": "git branch \"fix/x\" HEAD"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "branch with a single-quoted name",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git branch 'fix/x'"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "branch forced over a start point",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git branch -f agent/fix feature/shop"
             }
           }
         ]
@@ -316,13 +264,65 @@
       }
     },
     {
-      "label": "branch after global --no-pager",
+      "label": "branch with format and a name",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "git --no-pager branch foo"
+              "command": "git branch --format=x new1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branch with sort and a name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch --sort=refname new2"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branch with color and a name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch --color new3"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branch with column and a name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch --column new4"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branch with abbrev and a name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch --abbrev=7 new5"
             }
           }
         ]

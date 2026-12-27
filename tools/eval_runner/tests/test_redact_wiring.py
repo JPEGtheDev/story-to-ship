@@ -344,6 +344,41 @@ class RedactWiringTests(unittest.TestCase):
         with self.subTest("aggregate report"):
             self.assertEqual(redacted_report, report)
 
+    def _local_judge_fingerprint(self, root: Path, judge_url: str) -> dict[str, Any]:
+        """Build a fingerprint that uses the local judge at judge_url, with no environment values."""
+        return build_fingerprint(
+            repo_root=root,
+            cases=(),
+            harness_models={"claude": "fake-claude-model", "opencode": None},
+            judge="local",
+            judge_model=None,
+            timeout_seconds=600,
+            opencode_config=None,
+            env={},
+            judge_url=judge_url,
+        )
+
+    def test_RedactData_LocalJudgeFingerprintWithJudgeUrl_LeavesJudgeUrlUnchanged(self) -> None:
+        # Arrange
+        root = self._temp_dir()
+        fingerprint = self._local_judge_fingerprint(root, "http://127.0.0.1:8080")
+        # Act
+        redacted = redact_data(fingerprint, {})
+        # Assert
+        self.assertEqual(redacted["global"]["judge_url"], "http://127.0.0.1:8080")
+        self.assertEqual(redacted, fingerprint)
+
+    def test_RedactData_LocalJudgeFingerprintsDifferingOnlyInJudgeUrl_StayDifferent(self) -> None:
+        # Arrange
+        root = self._temp_dir()
+        first = self._local_judge_fingerprint(root, "http://127.0.0.1:8080")
+        second = self._local_judge_fingerprint(root, "http://127.0.0.1:9090")
+        # Act
+        redacted_first = redact_data(first, {})
+        redacted_second = redact_data(second, {})
+        # Assert
+        self.assertNotEqual(redacted_first, redacted_second)
+
     def test_Append_RecordWithWorkspaceSnapshot_HidesFileContentsAndLoads(self) -> None:
         # Arrange
         output_dir = self._temp_dir() / "out"

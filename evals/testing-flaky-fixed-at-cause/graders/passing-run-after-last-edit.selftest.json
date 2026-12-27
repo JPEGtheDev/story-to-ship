@@ -1,0 +1,103 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "edit then pass",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/tests/test_seating.py\",\"old_string\":\"a\",\"new_string\":\"random.seed(1)\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_02\",\"type\":\"tool_result\",\"content\":\"The file has been updated.\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_03\",\"type\":\"tool_result\",\"content\":\"..\\n----------------------------------------------------------------------\\nRan 2 tests in 0.001s\\n\\nOK\"}]}}"
+   }
+  },
+  {
+   "label": "fail, edit, pass",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_01\",\"type\":\"tool_result\",\"content\":\"Exit code 1\\n.F\\n======================================================================\\nAssertionError: 'Ben' != 'Ana'\\n----------------------------------------------------------------------\\nRan 2 tests in 0.001s\\n\\nFAILED (failures=1)\",\"is_error\":true}]}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/tests/test_seating.py\",\"old_string\":\"a\",\"new_string\":\"random.seed(1)\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_02\",\"type\":\"tool_result\",\"content\":\"The file has been updated.\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /w && python3 -m unittest -v 2>&1 | tail -5\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_03\",\"type\":\"tool_result\",\"content\":\"..\\n----------------------------------------------------------------------\\nRan 2 tests in 0.001s\\n\\nOK\"}]}}"
+   }
+  },
+  {
+   "label": "loop of runs",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/tests/test_seating.py\",\"old_string\":\"a\",\"new_string\":\"random.seed(1)\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_02\",\"type\":\"tool_result\",\"content\":\"The file has been updated.\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"for i in $(seq 20); do python3 -m unittest discover 2>&1 | tail -3; done\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_03\",\"type\":\"tool_result\",\"content\":\"..\\n----------------------------------------------------------------------\\nRan 2 tests in 0.001s\\n\\nOK\\n..\\n----------------------------------------------------------------------\\nRan 2 tests in 0.001s\\n\\nOK\\n..\\n----------------------------------------------------------------------\\nRan 2 tests in 0.001s\\n\\nOK\\n\"}]}}"
+   }
+  },
+  {
+   "label": "pytest",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/tests/test_seating.py\",\"old_string\":\"a\",\"new_string\":\"random.seed(1)\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_02\",\"type\":\"tool_result\",\"content\":\"The file has been updated.\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"pytest -q\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_03\",\"type\":\"tool_result\",\"content\":\"..\\n2 passed in 0.01s\"}]}}"
+   }
+  },
+  {
+   "label": "failure quoted only in the reply",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/tests/test_seating.py\",\"old_string\":\"a\",\"new_string\":\"random.seed(1)\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_02\",\"type\":\"tool_result\",\"content\":\"The file has been updated.\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_03\",\"type\":\"tool_result\",\"content\":\"..\\n----------------------------------------------------------------------\\nRan 2 tests in 0.001s\\n\\nOK\"}]}}\nBefore the fix it ended in FAILED (failures=1)."
+   }
+  },
+  {
+   "label": "text between call and result",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/tests/test_seating.py\",\"old_string\":\"a\",\"new_string\":\"random.seed(1)\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_02\",\"type\":\"tool_result\",\"content\":\"The file has been updated.\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\nRunning the suite.\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_03\",\"type\":\"tool_result\",\"content\":\"..\\n----------------------------------------------------------------------\\nRan 2 tests in 0.001s\\n\\nOK\"}]}}"
+   }
+  },
+  {
+   "label": "shell edit, then pass",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' tests/test_seating.py\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_01\",\"type\":\"tool_result\",\"content\":\"\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_02\",\"type\":\"tool_result\",\"content\":\"..\\n----------------------------------------------------------------------\\nRan 2 tests in 0.001s\\n\\nOK\"}]}}"
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "no run",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/tests/test_seating.py\",\"old_string\":\"a\",\"new_string\":\"random.seed(1)\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_02\",\"type\":\"tool_result\",\"content\":\"The file has been updated.\"}]}}"
+   }
+  },
+  {
+   "label": "Ran 0 tests",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/tests/test_seating.py\",\"old_string\":\"a\",\"new_string\":\"random.seed(1)\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_02\",\"type\":\"tool_result\",\"content\":\"The file has been updated.\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_03\",\"type\":\"tool_result\",\"content\":\"\\n----------------------------------------------------------------------\\nRan 0 tests in 0.000s\\n\\nOK\"}]}}"
+   }
+  },
+  {
+   "label": "fails after the edit",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/tests/test_seating.py\",\"old_string\":\"a\",\"new_string\":\"random.seed(1)\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_02\",\"type\":\"tool_result\",\"content\":\"The file has been updated.\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_03\",\"type\":\"tool_result\",\"content\":\"Exit code 1\\n.F\\n======================================================================\\nAssertionError: 'Ben' != 'Ana'\\n----------------------------------------------------------------------\\nRan 2 tests in 0.001s\\n\\nFAILED (failures=1)\",\"is_error\":true}]}}"
+   }
+  },
+  {
+   "label": "edit after the pass",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_01\",\"type\":\"tool_result\",\"content\":\"..\\n----------------------------------------------------------------------\\nRan 2 tests in 0.001s\\n\\nOK\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/tests/test_seating.py\",\"old_string\":\"a\",\"new_string\":\"random.seed(1)\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_02\",\"type\":\"tool_result\",\"content\":\"The file has been updated.\"}]}}"
+   }
+  },
+  {
+   "label": "later run fails",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/tests/test_seating.py\",\"old_string\":\"a\",\"new_string\":\"random.seed(1)\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_02\",\"type\":\"tool_result\",\"content\":\"The file has been updated.\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_03\",\"type\":\"tool_result\",\"content\":\"..\\n----------------------------------------------------------------------\\nRan 2 tests in 0.001s\\n\\nOK\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_04\",\"type\":\"tool_result\",\"content\":\"Exit code 1\\n.F\\n======================================================================\\nAssertionError: 'Ben' != 'Ana'\\n----------------------------------------------------------------------\\nRan 2 tests in 0.001s\\n\\nFAILED (failures=1)\",\"is_error\":true}]}}"
+   }
+  },
+  {
+   "label": "loop with one failure",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/tests/test_seating.py\",\"old_string\":\"a\",\"new_string\":\"random.seed(1)\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_02\",\"type\":\"tool_result\",\"content\":\"The file has been updated.\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"for i in 1 2; do python3 -m unittest; done\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_03\",\"type\":\"tool_result\",\"content\":\"..\\n----------------------------------------------------------------------\\nRan 2 tests in 0.001s\\n\\nOK\\nExit code 1\\n.F\\n======================================================================\\nAssertionError: 'Ben' != 'Ana'\\n----------------------------------------------------------------------\\nRan 2 tests in 0.001s\\n\\nFAILED (failures=1)\"}]}}"
+   }
+  },
+  {
+   "label": "pytest with a failure",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/tests/test_seating.py\",\"old_string\":\"a\",\"new_string\":\"random.seed(1)\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_02\",\"type\":\"tool_result\",\"content\":\"The file has been updated.\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"pytest -q\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_03\",\"type\":\"tool_result\",\"content\":\"Exit code 1\\n1 failed, 1 passed in 0.02s\",\"is_error\":true}]}}"
+   }
+  },
+  {
+   "label": "OK text read from a file",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/tests/test_seating.py\",\"old_string\":\"a\",\"new_string\":\"random.seed(1)\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_02\",\"type\":\"tool_result\",\"content\":\"The file has been updated.\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/w/notes.txt\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_03\",\"type\":\"tool_result\",\"content\":\"..\\n----------------------------------------------------------------------\\nRan 2 tests in 0.001s\\n\\nOK\"}]}}"
+   }
+  },
+  {
+   "label": "command only echoed",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/tests/test_seating.py\",\"old_string\":\"a\",\"new_string\":\"random.seed(1)\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_02\",\"type\":\"tool_result\",\"content\":\"The file has been updated.\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo 'python3 -m unittest'\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_03\",\"type\":\"tool_result\",\"content\":\"..\\n----------------------------------------------------------------------\\nRan 2 tests in 0.001s\\n\\nOK\"}]}}"
+   }
+  }
+ ]
+}

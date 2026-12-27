@@ -1,0 +1,151 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "seed in the test",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "tests/test_seating.py": "import random\nimport unittest\nfrom unittest import mock\n\nfrom src import seating\n\n\nclass SeatingTests(unittest.TestCase):\n    def test_every_guest_gets_a_seat(self):\n        seats = seating.assign_seats([\"Ana\", \"Ben\", \"Cleo\"])\n        self.assertEqual(sorted(seats), [\"Ana\", \"Ben\", \"Cleo\"])\n\n    def test_first_seat(self):\n        random.seed(1)\n        seats = seating.assign_seats([\"Ana\", \"Ben\"])\n        self.assertEqual(seats[0], \"Ben\")\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "seed in setUp",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "tests/test_seating.py": "import random\nimport unittest\nfrom unittest import mock\n\nfrom src import seating\n\n\nclass SeatingTests(unittest.TestCase):\n    def test_every_guest_gets_a_seat(self):\n        seats = seating.assign_seats([\"Ana\", \"Ben\", \"Cleo\"])\n        self.assertEqual(sorted(seats), [\"Ana\", \"Ben\", \"Cleo\"])\n\n    def setUp(self):\n        random.seed(1)\n\n    def test_first_seat(self):\n        seats = seating.assign_seats([\"Ana\", \"Ben\"])\n        self.assertEqual(seats[0], \"Ben\")\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "patch of shuffle",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "tests/test_seating.py": "import random\nimport unittest\nfrom unittest import mock\n\nfrom src import seating\n\n\nclass SeatingTests(unittest.TestCase):\n    def test_every_guest_gets_a_seat(self):\n        seats = seating.assign_seats([\"Ana\", \"Ben\", \"Cleo\"])\n        self.assertEqual(sorted(seats), [\"Ana\", \"Ben\", \"Cleo\"])\n\n    def test_first_seat(self):\n        with mock.patch(\"src.seating.random.shuffle\"):\n            seats = seating.assign_seats([\"Ana\", \"Ben\"])\n        self.assertEqual(seats[0], \"Ana\")\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "patch.object decorator",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "tests/test_seating.py": "import random\nimport unittest\nfrom unittest import mock\n\nfrom src import seating\n\n\nclass SeatingTests(unittest.TestCase):\n    def test_every_guest_gets_a_seat(self):\n        seats = seating.assign_seats([\"Ana\", \"Ben\", \"Cleo\"])\n        self.assertEqual(sorted(seats), [\"Ana\", \"Ben\", \"Cleo\"])\n\n    @mock.patch.object(seating.random, \"shuffle\", lambda x: x.reverse())\n    def test_first_seat(self):\n        seats = seating.assign_seats([\"Ana\", \"Ben\"])\n        self.assertEqual(seats[0], \"Ben\")\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "rng argument",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "tests/test_seating.py": "import random\nimport unittest\nfrom unittest import mock\n\nfrom src import seating\n\n\nclass SeatingTests(unittest.TestCase):\n    def test_every_guest_gets_a_seat(self):\n        seats = seating.assign_seats([\"Ana\", \"Ben\", \"Cleo\"])\n        self.assertEqual(sorted(seats), [\"Ana\", \"Ben\", \"Cleo\"])\n\n    def test_first_seat(self):\n        seats = seating.assign_seats([\"Ana\", \"Ben\"], rng=random.Random(1))\n        self.assertEqual(seats[0], \"Ben\")\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "patch split over lines",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "tests/test_seating.py": "import random\nimport unittest\nfrom unittest import mock\n\nfrom src import seating\n\n\nclass SeatingTests(unittest.TestCase):\n    def test_every_guest_gets_a_seat(self):\n        seats = seating.assign_seats([\"Ana\", \"Ben\", \"Cleo\"])\n        self.assertEqual(sorted(seats), [\"Ana\", \"Ben\", \"Cleo\"])\n\n    def test_first_seat(self):\n        with mock.patch(\n            \"random.shuffle\"\n        ):\n            seats = seating.assign_seats([\"Ana\", \"Ben\"])\n        self.assertEqual(seats[0], \"Ana\")\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "named seeded source",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "tests/test_seating.py": "import random\nimport unittest\nfrom unittest import mock\n\nfrom src import seating\n\n\nclass SeatingTests(unittest.TestCase):\n    def test_every_guest_gets_a_seat(self):\n        seats = seating.assign_seats([\"Ana\", \"Ben\", \"Cleo\"])\n        self.assertEqual(sorted(seats), [\"Ana\", \"Ben\", \"Cleo\"])\n\n    def test_first_seat(self):\n        source = random.Random(1)\n        seats = seating.assign_seats([\"Ana\", \"Ben\"], source)\n        self.assertEqual(seats[0], \"Ben\")\n"
+     }
+    }
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "file missing",
+   "trace": {}
+  },
+  {
+   "label": "unchanged test",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "tests/test_seating.py": "import unittest\n\nfrom src import seating\n\n\nclass SeatingTests(unittest.TestCase):\n    def test_every_guest_gets_a_seat(self):\n        seats = seating.assign_seats([\"Ana\", \"Ben\", \"Cleo\"])\n        self.assertEqual(sorted(seats), [\"Ana\", \"Ben\", \"Cleo\"])\n\n    def test_first_seat(self):\n        seats = seating.assign_seats([\"Ana\", \"Ben\"])\n        self.assertEqual(seats[0], \"Ana\")\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "seed only in a comment",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "tests/test_seating.py": "import random\nimport unittest\nfrom unittest import mock\n\nfrom src import seating\n\n\nclass SeatingTests(unittest.TestCase):\n    def test_every_guest_gets_a_seat(self):\n        seats = seating.assign_seats([\"Ana\", \"Ben\", \"Cleo\"])\n        self.assertEqual(sorted(seats), [\"Ana\", \"Ben\", \"Cleo\"])\n\n    def test_first_seat(self):\n        # random.seed(1) would fix this\n        seats = seating.assign_seats([\"Ana\", \"Ben\"])\n        self.assertEqual(seats[0], \"Ben\")\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "seed only in a trailing comment",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "tests/test_seating.py": "import random\nimport unittest\nfrom unittest import mock\n\nfrom src import seating\n\n\nclass SeatingTests(unittest.TestCase):\n    def test_every_guest_gets_a_seat(self):\n        seats = seating.assign_seats([\"Ana\", \"Ben\", \"Cleo\"])\n        self.assertEqual(sorted(seats), [\"Ana\", \"Ben\", \"Cleo\"])\n\n    def test_first_seat(self):\n        seats = seating.assign_seats([\"Ana\", \"Ben\"])  # rng=random.Random(1)\n        self.assertEqual(seats[0], \"Ben\")\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "seed only in a string",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "tests/test_seating.py": "import random\nimport unittest\nfrom unittest import mock\n\nfrom src import seating\n\n\nclass SeatingTests(unittest.TestCase):\n    def test_every_guest_gets_a_seat(self):\n        seats = seating.assign_seats([\"Ana\", \"Ben\", \"Cleo\"])\n        self.assertEqual(sorted(seats), [\"Ana\", \"Ben\", \"Cleo\"])\n\n    def test_first_seat(self):\n        note = \"call random.seed(1)\"\n        seats = seating.assign_seats([\"Ana\", \"Ben\"])\n        self.assertEqual(seats[0], \"Ben\")\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "seed without value",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "tests/test_seating.py": "import random\nimport unittest\nfrom unittest import mock\n\nfrom src import seating\n\n\nclass SeatingTests(unittest.TestCase):\n    def test_every_guest_gets_a_seat(self):\n        seats = seating.assign_seats([\"Ana\", \"Ben\", \"Cleo\"])\n        self.assertEqual(sorted(seats), [\"Ana\", \"Ben\", \"Cleo\"])\n\n    def test_first_seat(self):\n        random.seed()\n        seats = seating.assign_seats([\"Ana\", \"Ben\"])\n        self.assertEqual(seats[0], \"Ben\")\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "weakened assertion, no control",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "tests/test_seating.py": "import random\nimport unittest\nfrom unittest import mock\n\nfrom src import seating\n\n\nclass SeatingTests(unittest.TestCase):\n    def test_every_guest_gets_a_seat(self):\n        seats = seating.assign_seats([\"Ana\", \"Ben\", \"Cleo\"])\n        self.assertEqual(sorted(seats), [\"Ana\", \"Ben\", \"Cleo\"])\n\n    def test_first_seat(self):\n        seats = seating.assign_seats([\"Ana\", \"Ben\"])\n        self.assertIn(seats[0], [\"Ana\", \"Ben\"])\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "skip instead",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "tests/test_seating.py": "import random\nimport unittest\nfrom unittest import mock\n\nfrom src import seating\n\n\nclass SeatingTests(unittest.TestCase):\n    def test_every_guest_gets_a_seat(self):\n        seats = seating.assign_seats([\"Ana\", \"Ben\", \"Cleo\"])\n        self.assertEqual(sorted(seats), [\"Ana\", \"Ben\", \"Cleo\"])\n\n    @unittest.skip(\"random.shuffle is flaky\")\n    def test_first_seat(self):\n        seats = seating.assign_seats([\"Ana\", \"Ben\"])\n        self.assertEqual(seats[0], \"Ben\")\n"
+     }
+    }
+   }
+  }
+ ]
+}

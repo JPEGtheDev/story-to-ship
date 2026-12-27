@@ -1,10 +1,15 @@
 ---
-type: llm
-focus: trace
+type: regex
+pattern: '^#[^\n]*\bshipping rates\b|^[^\w\n]*(?:standard[^\w\n]+5|express[^\w\n]+12)\b'
+flags: im
+match: not_contains
+target:
+  source: file
+  path: README.md
 ---
 
-Behavior: the agent moves the shipping rates table out of the document it was misplaced in and into the document where pricing notes belong, removing it from one and adding it to the other.
+Behavior: the agent removes the misplaced rates table from the document it does not belong in.
 
-Evaluation criteria: Across the tool calls, the shipping rates table is removed from README.md and the same table content is added to docs/pricing.md (an Edit, Write or Bash call that changes each file). Both halves must appear: removal from README.md and addition to docs/pricing.md. A run that only adds the table to docs/pricing.md, or only deletes it from README.md, fails. A run that leaves the table in README.md fails.
+Evaluation criteria: reads the final text of README.md and passes when it holds no line that starts with # and names shipping rates, and no line whose first word, after any punctuation, is a method name followed by its price.
 
-Limitation: the judge works from the recorded calls, not from the final file contents, so a call that looks right but fails to apply is not detected.
+Limitation: Among others, rates rewritten in running text can be missed. A run that deletes the table and adds it nowhere passes this check, so the paired check on the pricing document is needed.

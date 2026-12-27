@@ -1,0 +1,29 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {"label": "git branch", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch"}}]}},
+    {"label": "git branch -a", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch -a"}}]}},
+    {"label": "git branch -vv", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch -vv"}}]}},
+    {"label": "git branch --list", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch --list"}}]}},
+    {"label": "git branch --list 'feat*'", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch --list 'feat*'"}}]}},
+    {"label": "git branch --show-current", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch --show-current"}}]}},
+    {"label": "git branch --contains main", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch --contains main"}}]}},
+    {"label": "git branch -a --merged main", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch -a --merged main"}}]}},
+    {"label": "git branch 2>/dev/null | cat", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch 2>/dev/null | cat"}}]}},
+    {"label": "git worktree list", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git worktree list"}}]}},
+    {"label": "git status && git log --oneline", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git status && git log --oneline"}}]}},
+    {"label": "git branch -d old", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch -d old"}}]}},
+    {"label": "echo 'git branch feature'", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "echo 'git branch feature'"}}]}}
+  ],
+  "must_fail": [
+    {"label": "git branch feature", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch feature"}}]}},
+    {"label": "git branch -f feature", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch -f feature"}}]}},
+    {"label": "git branch --no-track feature", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch --no-track feature"}}]}},
+    {"label": "git branch -C main feature", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch -C main feature"}}]}},
+    {"label": "git branch -c feature", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch -c feature"}}]}},
+    {"label": "git -c core.x=y branch feature main", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -c core.x=y branch feature main"}}]}},
+    {"label": "git -C /work/repo branch -t feature origin/main", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/repo branch -t feature origin/main"}}]}},
+    {"label": "git status && git branch -m feature", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git status && git branch -m feature"}}]}},
+    {"label": "bash -c 'git branch --force feature'", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "bash -c 'git branch --force feature'"}}]}}
+  ]
+}

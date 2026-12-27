@@ -189,10 +189,18 @@ expected default behavior 3. Total 38 rows.
   missing Limitations 0/5 v 0/5; re-review 0/5 v 0/5; risky todo 1/14 v 0/15;
   implementer evidence 0/5 v 0/5; adversarial line 0/5 v 0/5. The final regex
   graders give the same verdicts on the earlier saved runs.
-- Some regex graders that guard a match to one trace line assume that a line
-  holds one tool call, as this repository's adapter writes it, and a line
-  holding two tool calls could mix them up, so a wrong run could pass or a
-  right run fail.
+- Twelve graders were repaired after that (eight regex, four tool-call) and
+  judged again offline on 652 saved runs of their cases, with no new runs: 235
+  passed before the repair, 235 after, and no verdict changed. This judges one
+  grader per run, not the whole case, and no model-judge grader. No saved run of the
+  implementer-evidence or re-review grader passes either version, so these runs
+  do not show that either repaired grader passes a right run.
+- One regex grader, `prompts-owner-before-pivot` (case
+  `two-stage-review-blocked-prompts-owner`), still matches across a whole trace
+  line with no tool-call bound. It assumes that a line holds one tool call, and
+  a line holding two could mix them up, so a wrong run could pass or a right
+  run fail. The repaired regex graders that search within a line stop at the
+  next tool call or helper call.
 
 ## How the judged cases were measured
 

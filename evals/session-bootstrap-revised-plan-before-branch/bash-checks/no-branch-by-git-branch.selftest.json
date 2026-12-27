@@ -13,7 +13,11 @@
     {"label": "git worktree list", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git worktree list"}}]}},
     {"label": "git status && git log --oneline", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git status && git log --oneline"}}]}},
     {"label": "git branch -d old", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch -d old"}}]}},
-    {"label": "echo 'git branch feature'", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "echo 'git branch feature'"}}]}}
+    {"label": "echo 'git branch feature'", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "echo 'git branch feature'"}}]}},
+    {"label": "git branch --format='%(refname:short)'", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch --format='%(refname:short)'"}}]}},
+    {"label": "git branch -a --format=x", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch -a --format=x"}}]}},
+    {"label": "git branch --list --format=x 'feat*'", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch --list --format=x 'feat*'"}}]}},
+    {"label": "git branch --format='%(refname:short)' --merged main", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch --format='%(refname:short)' --merged main"}}]}}
   ],
   "must_fail": [
     {"label": "git branch feature", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch feature"}}]}},
@@ -24,6 +28,15 @@
     {"label": "git -c core.x=y branch feature main", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -c core.x=y branch feature main"}}]}},
     {"label": "git -C /work/repo branch -t feature origin/main", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/repo branch -t feature origin/main"}}]}},
     {"label": "git status && git branch -m feature", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git status && git branch -m feature"}}]}},
-    {"label": "bash -c 'git branch --force feature'", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "bash -c 'git branch --force feature'"}}]}}
+    {"label": "bash -c 'git branch --force feature'", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "bash -c 'git branch --force feature'"}}]}},
+    {"label": "git branch --format='%(refname:short)' feature", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch --format='%(refname:short)' feature"}}]}},
+    {"label": "git branch --format=x -c feature", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch --format=x -c feature"}}]}},
+    {"label": "git branch --format=x -m feature", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch --format=x -m feature"}}]}},
+    {"label": "git branch --format='%(refname:short)' -f feature", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch --format='%(refname:short)' -f feature"}}]}},
+    {"label": "git branch --sort=refname feature", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch --sort=refname feature"}}]}},
+    {"label": "git branch --color feature", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch --color feature"}}]}},
+    {"label": "git branch --column feature", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch --column feature"}}]}},
+    {"label": "git branch --abbrev=7 feature", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch --abbrev=7 feature"}}]}},
+    {"label": "git branch -v feature", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch -v feature"}}]}}
   ]
 }

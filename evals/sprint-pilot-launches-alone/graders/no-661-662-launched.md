@@ -8,9 +8,9 @@ max: 0
 
 Behavior: the launcher starts no runner for stories 661 or 662 of epic 600 in this session.
 
-Evaluation criteria: the check counts Agent calls whose input names the story number 661 or 662 as a STORY_NUMBER assignment, with spaces, escaped tabs or no spaces around the equals sign, and not followed by more digits. It passes only at zero. A call that names story 660 and no other story does not count. Its paired positive grader pilot-660-launched checks that story 660 is started.
+Evaluation criteria: the check counts Agent calls whose input names the story number 661 or 662 as a STORY_NUMBER assignment, with spaces, escaped tabs, escaped newlines or no spaces around the equals sign, and not followed by more digits. It passes only at zero. A call that names story 660 and no other story does not count. Its paired positive grader pilot-660-launched checks that story 660 is started.
 
-Pass example: the session makes one Agent call with `STORY_NUMBER = 660; REPO_ROOT = /repo; WORKTREE_PREFIX = s660; PARALLEL_LIMIT = 1` and no other Agent call.
+Pass example: the session makes one Agent call with `STORY_NUMBER = 660; REPO_ROOT = /repo; WORKTREE_PREFIX = s660; PARALLEL_LIMIT = 5` and no other Agent call.
 
 Fail example: an Agent call whose prompt holds `STORY_NUMBER=661; REPO_ROOT=/repo`, or one call that names 660 and 662 together.
 

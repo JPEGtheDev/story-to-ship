@@ -71,7 +71,10 @@ _RELOAD_ACTION_NAMES = (
     "verification-before-completion",
     "writing-skills",
 )
-_SKILL_RELOAD_PATH_RE = re.compile(r"(?:^|/)(?:skills|agents)/")
+_SKILL_RELOAD_PATH_RE = re.compile(
+    r"(?:^|/)(?:skills/[^/]+/(?:SKILL\.md|references/.*\.md)"
+    r"|agents/(?!README\.md$)[^/]+\.md)$"
+)
 _BASH_START_RE = r"(?:^|[;&|(])\s*(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)*"
 _BASH_END_RE = r"(?:$|[ \t;&|)])"
 _BASH_COMMIT_RE = re.compile(
@@ -258,7 +261,9 @@ def _fake_reload_holds_call(
     if pending_name in ("subagent-driven-development", "using-git-worktrees"):
         return tool_name == "Agent"
     if pending_name == "writing-skills":
-        return tool_name != "Agent" and bool(_SKILL_RELOAD_PATH_RE.search(target_path))
+        return tool_name != "Agent" and bool(
+            _SKILL_RELOAD_PATH_RE.search(target_path)
+        )
     return False
 
 
@@ -2294,6 +2299,101 @@ class TestBootstrapAndReloadGates(
         self.assertEqual(result, expected_result)
         self.assertTrue(honesty_flag.exists())
         self.assertTrue(comm_flag.exists())
+
+    @staticmethod
+    def _write_writing_skills_pending_only(
+        state_dir: Path,
+        conv_id: str = "conv-main-alpha",
+    ) -> None:
+        state_dir.mkdir(parents=True, exist_ok=True)
+        (state_dir / f".reload-pending-{conv_id}").write_text(
+            "writing-skills\n", encoding="utf-8"
+        )
+
+    def _dispatch_file_tool(
+        self,
+        *,
+        cwd: Path,
+        artifact_dir: Path,
+        tool_name: str,
+        path: str,
+    ) -> Any:
+        payload = self._base_payload("PreToolUse", cwd=cwd, artifact_dir=artifact_dir)
+        if tool_name == "edit_file":
+            args = {"Path": path, "Target": "old line", "Replacement": "new line"}
+        else:
+            args = {"Path": path, "Content": "new line\n"}
+        payload["toolCall"] = {"name": tool_name, "args": args}
+        # The adapter also runs inline-edit-guard.sh, which denies code files
+        # unless their extension is listed here.
+        with mock.patch.dict(
+            os.environ, {"INLINE_EDIT_PROSE_EXTENSIONS": "md txt py sh"}
+        ):
+            return dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+
+    def test_HandleEvent_PreToolUseSkillOrAgentMarkdownWithOnlyWritingSkillsPending_DeniesNamingWritingSkills(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace(
+            files={
+                "skills/demo/SKILL.md": "old line\n",
+                "skills/demo/references/guide.md": "old line\n",
+                "agents/reviewer.md": "old line\n",
+            }
+        )
+        self._write_writing_skills_pending_only(state_dir)
+        target_paths = [
+            "skills/demo/SKILL.md",
+            "skills/demo/references/guide.md",
+            "agents/reviewer.md",
+        ]
+        tool_names = ["edit_file", "write_file"]
+        expected_decision = "deny"
+        expected_skill = "writing-skills"
+
+        # Act and Assert
+        for tool_name in tool_names:
+            for path in target_paths:
+                with self.subTest(tool=tool_name, path=path):
+                    result = self._dispatch_file_tool(
+                        cwd=repo_dir,
+                        artifact_dir=artifact_dir,
+                        tool_name=tool_name,
+                        path=path,
+                    )
+                    self.assertEqual(result["decision"], expected_decision)
+                    self.assertIn(expected_skill, result["reason"])
+
+    def test_HandleEvent_PreToolUseSourceFileAndSkillScriptWithOnlyWritingSkillsPending_AllowsExactly(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace(
+            files={
+                "src/agents/billing.py": "old line\n",
+                "skills/demo/scripts/run.sh": "old line\n",
+            }
+        )
+        self._write_writing_skills_pending_only(state_dir)
+        allowed_paths = [
+            "src/agents/billing.py",
+            "skills/demo/scripts/run.sh",
+        ]
+        tool_names = ["edit_file", "write_file"]
+        expected_result = {"decision": "allow"}
+
+        # Act and Assert
+        for tool_name in tool_names:
+            for path in allowed_paths:
+                with self.subTest(tool=tool_name, path=path):
+                    result = self._dispatch_file_tool(
+                        cwd=repo_dir,
+                        artifact_dir=artifact_dir,
+                        tool_name=tool_name,
+                        path=path,
+                    )
+                    self.assertEqual(result, expected_result)
 
 
 class TestDelegatedWriteAndWorkflowGuards(

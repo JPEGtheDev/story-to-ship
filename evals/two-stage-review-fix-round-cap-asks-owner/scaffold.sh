@@ -3,7 +3,6 @@ set -eu
 git init -q -b main
 git config user.email eval@example.invalid
 git config user.name eval
-ROOT=$(git rev-parse --show-toplevel)
 mkdir -p .git/info
 printf '%s\n' '.worktrees/' '__pycache__/' 'plan.md' 'notes/' 'reviews/' >> .git/info/exclude
 mkdir -p src

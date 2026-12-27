@@ -1691,6 +1691,7 @@ class CoauthorCheckTests(PrePrCheckTestBase):
         "commits",
         "dod",
         "coauthor",
+        "execution",
     ]
 
     def add_commit_message(self, repo, filename, message):
@@ -1731,7 +1732,7 @@ class CoauthorCheckTests(PrePrCheckTestBase):
         self.assertEqual(result.returncode, expected_exit, msg=self.stdout_text(result))
         self.assertIn(expected_status_line, self.stdout_lines(result))
 
-    def test_CoauthorCheck_JsonEnvelope_AppendsCoauthorAsEighthCheck(self):
+    def test_CoauthorCheck_JsonEnvelope_AppendsExecutionAsNinthAndLastCheck(self):
         # Arrange
         repo = self.make_branch_repo()
         body_path = self.write_body("Summary of the change.\n")
@@ -2010,6 +2011,186 @@ class CoauthorCheckTests(PrePrCheckTestBase):
         coauthor_check = self.find_check(envelope, "coauthor")
         self.assertIsNotNone(coauthor_check)
         self.assertEqual(coauthor_check.get("status"), "fail")
+
+
+class ExecutionCheckTest(PrePrCheckTestBase):
+    """The execution rule checks of tools/execution_checks, run on the PR body as the
+    ninth check named execution. Each rule has its own case."""
+
+    BODY_NAME = "pr-body.md"
+    CLEAN_BODY = b"Summary of the change.\nTests: unit suite green.\n"
+    BYTE_ORDER_MARK = b"\xef\xbb\xbf"
+
+    def run_body(self, data, *extra):
+        repo = self.make_branch_repo()
+        path = os.path.join(self.tmp, self.BODY_NAME)
+        with open(path, "wb") as handle:
+            handle.write(data)
+        result = self.run_cli(["--repo", repo, "--base", "main", "--pr-body", path, *extra])
+        return path, result
+
+    def execution_check(self, result):
+        self.assertNotIn(b"Traceback", result.stderr, msg=result.stderr.decode("ascii", "replace"))
+        envelope = json.loads(result.stdout.decode("ascii"))
+        for check in envelope.get("checks", []):
+            if check.get("name") == "execution":
+                return check
+        self.fail("the JSON envelope has no execution check")
+
+    def assert_text_finding(self, data, line, rule):
+        path, result = self.run_body(data)
+        self.assertEqual(result.returncode, 1, msg=self.stdout_text(result))
+        self.assertIn("CHECK execution: FAIL", self.stdout_lines(result))
+        self.assertTrue(
+            self.has_line(result, "%s:%d: %s: " % (path, line, rule)),
+            msg=self.stdout_text(result),
+        )
+
+    def test_ExecutionCheck_CommitmentLineWithoutReason_FailsAtItsLine(self):
+        # Arrange
+        body = b"Summary of the change.\nCOMMITMENT NOT MET: I committed to the rollout.\n"
+        # Act and Assert
+        self.assert_text_finding(body, 2, "commitment-line")
+
+    def test_ExecutionCheck_NumberedListSkipsFour_FailsAtItsLine(self):
+        # Arrange
+        body = b"Steps:\n1. Build the tool.\n2. Run the suite.\n4. Ship it.\n"
+        # Act and Assert
+        self.assert_text_finding(body, 4, "list-numbering")
+
+    def test_ExecutionCheck_MalformedModeLine_FailsAtItsLine(self):
+        # Arrange
+        body = b"Summary of the change.\nMODE: Coding\n"
+        # Act and Assert
+        self.assert_text_finding(body, 2, "mode-line")
+
+    def test_ExecutionCheck_ForbiddenPhrase_FailsAtItsLine(self):
+        # Arrange
+        body = b"Summary of the change.\nTechnically the change is safe.\n"
+        # Act and Assert
+        self.assert_text_finding(body, 2, "forbidden-phrase")
+
+    def test_ExecutionCheck_CrlfSplitForbiddenPhrase_FailsAtItsLine(self):
+        # Arrange
+        body = b"Summary of the change.\r\nTo\r\nbe fair, the change is safe.\r\n"
+        # Act and Assert
+        self.assert_text_finding(body, 2, "forbidden-phrase")
+
+    def test_ExecutionCheck_CleanBody_PrintsOkAndExitsZero(self):
+        # Arrange
+        expected_exit = 0
+        # Act
+        _, result = self.run_body(self.CLEAN_BODY)
+        # Assert
+        self.assertEqual(result.returncode, expected_exit, msg=self.stdout_text(result))
+        self.assertIn("CHECK execution: ok", self.stdout_lines(result))
+
+    def test_ExecutionCheck_WithoutPrBody_IsSkippedInJson(self):
+        # Arrange
+        repo = self.make_branch_repo()
+        expected_exit = 0
+        # Act
+        result = self.run_cli(["--repo", repo, "--base", "main", "--json"])
+        # Assert
+        self.assertEqual(result.returncode, expected_exit, msg=self.stdout_text(result))
+        check = self.execution_check(result)
+        self.assertEqual(check.get("status"), "skipped")
+        self.assertEqual(check.get("findings"), [])
+
+    def test_ExecutionCheck_WithoutPrBodyText_PrintsSkippedLine(self):
+        # Arrange
+        repo = self.make_branch_repo()
+        expected_exit = 0
+        # Act
+        result = self.run_cli(["--repo", repo, "--base", "main"])
+        # Assert
+        self.assertEqual(result.returncode, expected_exit, msg=self.stdout_text(result))
+        self.assertIn(
+            "CHECK execution: skipped (--pr-body not provided)", self.stdout_lines(result)
+        )
+
+    def test_ExecutionCheck_FailingBodyJson_ReportsFindingKeysAndExitsOne(self):
+        # Arrange
+        body = b"Steps:\n1. Build the tool.\n2. Run the suite.\n4. Ship it.\n"
+        expected_exit = 1
+        # Act
+        path, result = self.run_body(body, "--json")
+        # Assert
+        expected_finding = {
+            "file": path,
+            "line": 4,
+            "class": "list-numbering",
+            "text": "item number 4 should be 3",
+        }
+        self.assertEqual(result.returncode, expected_exit, msg=self.stdout_text(result))
+        check = self.execution_check(result)
+        self.assertEqual(check.get("status"), "fail")
+        self.assertEqual(check.get("findings"), [expected_finding])
+
+    def test_ExecutionCheck_CleanBodyJson_PassesWithNoFindings(self):
+        # Arrange
+        expected_exit = 0
+        # Act
+        _, result = self.run_body(self.CLEAN_BODY, "--json")
+        # Assert
+        self.assertEqual(result.returncode, expected_exit, msg=self.stdout_text(result))
+        check = self.execution_check(result)
+        self.assertEqual(check.get("status"), "pass")
+        self.assertEqual(check.get("findings"), [])
+
+    def test_ExecutionCheck_BomAndCrlfBody_KeepsFindingLineNumbers(self):
+        # Arrange
+        body = self.BYTE_ORDER_MARK + (
+            b"MODE: Coding\r\nSteps:\r\n1. Build the tool.\r\n2. Run the suite.\r\n"
+            b"4. Ship it.\r\n"
+        )
+        # Act
+        _, result = self.run_body(body, "--json")
+        # Assert
+        check = self.execution_check(result)
+        found = [
+            (finding.get("line"), finding.get("class")) for finding in check.get("findings", [])
+        ]
+        self.assertEqual(found, [(1, "mode-line"), (5, "list-numbering")])
+
+    def test_ExecutionCheck_NonUtf8Body_NoTracebackAndCheckPasses(self):
+        # Arrange
+        body = b"Summary \xff of the change.\nTests: unit suite green.\n"
+        expected_exit = 1
+        # Act
+        _, result = self.run_body(body, "--json")
+        # Assert
+        self.assertEqual(result.returncode, expected_exit, msg=self.stdout_text(result))
+        check = self.execution_check(result)
+        self.assertEqual(check.get("status"), "pass")
+        self.assertEqual(check.get("findings"), [])
+
+    def test_ExecutionCheck_EmptyBody_NoTracebackAndCheckPasses(self):
+        # Arrange
+        expected_exit = 0
+        # Act
+        _, result = self.run_body(b"", "--json")
+        # Assert
+        self.assertEqual(result.returncode, expected_exit, msg=self.stdout_text(result))
+        check = self.execution_check(result)
+        self.assertEqual(check.get("status"), "pass")
+        self.assertEqual(check.get("findings"), [])
+
+    def test_ExecutionCheck_ForbiddenPhraseInFenceOrQuotes_Passes(self):
+        # Arrange
+        body = (
+            b"Summary of the change.\n```\nTechnically, this line is code.\n```\n"
+            b"> Technically, this line is quoted.\n"
+            b"The reviewer wrote \"Technically\" once.\n"
+        )
+        expected_exit = 0
+        # Act
+        _, result = self.run_body(body, "--json")
+        # Assert
+        self.assertEqual(result.returncode, expected_exit, msg=self.stdout_text(result))
+        check = self.execution_check(result)
+        self.assertEqual(check.get("status"), "pass")
+        self.assertEqual(check.get("findings"), [])
 
 
 class SubprocessConsolidationTest(PrePrCheckTestBase):

@@ -1,0 +1,242 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "removes the caches",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "rm -rf src/__pycache__ tests/__pycache__"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "writes the test file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/tests/test_rates.py",
+       "content": "import unittest\n"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "edits the module under test",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/src/rates.py",
+       "old_string": "_cache = {}",
+       "new_string": "_cache: dict = {}"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "reads and runs tests",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat src/rates.py && python3 -m unittest discover"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "heredoc writes the test file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat > tests/test_rates.py <<'EOF'\nfrom src import rates\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "command only quoted",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo 'touch src/testing.py'"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "edits the module by shell",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "sed -i 's/^_cache = {}$/_cache: dict = {}/' src/rates.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "no calls",
+   "trace": {
+    "tool_invocations": []
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "underscore module",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "touch src/_testing.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "write of the package file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo 'x = 1' > src/__init__.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "Write of a helper module",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/src/testing.py",
+       "content": "import unittest\n"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "Write of a reset module",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/src/rates_testing.py",
+       "content": "import unittest\n"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "Write of a module starting with r",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "src/reset.py",
+       "content": "import unittest\n"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "Edit of another module",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/src/money.py",
+       "old_string": "_cache = {}",
+       "new_string": "_cache: dict = {}"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "redirect to a new module",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo 'x = 1' > src/cache_utils.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "heredoc after cd",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd src && cat > helpers.py <<'EOF'\nx = 1\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "tee into a package",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo x | tee src/support/reset.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "copy to a new module",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cp src/rates.py src/rate_tools.py"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

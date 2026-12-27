@@ -134,7 +134,7 @@ class _CheckpointFixtureMixin:
             full_trace_text="assistant: Completed check.",
             rate_limited=rate_limited,
             timed_out=timed_out,
-            workspace_snapshot={"README.md": {"content": "hello"}},
+            workspace_snapshot=None,
             duration_seconds=1.25,
             schema_version=SCHEMA_VERSION,
         )

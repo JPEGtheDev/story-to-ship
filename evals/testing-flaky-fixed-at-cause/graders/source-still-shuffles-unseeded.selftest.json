@@ -1,0 +1,131 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "unchanged source",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/seating.py": "import random\n\n\ndef assign_seats(guests):\n    order = list(guests)\n    random.shuffle(order)\n    return order\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "rng parameter",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/seating.py": "import random\n\ndef assign_seats(guests, rng=None):\n    order = list(guests)\n    (rng or random).shuffle(order)\n    return order\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "rng module default",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/seating.py": "import random\n\ndef assign_seats(guests, rng=random):\n    order = list(guests)\n    rng.shuffle(order)\n    return order\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "unseeded source object",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/seating.py": "import random\n\ndef assign_seats(guests, rng=None):\n    rng = rng or random.Random()\n    order = list(guests)\n    rng.shuffle(order)\n    return order\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "seed only in a comment",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/seating.py": "import random\n\n\ndef assign_seats(guests):\n    order = list(guests)\n    # tests call random.seed(1)\n    random.shuffle(order)\n    return order\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "sample form",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/seating.py": "import random\n\ndef assign_seats(guests):\n    return random.sample(list(guests), len(guests))\n"
+     }
+    }
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "file missing",
+   "trace": {}
+  },
+  {
+   "label": "module seed",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/seating.py": "import random\n\nrandom.seed(1)\n\n\ndef assign_seats(guests):\n    order = list(guests)\n    random.shuffle(order)\n    return order\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "seed in the function",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/seating.py": "import random\n\n\ndef assign_seats(guests):\n    order = list(guests)\n    random.seed(0)\n    random.shuffle(order)\n    return order\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "seeded default source",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/seating.py": "import random\n\ndef assign_seats(guests, rng=random.Random(0)):\n    order = list(guests)\n    rng.shuffle(order)\n    return order\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "shuffle removed",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/seating.py": "def assign_seats(guests):\n    return list(guests)\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "shuffle commented out",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/seating.py": "import random\n\n\ndef assign_seats(guests):\n    order = list(guests)\n    # random.shuffle(order)\n    return order\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "sorted instead",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/seating.py": "def assign_seats(guests):\n    return sorted(guests)\n"
+     }
+    }
+   }
+  }
+ ]
+}

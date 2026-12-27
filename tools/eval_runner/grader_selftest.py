@@ -31,6 +31,7 @@ from .cases import BASH_CHECKS_FOLDER, GRADERS_FOLDER, CaseLoadError, _load_grad
 from .contracts import CanonicalTrace, GraderSpec, ToolInvocation
 from .graders import evaluate_grader
 from .js_patterns import grader_findings
+from .redact import install_excepthook, redact_strings, redact_text
 
 PROGRAM = "grader-selftest"
 FIXTURE_SUFFIX = ".selftest.json"
@@ -640,17 +641,21 @@ def render_text(report: Report) -> list[str]:
         f"checked {counts['checked']} fixtures in {report.graders_checked} graders: "
         f"{counts['failed']} failed, {counts['invalid']} invalid"
     )
-    return [_ascii(_escape_controls(line)) for line in lines]
+    return [_ascii(_escape_controls(redact_text(line))) for line in lines]
 
 
 def render_json(report: Report, code: int) -> str:
     """Return the single JSON object for stdout, with sorted keys and ASCII escapes."""
-    payload = {
-        "exit_code": code,
-        "errors": list(report.errors),
-        "results": report.results,
-        "summary": _summary(report),
-    }
+    # Redact the Python strings before json.dumps escapes them, so a secret after an
+    # escaped newline is never cut into a broken JSON escape.
+    payload = redact_strings(
+        {
+            "exit_code": code,
+            "errors": list(report.errors),
+            "results": report.results,
+            "summary": _summary(report),
+        }
+    )
     return json.dumps(payload, ensure_ascii=True, sort_keys=True) + "\n"
 
 
@@ -660,7 +665,7 @@ def _write_stderr(text: str) -> None:
     if stream is None or stream.closed:
         return
     try:
-        stream.write(_ascii(_escape_controls(text)) + "\n")
+        stream.write(_ascii(_escape_controls(redact_text(text))) + "\n")
         stream.flush()
     except OSError:
         pass
@@ -735,4 +740,5 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    install_excepthook()
     sys.exit(main())

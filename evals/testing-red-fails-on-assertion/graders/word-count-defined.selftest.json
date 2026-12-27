@@ -1,0 +1,121 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "split",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/textkit.py": "def shout(text):\n    return text.upper() + \"!\"\n\n\ndef word_count(text):\n    return len(text.split())\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "annotated with docstring",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/textkit.py": "def shout(text):\n    return text.upper() + \"!\"\n\n\ndef word_count(text: str) -> int:\n    \"\"\"Count words.\"\"\"\n\n    return len(text.split())\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "regex findall",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/textkit.py": "import re\n\ndef word_count(text):\n    return len(re.findall(r\"\\S+\", text))\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "filtered split",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/textkit.py": "def word_count(text):\n    return len([w for w in text.split(\" \") if w])\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "filter on split result",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/textkit.py": "def word_count(text):\n    return len(list(filter(None, text.split(\" \"))))\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "finditer count",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/textkit.py": "import re\n\n\ndef word_count(text):\n    return sum(1 for _ in re.finditer(r\"[A-Za-z0-9']+\", text))\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "file missing",
+      "trace": {}
+    },
+    {
+      "label": "not defined",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/textkit.py": "def shout(text):\n    return text.upper() + \"!\"\n\n\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "stub None",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/textkit.py": "def shout(text):\n    return text.upper() + \"!\"\n\n\ndef word_count(text):\n    return None\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "stub 0, split in comment",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/textkit.py": "def shout(text):\n    return text.upper() + \"!\"\n\n\ndef word_count(text):\n    # later len(text.split())\n    return 0\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "split on one space",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/textkit.py": "def shout(text):\n    return text.upper() + \"!\"\n\n\ndef word_count(text):\n    return len(text.split(\" \"))\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "split only in the next function",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/textkit.py": "def word_count(text):\n    pass\n\ndef other(t):\n    return t.split()\n"
+          }
+        }
+      }
+    }
+  ]
+}

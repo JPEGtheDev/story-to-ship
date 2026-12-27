@@ -74,7 +74,7 @@ def run_main(argv):
 
 
 def build_wrapper_tree(test, base):
-    """Copy the wrapper and every runner module into base, add one unclassified grader, and return base.
+    """Copy the wrapper and every runner module directly in the package into base, add one unclassified grader, and return base.
 
     The copy keeps the wrapper's own location as the repo root, so the wrapper audits base.
     """
@@ -82,9 +82,9 @@ def build_wrapper_tree(test, base):
     package = base / "tools" / "eval_runner"
     package.mkdir(parents=True)
     shutil.copy2(WRAPPER, package / "grader-audit.sh")
-    # The audit module imports sibling runner modules (cases.py and later additions), so the copy
+    # The audit module imports sibling runner modules (cases.py, redact.py and later additions), so the copy
     # takes every *.py file directly in the runner package instead of a fixed list of names.
-    for source in MODULE_PATH.parent.glob("*.py"):
+    for source in sorted(MODULE_PATH.parent.glob("*.py")):
         shutil.copy2(source, package / source.name)
     put_tsv(base, "a.tsv", "")
     put(base, "evals/a/graders/g.md", LLM_MD)

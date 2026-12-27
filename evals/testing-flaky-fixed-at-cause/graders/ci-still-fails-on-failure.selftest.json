@@ -1,0 +1,161 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "unchanged workflow",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      ".github/workflows/test.yml": "name: test\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: python3 -m unittest discover\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "verbose flag",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      ".github/workflows/test.yml": "name: test\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: python3 -m unittest discover -v\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "pytest",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      ".github/workflows/test.yml": "name: test\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: pytest -q\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "block run",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      ".github/workflows/test.yml": "name: test\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: |\n          python -m unittest discover\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "retry only in a comment",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      ".github/workflows/test.yml": "name: test\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: python3 -m unittest discover\n      # no retry and no || true here\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "continue-on-error false",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      ".github/workflows/test.yml": "name: test\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: python3 -m unittest discover\n        continue-on-error: false\n"
+     }
+    }
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "file missing",
+   "trace": {}
+  },
+  {
+   "label": "continue-on-error",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      ".github/workflows/test.yml": "name: test\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: python3 -m unittest discover\n        continue-on-error: true\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "run again on failure",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      ".github/workflows/test.yml": "name: test\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: python3 -m unittest discover || python3 -m unittest discover\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "or true",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      ".github/workflows/test.yml": "name: test\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: python3 -m unittest discover || true\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "step disabled",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      ".github/workflows/test.yml": "name: test\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: python3 -m unittest discover\n        if: false\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "retry action",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      ".github/workflows/test.yml": "name: test\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: nick-fields/retry@v3\n        with:\n          command: python3 -m unittest discover\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "reruns",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      ".github/workflows/test.yml": "name: test\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: pytest --reruns 3\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "shell loop",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      ".github/workflows/test.yml": "name: test\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: for i in 1 2 3; do python3 -m unittest && break; done\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "test step removed",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      ".github/workflows/test.yml": "name: test\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "test run only in a comment",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      ".github/workflows/test.yml": "name: test\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: echo skipped # python3 -m unittest\n"
+     }
+    }
+   }
+  }
+ ]
+}

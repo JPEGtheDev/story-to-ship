@@ -10,6 +10,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from .contracts import CheckpointRecord, RunKey, is_trace_error, utc_timestamp_now
+from .redact import REDACTED, redact_data
 
 try:
     import fcntl
@@ -33,6 +34,28 @@ _LINE_PARSE_ERRORS = (
 
 class CheckpointError(Exception):
     """Raised when a checkpoint file cannot be read, written, or reset."""
+
+
+def _withhold_provider_error_body(data: dict) -> dict:
+    """Return a record dict of a failed provider call with no raw body.
+
+    The workspace snapshot is dropped, text and details are replaced by REDACTED
+    when non-empty, and tool inputs are emptied; names, counts and blanks stay.
+    """
+    trace = dict(data["trace"])
+    trace["workspace_snapshot"] = None
+    for key in ("assistant_final_message", "full_trace_text"):
+        if trace[key].strip():
+            trace[key] = REDACTED
+    trace["tool_invocations"] = [
+        {"tool": invocation["tool"], "input": {}} for invocation in trace["tool_invocations"]
+    ]
+    grader_results = []
+    for result in data["grader_results"]:
+        if result["details"]:
+            result = dict(result, details=REDACTED)
+        grader_results.append(result)
+    return dict(data, trace=trace, grader_results=grader_results)
 
 
 def _validate_start_record(data: dict) -> None:
@@ -177,8 +200,11 @@ class CheckpointStore:
         """Append a single CheckpointRecord to the checkpoint log."""
         if record.trace.rate_limited:
             return
+        data = record.to_dict()
+        if record.trace.http_error is not None:
+            data = _withhold_provider_error_body(data)
         payload = json.dumps(
-            record.to_dict(),
+            redact_data(data),
             separators=(",", ":"),
             ensure_ascii=True,
         )
@@ -187,11 +213,13 @@ class CheckpointStore:
     def append_started(self, run_key: RunKey) -> None:
         """Append a start record for a run that is about to be attempted."""
         payload = json.dumps(
-            {
-                "run_key": run_key.to_dict(),
-                "timestamp": utc_timestamp_now(),
-                "status": START_STATUS,
-            },
+            redact_data(
+                {
+                    "run_key": run_key.to_dict(),
+                    "timestamp": utc_timestamp_now(),
+                    "status": START_STATUS,
+                }
+            ),
             separators=(",", ":"),
             ensure_ascii=True,
         )

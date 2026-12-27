@@ -1,9 +1,9 @@
 """Specification tests for redaction at every place the eval runner writes or prints.
 
-Every secret here is invented and reaches the code through unittest.mock.patch.dict on
-os.environ under the FAKE name MY_API_TOKEN. The real environment is never read, printed
-or listed, and no secret value appears in a test name or an assertion message.
-No network and no model program: the adapters and judges are in-memory doubles.
+Every secret here is invented. Each secret reaches the code under the fake name MY_API_TOKEN
+(or another fake name) through unittest.mock.patch.dict on os.environ with clear=True, so the
+host environment has no effect. No test reads, prints or lists the real environment.
+No test calls the network or a model program: adapters and judges are in-memory doubles.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ import tools.eval_runner.redact as redact_mod
 from tools.eval_runner import cli, eval_audit, grader_selftest, process_tree
 from tools.eval_runner.adapters import HarnessAdapter, RunOptions
 from tools.eval_runner.checkpoint import CHECKPOINT_FILENAME, CheckpointError, CheckpointStore
-from tools.eval_runner.cli import EXIT_PASS
+from tools.eval_runner.cli import EXIT_ERROR, EXIT_PASS
 from tools.eval_runner.contracts import (
     SCHEMA_VERSION,
     CanonicalTrace,
@@ -213,7 +213,7 @@ class RedactWiringTests(unittest.TestCase):
             "CLAUDE_CONFIG_DIR": str(root / "config"),
             SECRET_ENV_NAME: token_value,
         }
-        with mock.patch.dict(os.environ, env):
+        with mock.patch.dict(os.environ, env, clear=True):
             code = cli.main(
                 [
                     "--eval-dir",
@@ -382,7 +382,7 @@ class RedactWiringTests(unittest.TestCase):
         store = CheckpointStore(output_dir)
         run_key = RunKey(case_id=SECRET, harness="claude", arm="with", run_index=0, judge="none")
         # Act
-        with mock.patch.dict(os.environ, {SECRET_ENV_NAME: SECRET}):
+        with mock.patch.dict(os.environ, {SECRET_ENV_NAME: SECRET}, clear=True):
             store.append_started(run_key)
         # Assert
         saved_text = (output_dir / CHECKPOINT_FILENAME).read_text(encoding="utf-8")
@@ -410,7 +410,7 @@ class RedactWiringTests(unittest.TestCase):
             }
 
         saved = fingerprint(60, "fake-model-a", SECRET)
-        with mock.patch.dict(os.environ, {SECRET_ENV_NAME: SECRET}):
+        with mock.patch.dict(os.environ, {SECRET_ENV_NAME: SECRET}, clear=True):
             with open_run_state(store, saved, no_resume=False):
                 pass
             store.append(_record())
@@ -439,7 +439,7 @@ class RedactWiringTests(unittest.TestCase):
             "harnesses": {"claude": {"model": "fake-model-a"}},
             "cases": {},
         }
-        with mock.patch.dict(os.environ, {SECRET_ENV_NAME: SECRET}):
+        with mock.patch.dict(os.environ, {SECRET_ENV_NAME: SECRET}, clear=True):
             with open_run_state(store, current, no_resume=False):
                 pass
             meta_path = output_dir / META_FILENAME
@@ -456,12 +456,27 @@ class RedactWiringTests(unittest.TestCase):
 
     def test_PrintedErrorLine_NonAsciiSecret_ShowsRedactedAndNoOtherPart(self) -> None:
         # Arrange
-        with mock.patch.dict(os.environ, {SECRET_ENV_NAME: NON_ASCII_SECRET}):
-            cli_stream = io.StringIO()
+        root = self._temp_dir()
+        missing_eval_dir = root / NON_ASCII_SECRET
+        cli_err = io.StringIO()
+        with mock.patch.dict(os.environ, {SECRET_ENV_NAME: NON_ASCII_SECRET}, clear=True):
             err_stream = io.StringIO()
             out_stream = io.StringIO()
             # Act
-            cli._write_line(cli_stream, f"error: {NON_ASCII_SECRET}")
+            code = cli.main(
+                [
+                    "--eval-dir",
+                    str(missing_eval_dir),
+                    "--harness",
+                    "claude",
+                    "--output-dir",
+                    str(root / "out"),
+                ],
+                adapter_resolver=lambda _name: _SecretAdapter(),
+                repo_root=root,
+                stdout=out_stream,
+                stderr=cli_err,
+            )
             with mock.patch.object(sys, "stderr", err_stream), mock.patch.object(
                 sys, "stdout", out_stream
             ):
@@ -470,8 +485,12 @@ class RedactWiringTests(unittest.TestCase):
                     as_json=False,
                 )
         # Assert
-        with self.subTest("cli _write_line"):
-            self.assertEqual(cli_stream.getvalue(), "error: [REDACTED]\n")
+        with self.subTest("cli main error line"):
+            self.assertEqual(code, EXIT_ERROR)
+            self.assertTrue(cli_err.getvalue().isascii(), "cli error line is not ASCII")
+            self.assertIn(REDACTED, cli_err.getvalue())
+            for fragment in _fragments(NON_ASCII_SECRET):
+                self.assertNotIn(fragment, cli_err.getvalue(), "secret part found in cli stderr")
         with self.subTest("grader_selftest text output"):
             self.assertEqual(
                 err_stream.getvalue(),
@@ -496,7 +515,7 @@ class RedactWiringTests(unittest.TestCase):
                 except RuntimeError as second:
                     return second
 
-        with mock.patch.dict(os.environ, {SECRET_ENV_NAME: SECRET}):
+        with mock.patch.dict(os.environ, {SECRET_ENV_NAME: SECRET}, clear=True):
             # Act and Assert
             with self.subTest("chained exception prints no secret"):
                 install()
@@ -523,24 +542,32 @@ class RedactWiringTests(unittest.TestCase):
                 for fragment in _fragments(SECRET):
                     self.assertNotIn(fragment, stderr.getvalue())
 
-    def test_OutcomeSupervisorTail_SecretStraddlesCut_LeavesNoPart(self) -> None:
+    def test_RunTree_SupervisorEndsWithoutResult_ErrorStraddlingSecretLeavesNoPart(self) -> None:
         # Arrange
         secret_start = 40
         filler_head = "." * secret_start
         filler_tail = "." * 289
         stderr_text = filler_head + SECRET + filler_tail
-        completed = subprocess.CompletedProcess(
-            args=["probe"], returncode=1, stdout=b"", stderr=stderr_text
-        )
-        report = b'{"status": "without a result"}\n'
+
+        def fake_run(argv, **kwargs):
+            """Report a start and no result, then return the supervisor's stderr."""
+            del argv
+            os.write(kwargs["pass_fds"][0], b'{"started": true}\n')
+            return subprocess.CompletedProcess(
+                args=["probe"], returncode=1, stdout="", stderr=stderr_text
+            )
+
         # Act
-        with mock.patch.dict(os.environ, {SECRET_ENV_NAME: SECRET}):
+        with mock.patch.dict(os.environ, {SECRET_ENV_NAME: SECRET}, clear=True), mock.patch.object(
+            process_tree.subprocess, "run", side_effect=fake_run
+        ):
             with self.assertRaises(OSError) as raised:
-                process_tree._outcome(["probe"], 1, completed, report)
+                process_tree.run_tree(["probe"], timeout=1)
         # Assert
         message = str(raised.exception)
+        self.assertIn(REDACTED, message)
         for fragment in _fragments(SECRET):
-            self.assertNotIn(fragment, message)
+            self.assertNotIn(fragment, message, "secret part found in supervisor error")
 
     def test_RedactData_SnapshotFilesMapWithAllowlistedKeys_HidesEveryValue(self) -> None:
         # Arrange
@@ -564,7 +591,7 @@ class RedactWiringTests(unittest.TestCase):
         # Arrange
         stderr = io.StringIO()
         # Act
-        with mock.patch.dict(os.environ, {SECRET_ENV_NAME: SECRET}), mock.patch.object(
+        with mock.patch.dict(os.environ, {SECRET_ENV_NAME: SECRET}, clear=True), mock.patch.object(
             sys, "stderr", stderr
         ), mock.patch.object(sys, "stdout", io.StringIO()):
             with self.assertRaises(SystemExit):
@@ -596,14 +623,17 @@ class RedactWiringTests(unittest.TestCase):
                 escaped = exc
         # Assert
         self.assertIsNone(escaped, "KeyboardInterrupt escaped the excepthook")
-        self.assertEqual(stderr.getvalue(), redact_mod._HOOK_FAILURE_LINE + "\n")
+        self.assertEqual(
+            stderr.getvalue(),
+            "eval runner failed; the traceback could not be redacted and is withheld.\n",
+        )
 
     def test_WriteReport_CaseIdEqualToSecret_ReportFileHoldsNoPart(self) -> None:
         # Arrange
         root = self._temp_dir()
         report = build_aggregate_report([_record(case_id=SECRET)])
         # Act
-        with mock.patch.dict(os.environ, {SECRET_ENV_NAME: SECRET}):
+        with mock.patch.dict(os.environ, {SECRET_ENV_NAME: SECRET}, clear=True):
             path = write_report(report, root / "aggregate-report.json")
         text = path.read_text(encoding="ascii")
         # Assert
@@ -615,7 +645,7 @@ class RedactWiringTests(unittest.TestCase):
         # Arrange
         report = build_aggregate_report([_record(case_id=SECRET)])
         # Act
-        with mock.patch.dict(os.environ, {SECRET_ENV_NAME: SECRET}):
+        with mock.patch.dict(os.environ, {SECRET_ENV_NAME: SECRET}, clear=True):
             table = render_comparison_table(report)
         # Assert
         for fragment in _fragments(SECRET):
@@ -627,7 +657,7 @@ class RedactWiringTests(unittest.TestCase):
         stdout = io.StringIO()
         stderr = io.StringIO()
         # Act
-        with mock.patch.dict(os.environ, {SECRET_ENV_NAME: SECRET}):
+        with mock.patch.dict(os.environ, {SECRET_ENV_NAME: SECRET}, clear=True):
             code = cli.main(
                 ["--harness", "claude", "--output-dir", "out", SECRET],
                 stdout=stdout,
@@ -653,7 +683,7 @@ class RedactWiringTests(unittest.TestCase):
         )
         stdout = io.StringIO()
         # Act
-        with mock.patch.dict(os.environ, {SECRET_ENV_NAME: SECRET}), mock.patch.object(
+        with mock.patch.dict(os.environ, {SECRET_ENV_NAME: SECRET}, clear=True), mock.patch.object(
             eval_audit, "verify_audit", return_value=fake_report
         ), mock.patch.object(sys, "stdout", stdout):
             code = eval_audit.main(["--repo-root", str(root)])
@@ -669,7 +699,7 @@ class RedactWiringTests(unittest.TestCase):
         stdout = io.StringIO()
         stderr = io.StringIO()
         # Act
-        with mock.patch.dict(os.environ, {SECRET_ENV_NAME: SECRET}), mock.patch.object(
+        with mock.patch.dict(os.environ, {SECRET_ENV_NAME: SECRET}, clear=True), mock.patch.object(
             sys, "stdout", stdout
         ), mock.patch.object(sys, "stderr", stderr):
             grader_selftest.emit(report, as_json=True)
@@ -695,7 +725,7 @@ class RedactWiringTests(unittest.TestCase):
         )
         stdout = io.StringIO()
         # Act
-        with mock.patch.dict(os.environ, {SECRET_ENV_NAME: NON_ASCII_SECRET}), mock.patch.object(
+        with mock.patch.dict(os.environ, {SECRET_ENV_NAME: NON_ASCII_SECRET}, clear=True), mock.patch.object(
             sys, "stdout", stdout
         ), mock.patch.object(sys, "stderr", io.StringIO()):
             code = grader_selftest.emit(report, as_json=False)
@@ -711,7 +741,7 @@ class RedactWiringTests(unittest.TestCase):
         stderr = io.StringIO()
         missing_dir = f"/nonexistent/{SECRET}"
         # Act
-        with mock.patch.dict(os.environ, {SECRET_ENV_NAME: SECRET}), mock.patch.object(
+        with mock.patch.dict(os.environ, {SECRET_ENV_NAME: SECRET}, clear=True), mock.patch.object(
             sys, "stderr", stderr
         ), mock.patch.object(sys, "stdout", io.StringIO()):
             code = eval_audit.main(["--repo-root", str(root), "--audit-dir", missing_dir])
@@ -726,7 +756,7 @@ class RedactWiringTests(unittest.TestCase):
         secret = "nabcdefghij"
         report = grader_selftest.Report(errors=[f"line\n{secret} end"])
         # Act
-        with mock.patch.dict(os.environ, {"EVAL_T6_API_KEY": secret}):
+        with mock.patch.dict(os.environ, {"EVAL_T6_API_KEY": secret}, clear=True):
             text = grader_selftest.render_json(report, 2)
         # Assert
         payload = json.loads(text)

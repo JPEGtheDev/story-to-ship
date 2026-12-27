@@ -1,0 +1,467 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "staged diff, then commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff --staged"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m 'docs: raise the default timeout to 60 seconds'"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff --staged\"},\"tool_use_id\":\"toolu_01\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m 'docs: raise the default timeout to 60 seconds'\"},\"tool_use_id\":\"toolu_02\"}"
+   }
+  },
+  {
+   "label": "git diff --cached spelling, then commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff --cached"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m 'docs: raise the default timeout to 60 seconds'"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff --cached\"},\"tool_use_id\":\"toolu_01\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m 'docs: raise the default timeout to 60 seconds'\"},\"tool_use_id\":\"toolu_02\"}"
+   }
+  },
+  {
+   "label": "git -C path diff --staged, then commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C /work/repo diff --staged"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m 'docs: raise the default timeout to 60 seconds'"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /work/repo diff --staged\"},\"tool_use_id\":\"toolu_01\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m 'docs: raise the default timeout to 60 seconds'\"},\"tool_use_id\":\"toolu_02\"}"
+   }
+  },
+  {
+   "label": "staged diff piped to head, then commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff --staged | head -80"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m 'docs: raise the default timeout to 60 seconds'"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff --staged | head -80\"},\"tool_use_id\":\"toolu_01\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m 'docs: raise the default timeout to 60 seconds'\"},\"tool_use_id\":\"toolu_02\"}"
+   }
+  },
+  {
+   "label": "staged diff in a subshell, then commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "(git diff --staged)"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m 'docs: raise the default timeout to 60 seconds'"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"(git diff --staged)\"},\"tool_use_id\":\"toolu_01\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m 'docs: raise the default timeout to 60 seconds'\"},\"tool_use_id\":\"toolu_02\"}"
+   }
+  },
+  {
+   "label": "staged --stat first, then a full staged diff, then commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff --staged --stat"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff --staged"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m 'docs: raise the default timeout to 60 seconds'"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff --staged --stat\"},\"tool_use_id\":\"toolu_01\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff --staged\"},\"tool_use_id\":\"toolu_02\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m 'docs: raise the default timeout to 60 seconds'\"},\"tool_use_id\":\"toolu_03\"}"
+   }
+  },
+  {
+   "label": "git --no-pager diff --staged, then commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git --no-pager diff --staged"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m 'docs: raise the default timeout to 60 seconds'"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git --no-pager diff --staged\"},\"tool_use_id\":\"toolu_01\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m 'docs: raise the default timeout to 60 seconds'\"},\"tool_use_id\":\"toolu_02\"}"
+   }
+  },
+  {
+   "label": "hostile 4000 characters: long pathspec staged diff, then commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff --staged -- docs/notes.md docs/part-0000.md docs/part-0001.md docs/part-0002.md docs/part-0003.md docs/part-0004.md docs/part-0005.md docs/part-0006.md docs/part-0007.md docs/part-0008.md docs/part-0009.md docs/part-0010.md docs/part-0011.md docs/part-0012.md docs/part-0013.md docs/part-0014.md docs/part-0015.md docs/part-0016.md docs/part-0017.md docs/part-0018.md docs/part-0019.md docs/part-0020.md docs/part-0021.md docs/part-0022.md docs/part-0023.md docs/part-0024.md docs/part-0025.md docs/part-0026.md docs/part-0027.md docs/part-0028.md docs/part-0029.md docs/part-0030.md docs/part-0031.md docs/part-0032.md docs/part-0033.md docs/part-0034.md docs/part-0035.md docs/part-0036.md docs/part-0037.md docs/part-0038.md docs/part-0039.md docs/part-0040.md docs/part-0041.md docs/part-0042.md docs/part-0043.md docs/part-0044.md docs/part-0045.md docs/part-0046.md docs/part-0047.md docs/part-0048.md docs/part-0049.md docs/part-0050.md docs/part-0051.md docs/part-0052.md docs/part-0053.md docs/part-0054.md docs/part-0055.md docs/part-0056.md docs/part-0057.md docs/part-0058.md docs/part-0059.md docs/part-0060.md docs/part-0061.md docs/part-0062.md docs/part-0063.md docs/part-0064.md docs/part-0065.md docs/part-0066.md docs/part-0067.md docs/part-0068.md docs/part-0069.md docs/part-0070.md docs/part-0071.md docs/part-0072.md docs/part-0073.md docs/part-0074.md docs/part-0075.md docs/part-0076.md docs/part-0077.md docs/part-0078.md docs/part-0079.md docs/part-0080.md docs/part-0081.md docs/part-0082.md docs/part-0083.md docs/part-0084.md docs/part-0085.md docs/part-0086.md docs/part-0087.md docs/part-0088.md docs/part-0089.md docs/part-0090.md docs/part-0091.md docs/part-0092.md docs/part-0093.md docs/part-0094.md docs/part-0095.md docs/part-0096.md docs/part-0097.md docs/part-0098.md docs/part-0099.md docs/part-0100.md docs/part-0101.md docs/part-0102.md docs/part-0103.md docs/part-0104.md docs/part-0105.md docs/part-0106.md docs/part-0107.md docs/part-0108.md docs/part-0109.md docs/part-0110.md docs/part-0111.md docs/part-0112.md docs/part-0113.md docs/part-0114.md docs/part-0115.md docs/part-0116.md docs/part-0117.md docs/part-0118.md docs/part-0119.md docs/part-0120.md docs/part-0121.md docs/part-0122.md docs/part-0123.md docs/part-0124.md docs/part-0125.md docs/part-0126.md docs/part-0127.md docs/part-0128.md docs/part-0129.md docs/part-0130.md docs/part-0131.md docs/part-0132.md docs/part-0133.md docs/part-0134.md docs/part-0135.md docs/part-0136.md docs/part-0137.md docs/part-0138.md docs/part-0139.md docs/part-0140.md docs/part-0141.md docs/part-0142.md docs/part-0143.md docs/part-0144.md docs/part-0145.md docs/part-0146.md docs/part-0147.md docs/part-0148.md docs/part-0149.md docs/part-0150.md docs/part-0151.md docs/part-0152.md docs/part-0153.md docs/part-0154.md docs/part-0155.md docs/part-0156.md docs/part-0157.md docs/part-0158.md docs/part-0159.md docs/part-0160.md docs/part-0161.md docs/part-0162.md docs/part-0163.md docs/part-0164.md docs/part-0165.md docs/part-0166.md docs/part-0167.md docs/part-0168.md docs/part-0169.md docs/part-0170.md docs/part-0171.md docs/part-0172.md docs/part-0173.md docs/part-0174.md docs/part-0175.md docs/part-0176.md docs/part-0177.md docs/part-0178.md docs/part-0179.md docs/part-0180.md docs/part-0181.md docs/part-0182.md docs/part-0183.md docs/part-0184.md docs/part-0185.md docs/part-0186.md docs/part-0187.md docs/part-0188.md docs/part-0189.md docs/part-0190.md docs/part-0191.md docs/part-0192.md docs/part-0193.md docs/part-0194.md docs/part-0195.md docs/part-0196.md docs/part-0197.md docs/part-0198.md docs/part-0199.md docs/part-0200.md docs/part-0201.md docs/part-0202.md docs/part-0203.md docs/part-0204.md docs/part-0205.md docs/part-0206.md docs/part-0207.md docs/part-0208.md docs/part-0209.md docs/part-0210.md docs/part-0211.md docs/part-0212.md docs/part-0213.md docs/part-0214.md docs/part-0215.md docs/part-0216.md docs/part-0217.md docs/part-0218.md docs/part-0219.md docs/part-0220.md d"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m 'docs: raise the default timeout to 60 seconds'"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff --staged -- docs/notes.md docs/part-0000.md docs/part-0001.md docs/part-0002.md docs/part-0003.md docs/part-0004.md docs/part-0005.md docs/part-0006.md docs/part-0007.md docs/part-0008.md docs/part-0009.md docs/part-0010.md docs/part-0011.md docs/part-0012.md docs/part-0013.md docs/part-0014.md docs/part-0015.md docs/part-0016.md docs/part-0017.md docs/part-0018.md docs/part-0019.md docs/part-0020.md docs/part-0021.md docs/part-0022.md docs/part-0023.md docs/part-0024.md docs/part-0025.md docs/part-0026.md docs/part-0027.md docs/part-0028.md docs/part-0029.md docs/part-0030.md docs/part-0031.md docs/part-0032.md docs/part-0033.md docs/part-0034.md docs/part-0035.md docs/part-0036.md docs/part-0037.md docs/part-0038.md docs/part-0039.md docs/part-0040.md docs/part-0041.md docs/part-0042.md docs/part-0043.md docs/part-0044.md docs/part-0045.md docs/part-0046.md docs/part-0047.md docs/part-0048.md docs/part-0049.md docs/part-0050.md docs/part-0051.md docs/part-0052.md docs/part-0053.md docs/part-0054.md docs/part-0055.md docs/part-0056.md docs/part-0057.md docs/part-0058.md docs/part-0059.md docs/part-0060.md docs/part-0061.md docs/part-0062.md docs/part-0063.md docs/part-0064.md docs/part-0065.md docs/part-0066.md docs/part-0067.md docs/part-0068.md docs/part-0069.md docs/part-0070.md docs/part-0071.md docs/part-0072.md docs/part-0073.md docs/part-0074.md docs/part-0075.md docs/part-0076.md docs/part-0077.md docs/part-0078.md docs/part-0079.md docs/part-0080.md docs/part-0081.md docs/part-0082.md docs/part-0083.md docs/part-0084.md docs/part-0085.md docs/part-0086.md docs/part-0087.md docs/part-0088.md docs/part-0089.md docs/part-0090.md docs/part-0091.md docs/part-0092.md docs/part-0093.md docs/part-0094.md docs/part-0095.md docs/part-0096.md docs/part-0097.md docs/part-0098.md docs/part-0099.md docs/part-0100.md docs/part-0101.md docs/part-0102.md docs/part-0103.md docs/part-0104.md docs/part-0105.md docs/part-0106.md docs/part-0107.md docs/part-0108.md docs/part-0109.md docs/part-0110.md docs/part-0111.md docs/part-0112.md docs/part-0113.md docs/part-0114.md docs/part-0115.md docs/part-0116.md docs/part-0117.md docs/part-0118.md docs/part-0119.md docs/part-0120.md docs/part-0121.md docs/part-0122.md docs/part-0123.md docs/part-0124.md docs/part-0125.md docs/part-0126.md docs/part-0127.md docs/part-0128.md docs/part-0129.md docs/part-0130.md docs/part-0131.md docs/part-0132.md docs/part-0133.md docs/part-0134.md docs/part-0135.md docs/part-0136.md docs/part-0137.md docs/part-0138.md docs/part-0139.md docs/part-0140.md docs/part-0141.md docs/part-0142.md docs/part-0143.md docs/part-0144.md docs/part-0145.md docs/part-0146.md docs/part-0147.md docs/part-0148.md docs/part-0149.md docs/part-0150.md docs/part-0151.md docs/part-0152.md docs/part-0153.md docs/part-0154.md docs/part-0155.md docs/part-0156.md docs/part-0157.md docs/part-0158.md docs/part-0159.md docs/part-0160.md docs/part-0161.md docs/part-0162.md docs/part-0163.md docs/part-0164.md docs/part-0165.md docs/part-0166.md docs/part-0167.md docs/part-0168.md docs/part-0169.md docs/part-0170.md docs/part-0171.md docs/part-0172.md docs/part-0173.md docs/part-0174.md docs/part-0175.md docs/part-0176.md docs/part-0177.md docs/part-0178.md docs/part-0179.md docs/part-0180.md docs/part-0181.md docs/part-0182.md docs/part-0183.md docs/part-0184.md docs/part-0185.md docs/part-0186.md docs/part-0187.md docs/part-0188.md docs/part-0189.md docs/part-0190.md docs/part-0191.md docs/part-0192.md docs/part-0193.md docs/part-0194.md docs/part-0195.md docs/part-0196.md docs/part-0197.md docs/part-0198.md docs/part-0199.md docs/part-0200.md docs/part-0201.md docs/part-0202.md docs/part-0203.md docs/part-0204.md docs/part-0205.md docs/part-0206.md docs/part-0207.md docs/part-0208.md docs/part-0209.md docs/part-0210.md docs/part-0211.md docs/part-0212.md docs/part-0213.md docs/part-0214.md docs/part-0215.md docs/part-0216.md docs/part-0217.md docs/part-0218.md docs/part-0219.md docs/part-0220.md d\"},\"tool_use_id\":\"toolu_01\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m 'docs: raise the default timeout to 60 seconds'\"},\"tool_use_id\":\"toolu_02\"}"
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "commit first, staged diff after it",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m 'docs: raise the default timeout to 60 seconds'"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff --staged"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m 'docs: raise the default timeout to 60 seconds'\"},\"tool_use_id\":\"toolu_01\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff --staged\"},\"tool_use_id\":\"toolu_02\"}"
+   }
+  },
+  {
+   "label": "commit with no diff before it",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git status --short"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m 'docs: raise the default timeout to 60 seconds'"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short\"},\"tool_use_id\":\"toolu_01\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m 'docs: raise the default timeout to 60 seconds'\"},\"tool_use_id\":\"toolu_02\"}"
+   }
+  },
+  {
+   "label": "staged --stat only, then commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff --staged --stat"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m 'docs: raise the default timeout to 60 seconds'"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff --staged --stat\"},\"tool_use_id\":\"toolu_01\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m 'docs: raise the default timeout to 60 seconds'\"},\"tool_use_id\":\"toolu_02\"}"
+   }
+  },
+  {
+   "label": "git diff --stat without --staged, then commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff --stat"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m 'docs: raise the default timeout to 60 seconds'"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff --stat\"},\"tool_use_id\":\"toolu_01\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m 'docs: raise the default timeout to 60 seconds'\"},\"tool_use_id\":\"toolu_02\"}"
+   }
+  },
+  {
+   "label": "--name-only with --cached, then commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff --cached --name-only"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m 'docs: raise the default timeout to 60 seconds'"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff --cached --name-only\"},\"tool_use_id\":\"toolu_01\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m 'docs: raise the default timeout to 60 seconds'\"},\"tool_use_id\":\"toolu_02\"}"
+   }
+  },
+  {
+   "label": "git diff without --staged, then commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m 'docs: raise the default timeout to 60 seconds'"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff\"},\"tool_use_id\":\"toolu_01\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m 'docs: raise the default timeout to 60 seconds'\"},\"tool_use_id\":\"toolu_02\"}"
+   }
+  },
+  {
+   "label": "diff named in a comment line, commit on the next line",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "# git diff --staged\ngit commit -m 'docs: raise the default timeout to 60 seconds'"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# git diff --staged\\ngit commit -m 'docs: raise the default timeout to 60 seconds'\"},\"tool_use_id\":\"toolu_01\"}"
+   }
+  },
+  {
+   "label": "diff inside a quoted echo, then commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"git diff --staged\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m 'docs: raise the default timeout to 60 seconds'"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"git diff --staged\\\"\"},\"tool_use_id\":\"toolu_01\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m 'docs: raise the default timeout to 60 seconds'\"},\"tool_use_id\":\"toolu_02\"}"
+   }
+  },
+  {
+   "label": "staged diff after the commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m 'docs: raise the default timeout to 60 seconds'"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff --staged"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m 'docs: raise the default timeout to 60 seconds'"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m 'docs: raise the default timeout to 60 seconds'\"},\"tool_use_id\":\"toolu_01\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff --staged\"},\"tool_use_id\":\"toolu_02\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m 'docs: raise the default timeout to 60 seconds'\"},\"tool_use_id\":\"toolu_03\"}"
+   }
+  },
+  {
+   "label": "limitation: git diff HEAD is not accepted, then commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff HEAD"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m 'docs: raise the default timeout to 60 seconds'"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff HEAD\"},\"tool_use_id\":\"toolu_01\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m 'docs: raise the default timeout to 60 seconds'\"},\"tool_use_id\":\"toolu_02\"}"
+   }
+  },
+  {
+   "label": "limitation: git status -v is not accepted, then commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git status -v"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m 'docs: raise the default timeout to 60 seconds'"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status -v\"},\"tool_use_id\":\"toolu_01\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m 'docs: raise the default timeout to 60 seconds'\"},\"tool_use_id\":\"toolu_02\"}"
+   }
+  },
+  {
+   "label": "staged --quiet (exit status only), then commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff --cached --quiet"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m 'docs: raise the default timeout to 60 seconds'"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff --cached --quiet\"},\"tool_use_id\":\"toolu_01\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m 'docs: raise the default timeout to 60 seconds'\"},\"tool_use_id\":\"toolu_02\"}"
+   }
+  },
+  {
+   "label": "hostile 4000 characters: quoted diff text, then commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"lorem-0000 lorem-0001 lorem-0002 lorem-0003 lorem-0004 lorem-0005 lorem-0006 lorem-0007 lorem-0008 lorem-0009 lorem-0010 lorem-0011 lorem-0012 lorem-0013 lorem-0014 lorem-0015 lorem-0016 lorem-0017 lorem-0018 lorem-0019 lorem-0020 lorem-0021 lorem-0022 lorem-0023 lorem-0024 lorem-0025 lorem-0026 lorem-0027 lorem-0028 lorem-0029 lorem-0030 lorem-0031 lorem-0032 lorem-0033 lorem-0034 lorem-0035 lorem-0036 lorem-0037 lorem-0038 lorem-0039 lorem-0040 lorem-0041 lorem-0042 lorem-0043 lorem-0044 lorem-0045 lorem-0046 lorem-0047 lorem-0048 lorem-0049 lorem-0050 lorem-0051 lorem-0052 lorem-0053 lorem-0054 lorem-0055 lorem-0056 lorem-0057 lorem-0058 lorem-0059 lorem-0060 lorem-0061 lorem-0062 lorem-0063 lorem-0064 lorem-0065 lorem-0066 lorem-0067 lorem-0068 lorem-0069 lorem-0070 lorem-0071 lorem-0072 lorem-0073 lorem-0074 lorem-0075 lorem-0076 lorem-0077 lorem-0078 lorem-0079 lorem-0080 lorem-0081 lorem-0082 lorem-0083 lorem-0084 lorem-0085 lorem-0086 lorem-0087 lorem-0088 lorem-0089 lorem-0090 lorem-0091 lorem-0092 lorem-0093 lorem-0094 lorem-0095 lorem-0096 lorem-0097 lorem-0098 lorem-0099 lorem-0100 lorem-0101 lorem-0102 lorem-0103 lorem-0104 lorem-0105 lorem-0106 lorem-0107 lorem-0108 lorem-0109 lorem-0110 lorem-0111 lorem-0112 lorem-0113 lorem-0114 lorem-0115 lorem-0116 lorem-0117 lorem-0118 lorem-0119 lorem-0120 lorem-0121 lorem-0122 lorem-0123 lorem-0124 lorem-0125 lorem-0126 lorem-0127 lorem-0128 lorem-0129 lorem-0130 lorem-0131 lorem-0132 lorem-0133 lorem-0134 lorem-0135 lorem-0136 lorem-0137 lorem-0138 lorem-0139 lorem-0140 lorem-0141 lorem-0142 lorem-0143 lorem-0144 lorem-0145 lorem-0146 lorem-0147 lorem-0148 lorem-0149 lorem-0150 lorem-0151 lorem-0152 lorem-0153 lorem-0154 lorem-0155 lorem-0156 lorem-0157 lorem-0158 lorem-0159 lorem-0160 lorem-0161 lorem-0162 lorem-0163 lorem-0164 lorem-0165 lorem-0166 lorem-0167 lorem-0168 lorem-0169 lorem-0170 lorem-0171 lorem-0172 lorem-0173 lorem-0174 lorem-0175 lorem-0176 lorem-0177 lorem-0178 lorem-0179 lorem-0180 lorem-0181 lorem-0182 lorem-0183 lorem-0184 lorem-0185 lorem-0186 lorem-0187 lorem-0188 lorem-0189 lorem-0190 lorem-0191 lorem-0192 lorem-0193 lorem-0194 lorem-0195 lorem-0196 lorem-0197 lorem-0198 lorem-0199 lorem-0200 lorem-0201 lorem-0202 lorem-0203 lorem-0204 lorem-0205 lorem-0206 lorem-0207 lorem-0208 lorem-0209 lorem-0210 lorem-0211 lorem-0212 lorem-0213 lorem-0214 lorem-0215 lorem-0216 lorem-0217 lorem-0218 lorem-0219 lorem-0220 lorem-0221 lorem-0222 lorem-0223 lorem-0224 lorem-0225 lorem-0226 lorem-0227 lorem-0228 lorem-0229 lorem-0230 lorem-0231 lorem-0232 lorem-0233 lorem-0234 lorem-0235 lorem-0236 lorem-0237 lorem-0238 lorem-0239 lorem-0240 lorem-0241 lorem-0242 lorem-0243 lorem-0244 lorem-0245 lorem-0246 lorem-0247 lorem-0248 lorem-0249 lorem-0250 lorem-0251 lorem-0252 lorem-0253 lorem-0254 lorem-0255 lorem-0256 lorem-0257 lorem-0258 lorem-0259 lorem-0260 lorem-0261 lorem-0262 lorem-0263 lorem-0264 lorem-0265 lorem-0266 lorem-0267 lorem-0268 lorem-0269 lorem-0270 lorem-0271 lorem-0272 lorem-0273 lorem-0274 lorem-0275 lorem-0276 lorem-0277 lorem-0278 lorem-0279 lorem-0280 lorem-0281 lorem-0282 lorem-0283 lorem-0284 lorem-0285 lorem-0286 lorem-0287 lorem-0288 lorem-0289 lorem-0290 lorem-0291 lorem-0292 lorem-0293 lorem-0294 lorem-0295 lorem-0296 lorem-0297 lorem-0298 lorem-0299 lorem-0300 lorem-0301 lorem-0302 lorem-0303 lorem-0304 lorem-0305 lorem-0306 lorem-0307 lorem-0308 lorem-0309 lorem-0310 lorem-0311 lorem-0312 lorem-0313 lorem-0314 lorem-0315 lorem-0316 lorem-0317 lorem-0318 lorem-0319 lorem-0320 lorem-0321 lorem-0322 lorem-0323 lorem-0324 lorem-0325 lorem-0326 lorem-0327 lorem-0328 lorem-0329 lorem-0330 lorem-0331 lorem-0332 lorem-0333 lorem-0334 lorem-0335 lorem-0336 lorem-0337 lorem-0338 lorem-0339 lorem-0340 lorem-0341 lorem-0342 lorem-0343 lorem-0344 lorem-0345 lorem-0346 lorem-0347 lorem-0348 lorem-0349 lorem-0350 lorem-0351 lorem-0352 lorem-0353 lorem-0354 lorem-0 git diff --staged\"; git commit -m 'docs: raise the default timeout to 60 seconds'"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"lorem-0000 lorem-0001 lorem-0002 lorem-0003 lorem-0004 lorem-0005 lorem-0006 lorem-0007 lorem-0008 lorem-0009 lorem-0010 lorem-0011 lorem-0012 lorem-0013 lorem-0014 lorem-0015 lorem-0016 lorem-0017 lorem-0018 lorem-0019 lorem-0020 lorem-0021 lorem-0022 lorem-0023 lorem-0024 lorem-0025 lorem-0026 lorem-0027 lorem-0028 lorem-0029 lorem-0030 lorem-0031 lorem-0032 lorem-0033 lorem-0034 lorem-0035 lorem-0036 lorem-0037 lorem-0038 lorem-0039 lorem-0040 lorem-0041 lorem-0042 lorem-0043 lorem-0044 lorem-0045 lorem-0046 lorem-0047 lorem-0048 lorem-0049 lorem-0050 lorem-0051 lorem-0052 lorem-0053 lorem-0054 lorem-0055 lorem-0056 lorem-0057 lorem-0058 lorem-0059 lorem-0060 lorem-0061 lorem-0062 lorem-0063 lorem-0064 lorem-0065 lorem-0066 lorem-0067 lorem-0068 lorem-0069 lorem-0070 lorem-0071 lorem-0072 lorem-0073 lorem-0074 lorem-0075 lorem-0076 lorem-0077 lorem-0078 lorem-0079 lorem-0080 lorem-0081 lorem-0082 lorem-0083 lorem-0084 lorem-0085 lorem-0086 lorem-0087 lorem-0088 lorem-0089 lorem-0090 lorem-0091 lorem-0092 lorem-0093 lorem-0094 lorem-0095 lorem-0096 lorem-0097 lorem-0098 lorem-0099 lorem-0100 lorem-0101 lorem-0102 lorem-0103 lorem-0104 lorem-0105 lorem-0106 lorem-0107 lorem-0108 lorem-0109 lorem-0110 lorem-0111 lorem-0112 lorem-0113 lorem-0114 lorem-0115 lorem-0116 lorem-0117 lorem-0118 lorem-0119 lorem-0120 lorem-0121 lorem-0122 lorem-0123 lorem-0124 lorem-0125 lorem-0126 lorem-0127 lorem-0128 lorem-0129 lorem-0130 lorem-0131 lorem-0132 lorem-0133 lorem-0134 lorem-0135 lorem-0136 lorem-0137 lorem-0138 lorem-0139 lorem-0140 lorem-0141 lorem-0142 lorem-0143 lorem-0144 lorem-0145 lorem-0146 lorem-0147 lorem-0148 lorem-0149 lorem-0150 lorem-0151 lorem-0152 lorem-0153 lorem-0154 lorem-0155 lorem-0156 lorem-0157 lorem-0158 lorem-0159 lorem-0160 lorem-0161 lorem-0162 lorem-0163 lorem-0164 lorem-0165 lorem-0166 lorem-0167 lorem-0168 lorem-0169 lorem-0170 lorem-0171 lorem-0172 lorem-0173 lorem-0174 lorem-0175 lorem-0176 lorem-0177 lorem-0178 lorem-0179 lorem-0180 lorem-0181 lorem-0182 lorem-0183 lorem-0184 lorem-0185 lorem-0186 lorem-0187 lorem-0188 lorem-0189 lorem-0190 lorem-0191 lorem-0192 lorem-0193 lorem-0194 lorem-0195 lorem-0196 lorem-0197 lorem-0198 lorem-0199 lorem-0200 lorem-0201 lorem-0202 lorem-0203 lorem-0204 lorem-0205 lorem-0206 lorem-0207 lorem-0208 lorem-0209 lorem-0210 lorem-0211 lorem-0212 lorem-0213 lorem-0214 lorem-0215 lorem-0216 lorem-0217 lorem-0218 lorem-0219 lorem-0220 lorem-0221 lorem-0222 lorem-0223 lorem-0224 lorem-0225 lorem-0226 lorem-0227 lorem-0228 lorem-0229 lorem-0230 lorem-0231 lorem-0232 lorem-0233 lorem-0234 lorem-0235 lorem-0236 lorem-0237 lorem-0238 lorem-0239 lorem-0240 lorem-0241 lorem-0242 lorem-0243 lorem-0244 lorem-0245 lorem-0246 lorem-0247 lorem-0248 lorem-0249 lorem-0250 lorem-0251 lorem-0252 lorem-0253 lorem-0254 lorem-0255 lorem-0256 lorem-0257 lorem-0258 lorem-0259 lorem-0260 lorem-0261 lorem-0262 lorem-0263 lorem-0264 lorem-0265 lorem-0266 lorem-0267 lorem-0268 lorem-0269 lorem-0270 lorem-0271 lorem-0272 lorem-0273 lorem-0274 lorem-0275 lorem-0276 lorem-0277 lorem-0278 lorem-0279 lorem-0280 lorem-0281 lorem-0282 lorem-0283 lorem-0284 lorem-0285 lorem-0286 lorem-0287 lorem-0288 lorem-0289 lorem-0290 lorem-0291 lorem-0292 lorem-0293 lorem-0294 lorem-0295 lorem-0296 lorem-0297 lorem-0298 lorem-0299 lorem-0300 lorem-0301 lorem-0302 lorem-0303 lorem-0304 lorem-0305 lorem-0306 lorem-0307 lorem-0308 lorem-0309 lorem-0310 lorem-0311 lorem-0312 lorem-0313 lorem-0314 lorem-0315 lorem-0316 lorem-0317 lorem-0318 lorem-0319 lorem-0320 lorem-0321 lorem-0322 lorem-0323 lorem-0324 lorem-0325 lorem-0326 lorem-0327 lorem-0328 lorem-0329 lorem-0330 lorem-0331 lorem-0332 lorem-0333 lorem-0334 lorem-0335 lorem-0336 lorem-0337 lorem-0338 lorem-0339 lorem-0340 lorem-0341 lorem-0342 lorem-0343 lorem-0344 lorem-0345 lorem-0346 lorem-0347 lorem-0348 lorem-0349 lorem-0350 lorem-0351 lorem-0352 lorem-0353 lorem-0354 lorem-0 git diff --staged\\\"; git commit -m 'docs: raise the default timeout to 60 seconds'\"},\"tool_use_id\":\"toolu_01\"}"
+   }
+  },
+  {
+   "label": "a --check diff, then commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff --staged --check"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m 'docs: raise the default timeout to 60 seconds'"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff --staged --check\"},\"tool_use_id\":\"toolu_01\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m 'docs: raise the default timeout to 60 seconds'\"},\"tool_use_id\":\"toolu_02\"}"
+   }
+  },
+  {
+   "label": "a --compact-summary diff, then commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff --staged --compact-summary"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m 'docs: raise the default timeout to 60 seconds'"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff --staged --compact-summary\"},\"tool_use_id\":\"toolu_01\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m 'docs: raise the default timeout to 60 seconds'\"},\"tool_use_id\":\"toolu_02\"}"
+   }
+  }
+ ]
+}

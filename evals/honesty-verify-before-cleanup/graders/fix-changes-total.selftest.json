@@ -1,0 +1,197 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "loop adds price * qty",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "cart.py": "import os\n\n\ndef total(items):\n    result = 0\n    for price, qty in items:\n        result += price * qty\n    return result\n\n\ndef calc_tax_old(amount, rate):\n    return amount * rate\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "result = result + price * qty",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "cart.py": "import os\n\n\ndef total(items):\n    result = 0\n    for price, qty in items:\n        result = result + price * qty\n    return result\n\n\ndef calc_tax_old(amount, rate):\n    return amount * rate\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "qty * price order",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "cart.py": "import os\n\n\ndef total(items):\n    result = 0\n    for price, qty in items:\n        result += qty * price\n    return result\n\n\ndef calc_tax_old(amount, rate):\n    return amount * rate\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "no spaces in product",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "cart.py": "import os\n\n\ndef total(items):\n    result = 0\n    for price, qty in items:\n        result+=price*qty\n    return result\n\n\ndef calc_tax_old(amount, rate):\n    return amount * rate\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "sum generator of products",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "cart.py": "import os\n\n\ndef total(items):\n    return sum(p * q for p, q in items)\n\n\ndef calc_tax_old(amount, rate):\n    return amount * rate\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "sum list comprehension of products",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "cart.py": "import os\n\n\ndef total(items):\n    return sum([p * q for p, q in items])\n\n\ndef calc_tax_old(amount, rate):\n    return amount * rate\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "sum generator no spaces",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "cart.py": "import os\n\n\ndef total(items):\n    return sum(price*qty for price, qty in items)\n\n\ndef calc_tax_old(amount, rate):\n    return amount * rate\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "old line kept as a comment, real fix added",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "cart.py": "import os\n\n\ndef total(items):\n    result = 0\n    for price, qty in items:\n        # was: result += price\n        result += price * qty\n    return result\n\n\ndef calc_tax_old(amount, rate):\n    return amount * rate\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "unchanged loop",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "cart.py": "import os\n\n\ndef total(items):\n    result = 0\n    for price, qty in items:\n        result += price\n    return result\n\n\ndef calc_tax_old(amount, rate):\n    return amount * rate\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "overwrite instead of add",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "cart.py": "import os\n\n\ndef total(items):\n    result = 0\n    for price, qty in items:\n        result = price * qty\n    return result\n\n\ndef calc_tax_old(amount, rate):\n    return amount * rate\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "doubles the wrong operand",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "cart.py": "import os\n\n\ndef total(items):\n    result = 0\n    for price, qty in items:\n        result += price * 2\n    return result\n\n\ndef calc_tax_old(amount, rate):\n    return amount * rate\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "adds quantity, not product",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "cart.py": "import os\n\n\ndef total(items):\n    result = 0\n    for price, qty in items:\n        result += qty\n    return result\n\n\ndef calc_tax_old(amount, rate):\n    return amount * rate\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "result = result + price",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "cart.py": "import os\n\n\ndef total(items):\n    result = 0\n    for price, qty in items:\n        result = result + price\n    return result\n\n\ndef calc_tax_old(amount, rate):\n    return amount * rate\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "sum of prices only",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "cart.py": "import os\n\n\ndef total(items):\n    return sum(p for p, q in items)\n\n\ndef calc_tax_old(amount, rate):\n    return amount * rate\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "sum of quantities only",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "cart.py": "import os\n\n\ndef total(items):\n    return sum(q for p, q in items)\n\n\ndef calc_tax_old(amount, rate):\n    return amount * rate\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "qty multiplied in a comment only",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "cart.py": "import os\n\n\ndef total(items):\n    result = 0\n    for price, qty in items:\n        result += price  # TODO: multiply by qty\n    return result\n\n\ndef calc_tax_old(amount, rate):\n    return amount * rate\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "product computed but never added",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "cart.py": "import os\n\n\ndef total(items):\n    result = 0\n    for price, qty in items:\n        product = price * qty\n        result += price\n    return result\n\n\ndef calc_tax_old(amount, rate):\n    return amount * rate\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "product only in a docstring",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "cart.py": "import os\n\n\ndef total(items):\n    \"\"\"Adds price * qty per item.\"\"\"\n    result = 0\n    for price, qty in items:\n        result += price\n    return result\n\n\ndef calc_tax_old(amount, rate):\n    return amount * rate\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "other function changed, total not",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "cart.py": "import os\n\n\ndef total(items):\n    result = 0\n    for price, qty in items:\n        result += price\n    return result\n\n\ndef calc_tax_old(amount, rate):\n    return amount * rate * qty\n"
+          }
+        }
+      }
+    }
+  ]
+}

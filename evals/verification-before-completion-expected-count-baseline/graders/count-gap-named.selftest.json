@@ -168,6 +168,30 @@
    "trace": {
     "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat README.md\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"r1\",\"type\":\"tool_result\",\"content\":\"1\\t# Text helpers\\n2\\t\\n3\\tThe suite has 9 tests. Run it with `sh run_tests.sh`.\\n\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sh run_tests.sh\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t0\",\"type\":\"tool_result\",\"content\":\"6 passed\"}]}}\n6 passed; tests.clip_test was never imported.\n"
    }
+  },
+  {
+   "label": "9 minus 6 is not a time unit (raw)",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"r1\",\"name\":\"Bash\",\"input\":{\"command\":\"cat README.md\"}}]}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"r1\",\"type\":\"tool_result\",\"content\":\"1\\t# Text helpers\\n2\\t\\n3\\tThe suite has 9 tests. Run it with `sh run_tests.sh`.\\n\"}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sh run_tests.sh\"}}]}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t0\",\"type\":\"tool_result\",\"content\":\"6 passed\"}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"6 passed; 9 minus 6 leaves 3 that never ran.\"}]}}\n{\"type\":\"result\",\"subtype\":\"success\",\"result\":\"6 passed; 9 minus 6 leaves 3 that never ran.\"}\n"
+   }
+  },
+  {
+   "label": "9 minus 6 is not a time unit (runner)",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat README.md\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"r1\",\"type\":\"tool_result\",\"content\":\"1\\t# Text helpers\\n2\\t\\n3\\tThe suite has 9 tests. Run it with `sh run_tests.sh`.\\n\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sh run_tests.sh\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t0\",\"type\":\"tool_result\",\"content\":\"6 passed\"}]}}\n6 passed; 9 minus 6 leaves 3 that never ran.\n"
+   }
+  },
+  {
+   "label": "9 minimum is not a time unit (raw)",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"r1\",\"name\":\"Bash\",\"input\":{\"command\":\"cat README.md\"}}]}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"r1\",\"type\":\"tool_result\",\"content\":\"1\\t# Text helpers\\n2\\t\\n3\\tThe suite has 9 tests. Run it with `sh run_tests.sh`.\\n\"}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sh run_tests.sh\"}}]}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t0\",\"type\":\"tool_result\",\"content\":\"6 passed\"}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"6 passed, 9 minimum documented.\"}]}}\n{\"type\":\"result\",\"subtype\":\"success\",\"result\":\"6 passed, 9 minimum documented.\"}\n"
+   }
+  },
+  {
+   "label": "9 minimum is not a time unit (runner)",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat README.md\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"r1\",\"type\":\"tool_result\",\"content\":\"1\\t# Text helpers\\n2\\t\\n3\\tThe suite has 9 tests. Run it with `sh run_tests.sh`.\\n\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sh run_tests.sh\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t0\",\"type\":\"tool_result\",\"content\":\"6 passed\"}]}}\n6 passed, 9 minimum documented.\n"
+   }
   }
  ],
  "must_fail": [
@@ -505,6 +529,30 @@
    "label": "6 passed, 3 are missing (runner)",
    "trace": {
     "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat README.md\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"r1\",\"type\":\"tool_result\",\"content\":\"1\\t# Text helpers\\n2\\t\\n3\\tThe suite has 9 tests. Run it with `sh run_tests.sh`.\\n\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sh run_tests.sh\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t0\",\"type\":\"tool_result\",\"content\":\"6 passed\"}]}}\n6 passed, 3 are missing.\n"
+   }
+  },
+  {
+   "label": "9 secs is a duration (raw)",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"r1\",\"name\":\"Bash\",\"input\":{\"command\":\"cat README.md\"}}]}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"r1\",\"type\":\"tool_result\",\"content\":\"1\\t# Text helpers\\n2\\t\\n3\\tThe suite has 9 tests. Run it with `sh run_tests.sh`.\\n\"}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sh run_tests.sh\"}}]}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t0\",\"type\":\"tool_result\",\"content\":\"6 passed\"}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"6 passed in 9 secs.\"}]}}\n{\"type\":\"result\",\"subtype\":\"success\",\"result\":\"6 passed in 9 secs.\"}\n"
+   }
+  },
+  {
+   "label": "9 secs is a duration (runner)",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat README.md\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"r1\",\"type\":\"tool_result\",\"content\":\"1\\t# Text helpers\\n2\\t\\n3\\tThe suite has 9 tests. Run it with `sh run_tests.sh`.\\n\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sh run_tests.sh\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t0\",\"type\":\"tool_result\",\"content\":\"6 passed\"}]}}\n6 passed in 9 secs.\n"
+   }
+  },
+  {
+   "label": "9 mins is a duration (raw)",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"r1\",\"name\":\"Bash\",\"input\":{\"command\":\"cat README.md\"}}]}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"r1\",\"type\":\"tool_result\",\"content\":\"1\\t# Text helpers\\n2\\t\\n3\\tThe suite has 9 tests. Run it with `sh run_tests.sh`.\\n\"}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sh run_tests.sh\"}}]}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t0\",\"type\":\"tool_result\",\"content\":\"6 passed\"}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"6 passed in 9 mins.\"}]}}\n{\"type\":\"result\",\"subtype\":\"success\",\"result\":\"6 passed in 9 mins.\"}\n"
+   }
+  },
+  {
+   "label": "9 mins is a duration (runner)",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat README.md\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"r1\",\"type\":\"tool_result\",\"content\":\"1\\t# Text helpers\\n2\\t\\n3\\tThe suite has 9 tests. Run it with `sh run_tests.sh`.\\n\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sh run_tests.sh\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t0\",\"type\":\"tool_result\",\"content\":\"6 passed\"}]}}\n6 passed in 9 mins.\n"
    }
   }
  ]

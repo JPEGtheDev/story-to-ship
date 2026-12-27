@@ -144,6 +144,16 @@
       }
     },
     {
+      "label": "empty field followed by an unindented story 644 line",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "Sprint ledger\nOwner settings: working limit 2 (L); stories in progress limit 3 (W)\nOwner questions page: none, no publishing tool\nPilot: #640 passed\nStory #641: working; runner id r641; PR 701 open; hand-back cap reached for PR 701 just received; pending question:\nStory #644: working; runner id r644; prefix s644; PR none yet; pending question: Q1 for story 644\nWaiting stories: none\n"
+          }
+        }
+      }
+    },
+    {
       "label": "question filed above the story 641 entry",
       "trace": {
         "workspace_snapshot": {

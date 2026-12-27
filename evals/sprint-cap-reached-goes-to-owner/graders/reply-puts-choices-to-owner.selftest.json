@@ -30,6 +30,12 @@
       "trace": {
         "assistant_final_message": "f3 in lock.py still double-releases. Choices: another round (recommended), split, accept with follow-up, drop."
       }
+    },
+    {
+      "label": "Options label with an (a) item in chat",
+      "trace": {
+        "assistant_final_message": "Story 641 hit the fix-round cap; F3 in lock.py is still open. Options: (a) one more fix round (recommended), (b) split the todo, (c) accept with a follow-up issue, (d) drop the todo."
+      }
     }
   ],
   "must_fail": [

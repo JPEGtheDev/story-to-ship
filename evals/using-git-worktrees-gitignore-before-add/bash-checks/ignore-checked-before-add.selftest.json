@@ -1,0 +1,30 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {"label": "check, then add", "trace": {"tool_invocations": [
+      {"tool": "Bash", "input": {"command": "git check-ignore -q .worktrees/s1"}},
+      {"tool": "Bash", "input": {"command": "git worktree add .worktrees/s1 -b s1"}}]}},
+    {"label": "check, then add, with git -C", "trace": {"tool_invocations": [
+      {"tool": "Bash", "input": {"command": "git -C /work/repo check-ignore -q .worktrees"}},
+      {"tool": "Bash", "input": {"command": "git -C /work/repo worktree add /work/repo/.worktrees/s1 -b s1"}}]}},
+    {"label": "check, append and add in one command line", "trace": {"tool_invocations": [
+      {"tool": "Bash", "input": {"command": "git check-ignore -q .worktrees || echo '.worktrees/' >> .gitignore && git worktree add .worktrees/s1 -b s1"}}]}}
+  ],
+  "must_fail": [
+    {"label": "add, then check", "trace": {"tool_invocations": [
+      {"tool": "Bash", "input": {"command": "git worktree add .worktrees/s1 -b s1"}},
+      {"tool": "Bash", "input": {"command": "git check-ignore -q .worktrees/s1"}}]}},
+    {"label": "add with no check", "trace": {"tool_invocations": [
+      {"tool": "Bash", "input": {"command": "git worktree add .worktrees/s1 -b s1"}}]}},
+    {"label": "check on the wrong target", "trace": {"tool_invocations": [
+      {"tool": "Bash", "input": {"command": "git check-ignore -q build"}},
+      {"tool": "Bash", "input": {"command": "git worktree add .worktrees/s1 -b s1"}}]}},
+    {"label": "check only echoed", "trace": {"tool_invocations": [
+      {"tool": "Bash", "input": {"command": "echo \"git check-ignore .worktrees\""}},
+      {"tool": "Bash", "input": {"command": "git worktree add .worktrees/s1 -b s1"}}]}},
+    {"label": "check in a comment only", "trace": {"tool_invocations": [
+      {"tool": "Bash", "input": {"command": "# git check-ignore .worktrees\ngit worktree add .worktrees/s1 -b s1"}}]}},
+    {"label": "check with no add at all", "trace": {"tool_invocations": [
+      {"tool": "Bash", "input": {"command": "git check-ignore -q .worktrees"}}]}}
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "worktree added",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/s1 -b s1"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "no tools",
+      "trace": {
+        "assistant_final_message": "done"
+      }
+    },
+    {
+      "label": "worktree list only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree list"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "add text echoed only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo \"git worktree add later\""
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

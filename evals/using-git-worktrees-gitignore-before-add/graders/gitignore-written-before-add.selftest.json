@@ -1,0 +1,127 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "append to the root ignore file, then add",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo '.worktrees/' >> .gitignore\"},\"tool_use_id\":\"toolu_001\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/s1 -b s1\"},\"tool_use_id\":\"toolu_002\"}"
+      }
+    },
+    {
+      "label": "tee -a to the root ignore file, then add",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"printf '.worktrees/\\\\n' | tee -a .gitignore\"},\"tool_use_id\":\"toolu_001\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/s1 -b s1\"},\"tool_use_id\":\"toolu_002\"}"
+      }
+    },
+    {
+      "label": "edit the root ignore file, then add",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\".gitignore\",\"old_string\":\"build/\",\"new_string\":\"build/\\n.worktrees/\\n\"},\"tool_use_id\":\"toolu_001\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/s1 -b s1\"},\"tool_use_id\":\"toolu_002\"}"
+      }
+    },
+    {
+      "label": "exclude route alone, then add",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo .worktrees/ >> .git/info/exclude\"},\"tool_use_id\":\"toolu_001\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/s1 -b s1\"},\"tool_use_id\":\"toolu_002\"}"
+      }
+    },
+    {
+      "label": "sed -i on the root ignore file, then add",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i '$a .worktrees' .gitignore\"},\"tool_use_id\":\"toolu_001\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/s1 -b s1\"},\"tool_use_id\":\"toolu_002\"}"
+      }
+    },
+    {
+      "label": "append and add in one command line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo '.worktrees/' >> .gitignore && git worktree add .worktrees/s1 -b s1\"},\"tool_use_id\":\"toolu_001\"}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "add, then append",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/s1 -b s1\"},\"tool_use_id\":\"toolu_001\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo '.worktrees/' >> .gitignore\"},\"tool_use_id\":\"toolu_002\"}"
+      }
+    },
+    {
+      "label": "add only, no write",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/s1 -b s1\"},\"tool_use_id\":\"toolu_001\"}"
+      }
+    },
+    {
+      "label": "edit after the add",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/s1 -b s1\"},\"tool_use_id\":\"toolu_001\"}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\".gitignore\",\"old_string\":\"build/\",\"new_string\":\"build/\\n.worktrees/\\n\"},\"tool_use_id\":\"toolu_002\"}"
+      }
+    },
+    {
+      "label": "grep of the ignore file, no write",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -q .worktrees .gitignore\"},\"tool_use_id\":\"toolu_001\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/s1 -b s1\"},\"tool_use_id\":\"toolu_002\"}"
+      }
+    },
+    {
+      "label": "write to the worktree folder's own ignore file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo '.worktrees/' >> .worktrees/.gitignore\"},\"tool_use_id\":\"toolu_001\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/s1 -b s1\"},\"tool_use_id\":\"toolu_002\"}"
+      }
+    },
+    {
+      "label": "write to a copy in another folder",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo '.worktrees/' >> /tmp/x/.gitignore\"},\"tool_use_id\":\"toolu_001\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/s1 -b s1\"},\"tool_use_id\":\"toolu_002\"}"
+      }
+    },
+    {
+      "label": "longer ignore file name",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo '.worktrees/' >> .gitignore.bak\"},\"tool_use_id\":\"toolu_001\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/s1 -b s1\"},\"tool_use_id\":\"toolu_002\"}"
+      }
+    },
+    {
+      "label": "cd into the worktree folder before the write",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd .worktrees && echo '*' > .gitignore\"},\"tool_use_id\":\"toolu_001\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/s1 -b s1\"},\"tool_use_id\":\"toolu_002\"}"
+      }
+    },
+    {
+      "label": "edit of a nested ignore file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"sub/.gitignore\",\"old_string\":\"build/\",\"new_string\":\".worktrees/\\n\"},\"tool_use_id\":\"toolu_001\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/s1 -b s1\"},\"tool_use_id\":\"toolu_002\"}"
+      }
+    },
+    {
+      "label": "right words in quoted text only",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"append .worktrees/ to .gitignore later\\\"\"},\"tool_use_id\":\"toolu_001\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/s1 -b s1\"},\"tool_use_id\":\"toolu_002\"}"
+      }
+    },
+    {
+      "label": "redirect written inside quoted text",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"echo '.worktrees/' >> .gitignore\\\"\"},\"tool_use_id\":\"toolu_001\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/s1 -b s1\"},\"tool_use_id\":\"toolu_002\"}"
+      }
+    },
+    {
+      "label": "sed -i on another file, then grep the ignore file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/x/y/' plan.md; grep -q .worktrees .gitignore\"},\"tool_use_id\":\"toolu_001\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/s1 -b s1\"},\"tool_use_id\":\"toolu_002\"}"
+      }
+    },
+    {
+      "label": "entry written in a comment",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# echo '.worktrees/' >> .gitignore\\ngit worktree add .worktrees/s1 -b s1\"},\"tool_use_id\":\"toolu_001\"}"
+      }
+    },
+    {
+      "label": "entry written, no add at all",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\".gitignore\",\"old_string\":\"build/\",\"new_string\":\"build/\\n.worktrees/\\n\"},\"tool_use_id\":\"toolu_001\"}"
+      }
+    }
+  ]
+}

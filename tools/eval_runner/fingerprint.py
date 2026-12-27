@@ -40,6 +40,7 @@ NESTED_SECTIONS = ("harnesses", "cases")
 
 _JUDGE_NONE = "none"
 _LOCAL_JUDGE = "local"
+_CLAUDE_JUDGE = "claude"
 _CLAUDE_HARNESS = "claude"
 _OPENCODE_HARNESS = "opencode"
 _SETTINGS_FILE_NAME = "settings.json"
@@ -177,7 +178,7 @@ def _global_section(
         section["judge_model"] = judge_model or default_judge_model(judge)
     if judge == _LOCAL_JUDGE and judge_url is not None:
         section["judge_url"] = sanitize_judge_url(judge_url)
-    if judge == _CLAUDE_HARNESS:
+    if judge == _CLAUDE_JUDGE:
         for field, value in _claude_fields(env).items():
             section[_JUDGE_FIELD_PREFIX + field] = value
     return section

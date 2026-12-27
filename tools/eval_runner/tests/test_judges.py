@@ -1,4 +1,4 @@
-"""Unit tests for LLM judge backends and subprocess execution."""
+"""Unit tests for Large Language Model (LLM) judge backends and subprocess execution."""
 
 from __future__ import annotations
 

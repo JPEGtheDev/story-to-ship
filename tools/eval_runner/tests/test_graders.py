@@ -1,4 +1,4 @@
-"""Unit and shared contract tests for eval graders and LLM judge backends."""
+"""Unit and shared contract tests for eval graders and Large Language Model (LLM) judge backends."""
 
 from __future__ import annotations
 

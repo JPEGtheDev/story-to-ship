@@ -505,7 +505,7 @@ class SecretSpellingTests(unittest.TestCase):
     """Every way a secret value is written into text is hidden, not only the raw value."""
 
     def test_RedactText_SingleQuoteSecretInReprWithDoubleQuote_IsHidden(self):
-        """A secret with a single quote is hidden when Python repr writes it inside double quotes."""
+        """A secret with a single quote is hidden when repr escapes that quote because the text also holds a double quote."""
         # Arrange
         env = {"APP_PASSWORD": "inv'tok12345"}
         text = repr('bad "x" ' + "inv'tok12345")

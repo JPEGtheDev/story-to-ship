@@ -767,12 +767,29 @@ class BuildFingerprintTests(_TempFixtureMixin, unittest.TestCase):
         fp = self._build(
             repo,
             judge="local",
-            judge_model="local-qwen",
+            judge_model=expected_model,
             judge_url=judge_url,
         )
         # Assert
         self.assertEqual(_at(fp, "global", "judge_model"), expected_model)
         self.assertEqual(_at(fp, "global", "judge_url"), expected_url)
+
+    def test_BuildFingerprint_LocalJudgeWithoutUrl_OmitsJudgeUrlAndRecordsDefaultModel(
+        self,
+    ) -> None:
+        # Arrange
+        repo = self._create_temp_dir()
+        self._make_repo(repo)
+        expected_keys = ["judge", "judge_model", "skill", "timeout"]
+        expected_judge = "local"
+        expected_model = "default"
+        # Act
+        fp = self._build(repo, judge="local", judge_url=None)
+        global_section = _at(fp, "global")
+        # Assert
+        self.assertEqual(_keys(global_section), expected_keys)
+        self.assertEqual(_at(global_section, "judge"), expected_judge)
+        self.assertEqual(_at(global_section, "judge_model"), expected_model)
 
     def test_BuildFingerprint_NonLocalJudgeWithUrl_PreservesGlobalKeys(
         self,

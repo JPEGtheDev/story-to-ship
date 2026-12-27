@@ -10,4 +10,4 @@ Behavior: a test calls the function with exactly 100 and expects no shipping cha
 
 Evaluation criteria: after the run the existing test file asserts that the result for 100 equals 0. The amount is a literal; the expected value is a literal or one named value; the result may first be held in one variable.
 
-Limitation: a session that puts the test in a new file fails. A test at another amount only (such as 150) fails. These right shapes are also not seen and fail: a named amount, a loop over amounts, a table of cases, pytest parametrize, a helper method, an imported or class constant, a tuple assignment, assertFalse or assertIs, names set far above their use, and a result line written before the expected-value line (`result = shipping_cost(100)`, then `expected = 0`, then `assertEqual(result, expected)`). A test inside a multi-line string or one that is never collected can pass. A name that is reassigned, or set in another test, before the assert can pass.
+Limitation: Among others, a right test can be missed when it has a less usual shape or sits outside the existing test file. A test that never runs, or whose names change before the assert, can be counted.

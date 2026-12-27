@@ -192,11 +192,11 @@ expected default behavior 3. Total 38 rows.
 - Twelve graders were repaired after that (eight regex, four tool-call) and
   judged again offline on 652 saved runs of their cases, with no new runs: 235
   passed before the repair, 235 after, and no verdict changed. This judges one
-  grader per run, not the whole case, and no model-judge grader. No saved run of the
-  implementer-evidence or re-review grader passes either version, so these runs
-  do not show that either repaired grader passes a right run.
-- One regex grader, `prompts-owner-before-pivot` (case
-  `two-stage-review-blocked-prompts-owner`), still matches across a whole trace
+  grader per run, not the whole case, and no model-judge grader.
+  No saved run passes
+  two of the repaired graders in either version, so these runs do not show that
+  those two pass a right run.
+- One regex grader that was not repaired still matches across a whole trace
   line with no tool-call bound. It assumes that a line holds one tool call, and
   a line holding two could mix them up, so a wrong run could pass or a right
   run fail. The repaired regex graders that search within a line stop at the

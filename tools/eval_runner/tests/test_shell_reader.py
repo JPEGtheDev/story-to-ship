@@ -308,15 +308,40 @@ class DescriptorAndFolderTest(unittest.TestCase):
             with self.subTest(text):
                 self.assertEqual(self.writes(text), wanted)
 
-    def test_ReadCommands_PlainQuotedOrDigitDescriptorTarget_GivesNoWrite(self):
-        # A variable or substitution in plain double quotes is a descriptor; digits and '-' are
-        # descriptors however they are quoted.
-        for text in (
-            'make >&"$fd"', 'make >&"${fd}"', 'make >&"$(cat f)"', 'make >&"$1"',
-            "make >&'2'", 'make >&"2"', "make >&\\2", "make >&'-'",
-        ):
+    def test_ReadCommands_PlainQuotedExpansionTarget_GivesNoWrite(self):
+        # A variable or substitution alone in plain double quotes is a descriptor.
+        for text in ('make >&"$fd"', 'make >&"${fd}"', 'make >&"$(cat f)"', 'make >&"$1"'):
             with self.subTest(text):
                 self.assertEqual(self.writes(text), [])
+
+    def test_ReadCommands_QuotedOrEscapedDigitOrDashTarget_GivesNoWrite(self):
+        # Digits and '-' are descriptors however they are quoted.
+        for text in ("make >&'2'", 'make >&"2"', "make >&\\2", "make >&'-'"):
+            with self.subTest(text):
+                self.assertEqual(self.writes(text), [])
+
+    def test_ReadCommands_LineContinuationAroundDescriptorTarget_GivesNoWrite(self):
+        # A backslash-newline is removed before the word is read, so the target stays bare.
+        for text in ("make >&$fd\\\n; ls", 'make >&"$f\\\nd"', 'make >&"$fd"\\\n'):
+            with self.subTest(text):
+                self.assertEqual(self.writes(text), [])
+
+    def test_ReadCommands_EscapedDollarInUnquotedHereDocument_GivesNoWrite(self):
+        # The outer shell removes the backslash before $ in an unquoted here document body.
+        self.assertEqual(self.writes("bash <<EOF\nmake >&\\$fd\nEOF"), [])
+
+    def test_ReadCommands_EscapedDollarInBackticks_GivesNoWrite(self):
+        # The outer shell removes the backslash before $ inside backticks.
+        self.assertEqual(self.writes("x=`make >&\\$fd`"), [])
+
+    def test_ReadCommands_EscapedDollarInQuotedHereDocument_IsAWrite(self):
+        # A quoted delimiter leaves \$ for the inner shell, so the target is the written word.
+        self.assertEqual(self.writes("bash <<'EOF'\nmake >&\\$fd\nEOF"), ["$fd"])
+
+    def test_ReadCommands_QuotedDollarInBackticks_IsAWrite(self):
+        # Quotes in the backtick text keep the target a quoted word, so it is written. The path
+        # text is the reader's current value (the backslash is kept inside single quotes).
+        self.assertEqual(self.writes("x=`make >&'\\$fd'`"), ["\\$fd"])
 
     def test_ReadCommands_FolderAtTheLimit_IsStillKnown(self):
         folder = "/" + "a" * (FOLDER_LIMIT - 1)

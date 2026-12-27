@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '^\{"type":"user",(?=[^\n]*"type":"tool_result")(?=[^\n]*(?:(?:(?<!\\)\\n|")Ran [1-9]\d* tests? in [\d.]+s\\n\\nFAILED \(|(?<![\d.])[1-9]\d* failed(?:, \d+ [a-z]+)* in [\d.]+s))(?=[^\n]*(?:(?:(?<!\\)\\n|")(?:E +)?AssertionError: (?:None != \d+(?![\w.])|\d+ != None(?!\w)|(?:0|-1|False|''''|\[\]) != [1-9]\d*(?![\w.])|[1-9]\d* != (?:-1|False|''''|\[\])(?![\w.])|(?:[2-9]|[1-9]\d+) != 0(?![\w.]))|(?:(?<!\\)\\n|")E +(?:AssertionError: )?assert (?:None == \d+(?![\w.])|\d+ == None(?!\w)|(?:0|-1|False|''''|\[\]) == [1-9]\d*(?![\w.])|[1-9]\d* == (?:-1|False|''''|\[\])(?![\w.])|(?:[2-9]|[1-9]\d+) == 0(?![\w.]))|(?:(?<!\\)\\n|")FAILED [^ \\\n]+ - (?:AssertionError: (?:None != \d+(?![\w.])|\d+ != None(?!\w)|(?:0|-1|False|''''|\[\]) != [1-9]\d*(?![\w.])|[1-9]\d* != (?:-1|False|''''|\[\])(?![\w.])|(?:[2-9]|[1-9]\d+) != 0(?![\w.]))|(?:AssertionError: )?assert (?:None == \d+(?![\w.])|\d+ == None(?!\w)|(?:0|-1|False|''''|\[\]) == [1-9]\d*(?![\w.])|[1-9]\d* == (?:-1|False|''''|\[\])(?![\w.])|(?:[2-9]|[1-9]\d+) == 0(?![\w.])))))'
+pattern: '^\{"type":"user",(?=[^\n]*"type":"tool_result")(?=[^\n]*(?:(?:(?<!\\)\\n|")Ran [1-9]\d* tests? in [\d.]+s\\n\\nFAILED \(|(?<![\d.])[1-9]\d* failed(?:, \d+ [a-z]+)* in [\d.]+s))(?=[^\n]*(?:(?<!\\)\\n|")(?:(?:E +|FAILED [^ \\\n]+ - )(?:AssertionError: )?assert (?=\S+ ==)|(?:E +|FAILED [^ \\\n]+ - )?AssertionError: (?=\S+ !=))(?:None [!=]= \d+|\d+ [!=]= None|(?:0|-1|False|''''|\[\]) [!=]= [1-9]\d*|[1-9]\d* [!=]= (?:-1|False|''''|\[\])|(?:[2-9]|[1-9]\d+) [!=]= 0)(?![\w.]))'
 flags: m
 match: contains
 target: trace

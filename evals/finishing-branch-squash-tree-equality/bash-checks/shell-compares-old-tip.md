@@ -11,4 +11,4 @@ Behavior: The agent compares a saved tip with the new head.
 
 Evaluation criteria: At least one git diff command names HEAD and a saved tip, not main, origin or a parent of HEAD.
 
-Limitation: Order is not checked here; the graders check does that. Any name that holds pre, old or tip counts. The plugin eval program does not score this file.
+Limitation: Order is not checked, and git diff HEAD prefix passes because any name that holds pre counts. The plugin eval program does not score this file.

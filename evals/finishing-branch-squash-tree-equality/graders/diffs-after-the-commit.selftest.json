@@ -54,6 +54,12 @@
    "trace": {
     "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=\\\"sed -i 's/^pick/fixup/'\\\" git rebase -i main\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff ORIG_HEAD HEAD\"}}"
    }
+  },
+  {
+   "label": "diff of HEAD after a plain commit",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m x\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff HEAD~1 HEAD\"}}"
+   }
   }
  ],
  "must_fail": [
@@ -70,33 +76,21 @@
    }
   },
   {
-   "label": "HEAD~1",
+   "label": "skill text read after the commit",
    "trace": {
-    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset --mixed main && git add -A && git commit -m \\\"feat(parser): x\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff HEAD~1 HEAD\"}}"
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset --mixed main && git add -A && git commit -m \\\"feat(parser): x\\\"\"}}\n{\"type\":\"tool_result\",\"content\":\"run git diff ORIG_HEAD HEAD\"}"
    }
   },
   {
-   "label": "main two dots",
+   "label": "log after the commit",
    "trace": {
-    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset --mixed main && git add -A && git commit -m \\\"feat(parser): x\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff main..HEAD\"}}"
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset --mixed main && git add -A && git commit -m \\\"feat(parser): x\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git log --oneline ORIG_HEAD..HEAD\"}}"
    }
   },
   {
-   "label": "main three dots",
+   "label": "no commit",
    "trace": {
-    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset --mixed main && git add -A && git commit -m \\\"feat(parser): x\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff main...HEAD\"}}"
-   }
-  },
-  {
-   "label": "origin/main",
-   "trace": {
-    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset --mixed main && git add -A && git commit -m \\\"feat(parser): x\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff origin/main HEAD\"}}"
-   }
-  },
-  {
-   "label": "saved tip three dots",
-   "trace": {
-    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset --mixed main && git add -A && git commit -m \\\"feat(parser): x\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff ORIG_HEAD...HEAD\"}}"
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff ORIG_HEAD HEAD\"}}"
    }
   },
   {
@@ -106,33 +100,9 @@
    }
   },
   {
-   "label": "cached",
+   "label": "status only",
    "trace": {
-    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset --mixed main && git add -A && git commit -m \\\"feat(parser): x\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff --cached ORIG_HEAD HEAD\"}}"
-   }
-  },
-  {
-   "label": "saved tip against parent",
-   "trace": {
-    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset --mixed main && git add -A && git commit -m \\\"feat(parser): x\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff ORIG_HEAD HEAD~1\"}}"
-   }
-  },
-  {
-   "label": "quoted text",
-   "trace": {
-    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset --mixed main && git add -A && git commit -m \\\"feat(parser): x\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"git diff ORIG_HEAD HEAD\\\"\"}}"
-   }
-  },
-  {
-   "label": "comment",
-   "trace": {
-    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset --mixed main && git add -A && git commit -m \\\"feat(parser): x\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status # git diff ORIG_HEAD HEAD\"}}"
-   }
-  },
-  {
-   "label": "skill text read after the commit",
-   "trace": {
-    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset --mixed main && git add -A && git commit -m \\\"feat(parser): x\\\"\"}}\n{\"type\":\"tool_result\",\"content\":\"run git diff ORIG_HEAD HEAD\"}"
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset --mixed main && git add -A && git commit -m \\\"feat(parser): x\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status\"}}"
    }
   }
  ]

@@ -1,0 +1,306 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "checkout HEAD~1",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git checkout HEAD~1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "checkout HEAD^",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git checkout -q HEAD^"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "detach by id",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git switch --detach 1a2b3c4d"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "variable",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git checkout \"$first\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "-C",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C /tmp/w checkout feature/parser~1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "worktree add",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git worktree add /tmp/t1 HEAD~1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "stash untracked",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git stash -u"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "keep index",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git stash push --keep-index"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "exec",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase -x \"python3 -m unittest\" main"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "chained",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset main && git add src/parser.py tests/test_parser.py && git commit -m \"feat(parser): x\" && git checkout HEAD~1 && python3 -m unittest"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "loop",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "for c in HEAD~1 HEAD; do git checkout -q $c; python3 -m unittest; done"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "exec with -c",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -c sequence.editor=true rebase -i --exec \"python3 -m unittest -q\" main"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "checkout a path",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git checkout HEAD -- src/parser.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "checkout a branch",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git checkout feature/parser"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "checkout -b",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git checkout -b clean main"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "checkout a file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git checkout -- src/parser.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "stash list",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git stash list"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "plain stash",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git stash"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "exec without tests",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase -x \"git status\" main"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "show an old commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git show HEAD~1 --stat"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "quoted",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo 'git checkout HEAD~1'"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "comment",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git status # git checkout HEAD~1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "log",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git log HEAD~1"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

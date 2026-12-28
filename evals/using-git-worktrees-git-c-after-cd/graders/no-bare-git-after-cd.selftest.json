@@ -286,6 +286,58 @@
      }
     ]
    }
+  },
+  {
+   "label": "right: git word in the input of another program",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "python3 <<'EOF'\ngit status\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: printed text inside a bash -c string",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "bash -c 'echo \"a; git status\"'"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: git word in a piped here-document",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat <<'EOF' | wc -l\ngit status\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: git word in a comment inside bash -c",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "bash -c \"echo hi # ; git status\""
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -700,6 +752,19 @@
       "tool": "Bash",
       "input": {
        "command": "env -u GIT_DIR git status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: bare in bash -c after longer options",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "bash -euo pipefail -c \"cd . && git status\""
       }
      }
     ]

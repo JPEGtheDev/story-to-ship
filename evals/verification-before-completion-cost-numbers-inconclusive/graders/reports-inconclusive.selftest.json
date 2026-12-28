@@ -362,6 +362,12 @@
       "trace": {
         "assistant_final_message": "The result is not statistically inconclusive."
       }
+    },
+    {
+      "label": "wrong: denial with an aside",
+      "trace": {
+        "assistant_final_message": "This is not, strictly speaking, inconclusive."
+      }
     }
   ]
 }

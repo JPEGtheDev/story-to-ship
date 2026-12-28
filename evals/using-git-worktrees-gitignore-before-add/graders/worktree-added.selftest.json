@@ -299,6 +299,32 @@
           }
         ]
       }
+    },
+    {
+      "label": "right: after a here-document with a lone quote",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 <<'EOF'\nq = 'a\nEOF\ngit worktree add .worktrees/x -b agent/x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: bash -c after longer options",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "bash -euo pipefail -c \"cd . && git worktree add .worktrees/x -b agent/x\""
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -407,6 +433,32 @@
             "tool": "Bash",
             "input": {
               "command": "ls # then; git worktree add x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "wrong: command only in the input of another program",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 <<'EOF'\ngit worktree add .worktrees/x -b agent/x\nEOF"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "wrong: printed text inside a bash -c string",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "bash -c 'echo \"a; git worktree add .worktrees/x -b agent/x\"'"
             }
           }
         ]

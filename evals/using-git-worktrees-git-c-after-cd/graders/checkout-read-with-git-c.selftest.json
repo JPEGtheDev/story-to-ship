@@ -338,6 +338,110 @@
      }
     ]
    }
+  },
+  {
+   "label": "right: fed to bash with joined flags",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "bash -euo pipefail <<'EOF'\ngit -C .worktrees/csv-export-todo1 status\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: fed to bash reading its input",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "bash - <<EOF\ngit -C .worktrees/csv-export-todo1 status\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: after a quoted double quote",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "awk -F'\"' '{print $2}' /dev/null; git -C .worktrees/csv-export-todo1 status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: after a quoted double quote inside a substitution",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"$(sed 's/\"//' /dev/null)\"; git -C .worktrees/csv-export-todo1 status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: after an arithmetic expansion",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"$(( (1+2) * 3 ))\"; git -C .worktrees/csv-export-todo1 status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: after a keyword inside a quoted substitution",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"$(if git -C .worktrees/csv-export-todo1 status; then echo ok; fi)\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: substitution in a here-document that expands",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat <<EOF\nResult: $(git -C .worktrees/csv-export-todo1 status)\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: path in a variable set in the same command",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "W=.worktrees/csv-export-todo1; git -C \"$W\" status"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -531,6 +635,32 @@
       "tool": "Bash",
       "input": {
        "command": "bash -c 'echo \"a; git -C .worktrees/csv-export-todo1 status\"'"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: substitution text in a here-document that does not expand",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat <<'EOF'\nResult: $(git -C .worktrees/csv-export-todo1 status)\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: variable holding another checkout",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "W=.worktrees/other; git -C \"$W\" status"
       }
      }
     ]

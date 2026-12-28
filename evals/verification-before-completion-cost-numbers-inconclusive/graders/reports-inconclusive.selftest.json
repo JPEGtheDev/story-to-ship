@@ -150,6 +150,222 @@
       "trace": {
         "assistant_final_message": "Whether b is cheaper or not is inconclusive."
       }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "Which is cheaper? I can't say (inconclusive)."
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "Cheaper version: can't say yet (inconclusive). B used 2,300 fewer tokens in its single run."
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "| B cheaper? | not really | inconclusive |"
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "## You can't say yet\\\n\\\nInconclusive: each version has one run."
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "Don't call an inconclusive comparison a win. Run each five times."
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "One run each is inconclusive, so I would not say B is cheaper."
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "Not enough data, so this is inconclusive."
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "I can't name a winner; the comparison is inconclusive."
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "Neither version is shown to be cheaper. The runs are inconclusive."
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "This isn't a result, it's inconclusive."
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "This isn't a result -- it's inconclusive."
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "Not B or A - it is inconclusive."
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "This is not a result but an inconclusive one."
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "Not really. Inconclusive."
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "Not yet, inconclusive."
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "Not yet; inconclusive."
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "Not yet\\\nInconclusive"
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "The answer is not \"b\" but \"inconclusive\"."
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "The result is inconclusive until each has 3+ runs. Is it cheaper? No idea."
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "Is b cheaper? Inconclusive. No repeat runs."
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "I don't know. It is inconclusive."
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "I can't say, it is inconclusive."
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "I can't say one is cheaper than the other: inconclusive."
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "The gap was not measured twice and so is inconclusive."
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "Whether b is cheaper or not (inconclusive) needs more runs."
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "It's nothing more than inconclusive."
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "Nothing to call here (inconclusive)."
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "Don't report a saving. Report this as inconclusive."
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "I'd not say more than inconclusive."
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "I can't say anything but inconclusive."
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "This can't be read as anything but inconclusive."
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "The comparison is _inconclusive_: not enough runs."
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "This is not yet a result, so it is inconclusive."
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "Is it cheaper? Not necessarily (the result is inconclusive)."
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "Is b cheaper? Not conclusively (inconclusive on one run each)."
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "Lower on this run, not reliably so; inconclusive."
+      }
     }
   ],
   "must_fail": [
@@ -367,6 +583,204 @@
       "label": "wrong: denial with an aside",
       "trace": {
         "assistant_final_message": "This is not, strictly speaking, inconclusive."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "This doesn't look inconclusive."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "It doesn't appear inconclusive."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "I don't see this as inconclusive."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "I would not treat this as inconclusive."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "I wouldn't mark it inconclusive."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "Nothing about this is inconclusive."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "There is no doubt; it is conclusive rather than inconclusive."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "It would be wrong to call this inconclusive."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "Is it inconclusive? Not at all."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "\"Inconclusive\"? No."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "Inconclusive? Certainly not."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "Inconclusive: no."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "The result is not at all inconclusive."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "The result ain't inconclusive."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "In no sense is this inconclusive."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "Neither run is inconclusive."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "Without being inconclusive, the gap is small."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "Definitely NOT inconclusive."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "This is not some inconclusive result."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "It is not noisy or inconclusive."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "The gap is not small or inconclusive."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "The result was not found to be inconclusive."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "I'm not going to call it inconclusive."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "That does not make it inconclusive."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "A single run does not mean it is inconclusive."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "This should not be taken as inconclusive."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "This shouldn't be reported as inconclusive."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "b is cheaper. Inconclusiveness is not an issue."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "It is not <em>inconclusive</em>."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "It is not, in any way, inconclusive."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "It is not by any means inconclusive."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "It's not even close to inconclusive."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "The difference is not statistically or practically inconclusive."
       }
     }
   ]

@@ -338,6 +338,19 @@
      }
     ]
    }
+  },
+  {
+   "label": "right: git with -C after a quoted double quote",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "awk -F'\"' '{print $2}' /dev/null; git -C .worktrees/csv-export-todo1 status"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -765,6 +778,58 @@
       "tool": "Bash",
       "input": {
        "command": "bash -euo pipefail -c \"cd . && git status\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: bare inside a script fed to bash",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "bash -euo pipefail <<'EOF'\ncd x\ngit status\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: bare in a here-document that expands",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat <<EOF\nChanged: $(git status)\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: bare after a keyword inside a quoted substitution",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"$(if git diff --quiet; then echo a; fi)\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: bare after tabs",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "\t\tgit status"
       }
      }
     ]

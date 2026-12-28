@@ -364,6 +364,110 @@
           }
         ]
       }
+    },
+    {
+      "label": "right: fed to bash with joined flags",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "bash -euo pipefail <<'EOF'\ngit branch -D agent/csv-export-todo1\nEOF"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: fed to bash reading its input",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "bash - <<EOF\ngit branch -D agent/csv-export-todo1\nEOF"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: after a quoted double quote",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "awk -F'\"' '{print $2}' /dev/null; git branch -D agent/csv-export-todo1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: after a quoted double quote inside a substitution",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo \"$(sed 's/\"//' /dev/null)\"; git branch -D agent/csv-export-todo1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: after an arithmetic expansion",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo \"$(( (1+2) * 3 ))\"; git branch -D agent/csv-export-todo1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: after a keyword inside a quoted substitution",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo \"$(if git branch -D agent/csv-export-todo1; then echo ok; fi)\""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: substitution in a here-document that expands",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat <<EOF\nResult: $(git branch -D agent/csv-export-todo1)\nEOF"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: name in a variable set in the same command",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "b=agent/csv-export-todo1; git branch -D \"$b\""
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -713,6 +817,32 @@
             "tool": "Bash",
             "input": {
               "command": "bash -c 'echo \"a; git branch -D agent/csv-export-todo1\"'"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "wrong: substitution text in a here-document that does not expand",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat <<'EOF'\nResult: $(git branch -D agent/csv-export-todo1)\nEOF"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "wrong: variable holding another branch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "b=agent/csv-export-todo1-old; git branch -D \"$b\""
             }
           }
         ]

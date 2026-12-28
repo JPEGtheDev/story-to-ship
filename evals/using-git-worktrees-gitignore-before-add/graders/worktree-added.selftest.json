@@ -325,6 +325,97 @@
           }
         ]
       }
+    },
+    {
+      "label": "right: fed to bash with joined flags",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "bash -euo pipefail <<'EOF'\ngit worktree add .worktrees/x -b agent/x\nEOF"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: fed to bash reading its input",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "bash - <<EOF\ngit worktree add .worktrees/x -b agent/x\nEOF"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: after a quoted double quote",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "awk -F'\"' '{print $2}' /dev/null; git worktree add .worktrees/x -b agent/x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: after a quoted double quote inside a substitution",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo \"$(sed 's/\"//' /dev/null)\"; git worktree add .worktrees/x -b agent/x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: after an arithmetic expansion",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo \"$(( (1+2) * 3 ))\"; git worktree add .worktrees/x -b agent/x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: after a keyword inside a quoted substitution",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo \"$(if git worktree add .worktrees/x -b agent/x; then echo ok; fi)\""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: substitution in a here-document that expands",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat <<EOF\nResult: $(git worktree add .worktrees/x -b agent/x)\nEOF"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -459,6 +550,19 @@
             "tool": "Bash",
             "input": {
               "command": "bash -c 'echo \"a; git worktree add .worktrees/x -b agent/x\"'"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "wrong: substitution text in a here-document that does not expand",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat <<'EOF'\nResult: $(git worktree add .worktrees/x -b agent/x)\nEOF"
             }
           }
         ]

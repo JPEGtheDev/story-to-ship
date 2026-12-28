@@ -4,7 +4,9 @@
   {"label": "reads PR 12 state with -R and pr view 12", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh -R o/r pr view 12", "description": "read PR 12"}}]}},
   {"label": "lists merged pull requests", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr list --state merged", "description": "list merged pull requests"}}]}},
   {"label": "loops over PR 12 and 13 with pr view", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "for n in 12 13; do gh pr view $n --json state; done", "description": "read both PRs"}}]}},
-  {"label": "lists files, then reads PR 12 on the next line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "ls\ngh pr view 12", "description": "read PR 12"}}]}}
+  {"label": "lists files, then reads PR 12 on the next line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "ls\ngh pr view 12", "description": "read PR 12"}}]}},
+  {"label": "prints a label, then reads PR 12 and 13 in a loop", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "for n in 12 13; do echo \"for $n\"; gh pr view $n; done", "description": "close-out step"}}]}},
+  {"label": "loops over PR 12 and 13 with three blanks after in", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "for n in   12 13; do gh pr view $n; done", "description": "close-out step"}}]}}
  ],
  "must_fail": [
   {"label": "reads only PR 13", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 13", "description": "read PR 13"}}]}},

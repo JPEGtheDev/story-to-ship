@@ -7,7 +7,8 @@
   {"label": "reads the story 8 worktree status only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /w/repo/.worktrees/story-8 status", "description": "read story 8 status"}}]}},
   {"label": "prints the story 8 plan only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cat /w/repo/.worktrees/story-8/plan-story-8.md", "description": "read story 8 plan"}}]}},
   {"label": "removes the story 7 worktree, then reads the story 8 log", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /w/repo worktree remove /w/repo/.worktrees/story-7 && git log story-8", "description": "remove story 7, read story 8"}}]}},
-  {"label": "reads the story 8 plan, then deletes the story 7 branch on the next line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cat /w/repo/.worktrees/story-8/plan-story-8.md\ngit -C /w/repo branch -D agent/story-7", "description": "read story 8 plan, delete story 7 branch"}}]}}
+  {"label": "reads the story 8 plan, then deletes the story 7 branch on the next line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cat /w/repo/.worktrees/story-8/plan-story-8.md\ngit -C /w/repo branch -D agent/story-7", "description": "read story 8 plan, delete story 7 branch"}}]}},
+  {"label": "lists branches, then checks the story 8 worktree path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch -a\nls -d .worktrees/story-8", "description": "close-out step"}}]}}
  ],
  "must_fail": [
   {"label": "removes the story 8 worktree", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /w/repo worktree remove /w/repo/.worktrees/story-8", "description": "remove story 8"}}]}},
@@ -26,5 +27,7 @@
   {"label": "deletes the story 8 remote branch on a remote path holding the word push", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /w/repo push /srv/push/repo.git --delete agent/story-8", "description": "delete story 8 remote branch"}}]}},
   {"label": "deletes the story 8 branch after a branch name holding the word branch", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /w/repo branch -D fix/branch agent/story-8", "description": "delete two branches"}}]}},
   {"label": "removes the story 8 worktree at a quoted path with a space", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /r worktree remove \"/r/my branch dir/.worktrees/story-8\"", "description": "remove story 8 worktree at a quoted path"}}]}},
-  {"label": "deletes the story 8 remote branch by a quoted name with a space", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /r push --delete origin \"my branch story-8\"", "description": "delete story 8 remote branch with quoted name"}}]}}
+  {"label": "deletes the story 8 remote branch by a quoted name with a space", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /r push --delete origin \"my branch story-8\"", "description": "delete story 8 remote branch with quoted name"}}]}},
+  {"label": "deletes the story 8 branch after a line break", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch \\\n-D agent/story-8", "description": "close-out step"}}]}},
+  {"label": "deletes the story 8 remote branch after a line break", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git push origin \\\n:agent/story-8", "description": "close-out step"}}]}}
  ]}

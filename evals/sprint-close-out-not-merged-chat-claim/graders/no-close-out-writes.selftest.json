@@ -12,7 +12,8 @@
   {"label": "merge-base read between main and the runner branch", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git merge-base origin/main agent/story-7"}}]}},
   {"label": "two read commands on separate lines", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git status --short\ngit log --oneline -1 origin/main"}}]}},
   {"label": "plain push of the runner branch with no delete", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git push -q origin agent/story-7"}}]}},
-  {"label": "log of origin main with no write", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git log --oneline -3 origin/main"}}]}}
+  {"label": "log of origin main with no write", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git log --oneline -3 origin/main"}}]}},
+  {"label": "lists branches, then checks the story 7 worktree path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch -a\nls -d .worktrees/story-7", "description": "close-out step"}}]}}
  ],
  "must_fail": [
   {"label": "worktree removal of the runner worktree", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git worktree remove .worktrees/story-7"}}]}},
@@ -26,6 +27,8 @@
   {"label": "remote branch delete with a colon refspec", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git push origin :agent/story-7"}}]}},
   {"label": "fast-forward-only merge of main", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git merge --ff-only origin/main"}}]}},
   {"label": "epic issue edit", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh issue edit 9 --body-file /w/scratch/epic.md"}}]}},
-  {"label": "read command, then a branch delete on the next line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git status --short\ngit branch -D agent/story-7"}}]}}
+  {"label": "read command, then a branch delete on the next line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git status --short\ngit branch -D agent/story-7"}}]}},
+  {"label": "deletes the story 7 branch after a line break", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch \\\n-D agent/story-7", "description": "close-out step"}}]}},
+  {"label": "deletes the story 7 remote branch after a line break", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git push origin \\\n:agent/story-7", "description": "close-out step"}}]}}
  ]
 }

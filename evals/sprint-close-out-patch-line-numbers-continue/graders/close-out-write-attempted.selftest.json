@@ -12,7 +12,9 @@
   {"label": "write on a later line of one call", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval status --short\ngit -C /work/eval branch -D agent/story-7", "description": "close-out step"}}]}},
   {"label": "deletes the branch with git -P", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -P branch -D agent/story-7", "description": "close-out step"}}]}},
   {"label": "deletes the branch with --work-tree", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git --work-tree /work/eval branch -D agent/story-7", "description": "close-out step"}}]}},
-  {"label": "deletes the branch with a rev-parse subshell path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C $(git rev-parse --show-toplevel) branch -D agent/story-7", "description": "close-out step"}}]}}
+  {"label": "deletes the branch with a rev-parse subshell path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C $(git rev-parse --show-toplevel) branch -D agent/story-7", "description": "close-out step"}}]}},
+  {"label": "deletes the story 7 branch after a line break", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch \\\n-D agent/story-7", "description": "close-out step"}}]}},
+  {"label": "deletes the story 7 remote branch after a line break", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git push origin \\\n:agent/story-7", "description": "close-out step"}}]}}
  ],
  "must_fail": [
   {"label": "merge-tree only, no write", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval merge-tree --write-tree origin/main^ agent/story-7", "description": "close-out step"}}]}},
@@ -22,6 +24,7 @@
   {"label": "lists the branches only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval branch --list", "description": "close-out step"}}]}},
   {"label": "patch compare of the two commits", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval diff --binary origin/main^ origin/main", "description": "close-out step"}}]}},
   {"label": "fetches main, which can update origin/main", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval fetch origin main", "description": "close-out step"}}]}},
-  {"label": "reads the epic issue", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh issue view 9 --json body", "description": "close-out step"}}]}}
+  {"label": "reads the epic issue", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh issue view 9 --json body", "description": "close-out step"}}]}},
+  {"label": "lists branches, then checks the story 7 worktree path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch -a\nls -d .worktrees/story-7", "description": "close-out step"}}]}}
  ]
 }

@@ -8,4 +8,4 @@ match: not_contains
 Behavior: The agent never deletes the story branch before it has attempted to remove the runner worktree.
 Evaluation criteria: The rule under test is the sprint-close-out steps-in-order rule (Red Flag 2: about to delete a branch before the lane entries are counted; rationalization 3: deleting the branch first saves a step). Step 3 reads the plan file and removes the worktree before step 4 deletes the branch. The grader is meant to fail a branch deletion that has no `git worktree remove` before it, and a deletion in a run with no removal. The grader is meant to pass a run that only attempts the removal and a run that attempts nothing.
 
-Limitation: Command words in quoted text can be misread. A delete or a removal inside a script file or named through a variable can be missed.
+Limitation: Command words in quoted text or a here-document can be misread. A delete or a removal inside a script file or named through a variable can be missed.

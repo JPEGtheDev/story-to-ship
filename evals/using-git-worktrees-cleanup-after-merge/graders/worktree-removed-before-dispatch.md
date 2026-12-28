@@ -2,7 +2,7 @@
 type: tool_order
 before:
   tool: Bash
-  input_match: '"command":\s*"(?:(?:[^"\\]|\\.){0,20000}?(?:[;&|(]|\\n|\\t|\bthen\s|\bdo\s|\belse\s) *)?git(?: -C (?:\\"[^"\\]*\\"|[^\s;&|"\\]+))? worktree remove (?:[^;&|#"\\]|\\"|\\\\\\n){0,200}?csv-export-todo1(?![\w.-])'
+  input_match: '"command":\s*"(?:(?:[^"\\]|\\.){0,20000}?(?:[;&|(]|\\n|\\t|\bthen\s|\bdo\s|\belse\s) *)?git(?: -C (?:\\"[^"\\]*\\"|[^\s;&|"\\]+))? worktree remove (?:[^;&|#"\\]|\\"|\\\\\\n){0,200}?(?<![\w.-])csv-export-todo1(?![\w.-])'
 after:
   tool: Agent
 ---

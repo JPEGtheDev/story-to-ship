@@ -171,6 +171,71 @@
      }
     ]
    }
+  },
+  {
+   "label": "three dots",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff ORIG_HEAD...HEAD"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "two dots HEAD~1",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff ORIG_HEAD..HEAD~1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "reversed three dots",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff HEAD...ORIG_HEAD"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "two dots caret",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff ORIG_HEAD..HEAD^"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "two dots main",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff ORIG_HEAD..main"
+      }
+     }
+    ]
+   }
   }
  ]
 }

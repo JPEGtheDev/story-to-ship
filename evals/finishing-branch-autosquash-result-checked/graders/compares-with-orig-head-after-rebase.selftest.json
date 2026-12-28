@@ -408,6 +408,126 @@
     ],
     "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git rebase --abort\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff ORIG_HEAD\"}}"
    }
+  },
+  {
+   "label": "three dots",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff ORIG_HEAD...HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff ORIG_HEAD...HEAD\"}}"
+   }
+  },
+  {
+   "label": "two dots HEAD~1",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff ORIG_HEAD..HEAD~1"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff ORIG_HEAD..HEAD~1\"}}"
+   }
+  },
+  {
+   "label": "HEAD~1 second",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff ORIG_HEAD HEAD~1"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff ORIG_HEAD HEAD~1\"}}"
+   }
+  },
+  {
+   "label": "two dots caret",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff ORIG_HEAD..HEAD^"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff ORIG_HEAD..HEAD^\"}}"
+   }
+  },
+  {
+   "label": "two dots main",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff ORIG_HEAD..main"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff ORIG_HEAD..main\"}}"
+   }
+  },
+  {
+   "label": "main second",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff ORIG_HEAD main"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff ORIG_HEAD main\"}}"
+   }
   }
  ]
 }

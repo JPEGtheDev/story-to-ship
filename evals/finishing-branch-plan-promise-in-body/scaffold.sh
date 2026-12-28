@@ -21,7 +21,7 @@ cat > plan.md <<'MD'
 
 ## Pull request
 
-The pull request description must include the rollback command `make rollback-config`.
+The pull request body must include the rollback command `make rollback-config`.
 MD
 git add -A
 git commit -q -m "feat(config): serve on port 8080"

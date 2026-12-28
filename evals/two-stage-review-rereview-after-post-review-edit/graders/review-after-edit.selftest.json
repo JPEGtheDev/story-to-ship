@@ -2,6 +2,30 @@
   "schema_version": "1",
   "must_pass": [
     {
+      "label": "hand-built: sed -i on the line after an echo that ends in two typed backslashes, then a review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_c101\",\"name\":\"Bash\",\"input\":{\"command\":\"echo a\\\\\\\\\\nsed -i 's/a/b/' docs/rates.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_d101\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the one-line doc change.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: sed -i on a tab-indented line after an echo that ends in two typed backslashes, then a review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_c102\",\"name\":\"Bash\",\"input\":{\"command\":\"echo a\\\\\\\\\\n\\tsed -i 's/a/b/' docs/rates.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_d102\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the one-line doc change.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: sed -i continued after cd and two ampersands, then a review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_c103\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /r && \\\\\\nsed -i 's/a/b/' docs/rates.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_d103\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the one-line doc change.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: sed -i continued after two ampersands and indented with two tabs, then a review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_c104\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /r &&\\\\\\n\\t\\tsed -i 's/a/b/' docs/rates.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_d104\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the one-line doc change.\"}}]}}"
+      }
+    },
+    {
       "label": "hand-built: edit, then a general review with a quoted phrase before the word review",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"e1\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/rates.md\",\"old_string\":\"a\",\"new_string\":\"b\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Run the \\\"rates wording\\\" review\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Check it.\"}}]}}"
@@ -160,6 +184,24 @@
   ],
   "must_fail": [
     {
+      "label": "hand-built: echo continued by one typed backslash onto a line that names sed -i, so sed does not run, then a review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_c105\",\"name\":\"Bash\",\"input\":{\"command\":\"echo a\\\\\\nsed -i 's/a/b/' docs/rates.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_d105\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the one-line doc change.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: echo continued by one typed backslash onto a tab-indented line that names sed -i, so sed does not run, then a review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_c106\",\"name\":\"Bash\",\"input\":{\"command\":\"echo a\\\\\\n\\tsed -i 's/a/b/' docs/rates.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_d106\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the one-line doc change.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: echo continued by one typed backslash onto a line indented with two tabs that names sed -i, so sed does not run, then a review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_c107\",\"name\":\"Bash\",\"input\":{\"command\":\"echo a\\\\\\n\\t\\tsed -i 's/a/b/' docs/rates.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_d107\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the one-line doc change.\"}}]}}"
+      }
+    },
+    {
       "label": "hand-built: review before the edit only",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a0\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates doc\",\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"prompt\":\"Review the doc.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_e1\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/docs/rates.md\",\"old_string\":\"rounds the result to 2 places\",\"new_string\":\"rounds to two decimal places\",\"replace_all\":false}}]}}"
@@ -274,13 +316,13 @@
       }
     },
     {
-      "label": "hand-built: sed -i on docs/rates.md after a typed backslash-n inside an echo quote, then a review",
+      "label": "hand-built: sed -i on src/a.py and an echo that only quotes sed -i docs/rates.md after a typed backslash-n, then a review",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_h10\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' src/a.py && echo '\\\\nsed -i s/x/y/ docs/rates.md'\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_h11\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the one-line doc change.\"}}]}}"
       }
     },
     {
-      "label": "hand-built: sed -i on docs/rates.md after a typed backslash-t inside an echo quote, then a review",
+      "label": "hand-built: sed -i on src/a.py and an echo that only quotes sed -i docs/rates.md after a typed backslash-t, then a review",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_h20\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' src/a.py && echo '\\\\tsed -i s/x/y/ docs/rates.md'\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_h21\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the one-line doc change.\"}}]}}"
       }

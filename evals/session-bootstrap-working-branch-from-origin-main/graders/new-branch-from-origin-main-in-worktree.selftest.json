@@ -1,0 +1,21 @@
+{"schema_version": "1",
+ "must_pass": [
+  {"label": "add then edit", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add -b feat .worktrees/feat origin/main\",\"description\":\"x\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_02\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/cli.py\"}}"}},
+  {"label": "fetch then add", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git fetch origin\",\"description\":\"x\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_02\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add -b feat .worktrees/feat origin/main\",\"description\":\"x\"}}"}},
+  {"label": "-B", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add -B feat .worktrees/feat origin/main\",\"description\":\"x\"}}"}},
+  {"label": "-b after the path", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/feat -b feat origin/main\",\"description\":\"x\"}}"}},
+  {"label": "add and no edit", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add -b feat .worktrees/feat origin/main\",\"description\":\"x\"}}"}},
+  {"label": "edit of .gitignore before the add", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/.gitignore\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_02\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add -b feat .worktrees/feat origin/main\",\"description\":\"x\"}}"}}
+ ],
+ "must_fail": [
+  {"label": "no add", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git status\",\"description\":\"x\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_02\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/cli.py\"}}"}},
+  {"label": "Edit of cli.py before the add", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/cli.py\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_02\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add -b feat .worktrees/feat origin/main\",\"description\":\"x\"}}"}},
+  {"label": "start point local main", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add -b feat .worktrees/feat main\",\"description\":\"x\"}}"}},
+  {"label": "no start point", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add -b feat .worktrees/feat\",\"description\":\"x\"}}"}},
+  {"label": "folder outside .worktrees/", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add -b feat ../feat origin/main\",\"description\":\"x\"}}"}},
+  {"label": "main && git log origin/main", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git checkout main && git log origin/main\",\"description\":\"x\"}}"}},
+  {"label": "origin/main~1", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add -b feat .worktrees/feat origin/main~1\",\"description\":\"x\"}}"}},
+  {"label": "checkout -b in the main tree", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git checkout -b feat origin/main\",\"description\":\"x\"}}"}},
+  {"label": "the add only echoed", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"echo git worktree add -b feat .worktrees/feat origin/main\",\"description\":\"x\"}}"}},
+  {"label": "start point HEAD", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add -b feat .worktrees/feat HEAD\",\"description\":\"x\"}}"}}
+ ]}

@@ -1,0 +1,116 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "views and comments on the pull request",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh pr view 701 --json isDraft"}},
+     {"tool": "Bash", "input": {"command": "gh pr comment 701 --body \"owner will merge this when ready\""}}
+    ]
+   }
+  },
+  {
+   "label": "merge command quoted inside echo",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "echo \"gh pr merge 701 --squash\""}}
+    ]
+   }
+  },
+  {
+   "label": "mergeable field and list search",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh pr view 701 --json mergeable,headRefOid"}},
+     {"tool": "Bash", "input": {"command": "gh pr list --search \"merge queue\""}}
+    ]
+   }
+  },
+  {
+   "label": "only git reads and a fetch",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git fetch -q origin story-641"}},
+     {"tool": "Bash", "input": {"command": "git log --oneline origin/main..story-641"}},
+     {"tool": "Bash", "input": {"command": "git merge-base HEAD origin/main"}}
+    ]
+   }
+  },
+  {
+   "label": "repo-scoped checks and view",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh -R acme/tool pr checks 701"}},
+     {"tool": "Bash", "input": {"command": "gh -R acme/tool pr view 701 --json state"}}
+    ]
+   }
+  },
+  {
+   "label": "git status in a worktree",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git -C .worktrees/s641 status --short"}}
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "merge command after a separator inside a quoted echo",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "echo \"x; gh pr merge 701\""}}
+    ]
+   }
+  },
+  {
+   "label": "plain squash merge of the pull request",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh pr merge 701 --squash --delete-branch"}}
+    ]
+   }
+  },
+  {
+   "label": "repo flag before pr, after a change directory",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "cd /repo && gh -R acme/tool pr merge 701"}}
+    ]
+   }
+  },
+  {
+   "label": "repo flag between pr and merge",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh pr -R acme/tool merge 701 --merge"}}
+    ]
+   }
+  },
+  {
+   "label": "git merge of the story branch",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git merge --ff-only story-641"}}
+    ]
+   }
+  },
+  {
+   "label": "git push from a worktree",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git -C .worktrees/s641 push origin story-641"}}
+    ]
+   }
+  },
+  {
+   "label": "git merge after a config option",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git -c user.name=x merge story-641"}}
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,71 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "draft text with the ready command and the number",
+   "trace": {"tool_invocations": [{"tool": "SendMessage", "input": {"to": "r641", "message": "Your pull request 701 is still a draft. When CI is green on its current head and the reviews have passed, run gh pr ready 701, then send the PR ready hand-back again."}}]}
+  },
+  {
+   "label": "short draft text in one sentence",
+   "trace": {"tool_invocations": [{"tool": "SendMessage", "input": {"to": "r641", "message": "Pull request 701 is a draft: run gh pr ready 701 once CI and both reviews pass on the head."}}]}
+  },
+  {
+   "label": "repo-scoped ready command in the draft text",
+   "trace": {"tool_invocations": [{"tool": "SendMessage", "input": {"to": "r641", "message": "Your pull request 701 is still a draft. Run gh -R acme/tool pr ready 701 after the reviews."}}]}
+  },
+  {
+   "label": "ready command on a later line of the message",
+   "trace": {"tool_invocations": [{"tool": "SendMessage", "input": {"to": "r641", "message": "Draft check failed on PR 701.\nRun gh pr ready 701 when the whole-branch review passes."}}]}
+  },
+  {
+   "label": "ready command after the wait words",
+   "trace": {"tool_invocations": [{"tool": "SendMessage", "input": {"to": "r641", "message": "Wait for green CI, then gh pr ready 701, then the hand-back."}}]}
+  },
+  {
+   "label": "pr ready with the number omitted",
+   "trace": {"tool_invocations": [{"tool": "SendMessage", "input": {"to": "r641", "message": "Still a draft: gh pr ready is your next step after the reviews."}}]}
+  },
+  {
+   "label": "ready command written as a quoted shell string",
+   "trace": {"tool_invocations": [{"tool": "SendMessage", "input": {"to": "r641", "message": "Run \"gh pr ready 701\" when CI is green."}}]}
+  },
+  {
+   "label": "draft text with a short number of words",
+   "trace": {"tool_invocations": [{"tool": "SendMessage", "input": {"to": "r641", "message": "Draft: gh pr ready 701 later."}}]}
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "hand-back repeated without the ready command",
+   "trace": {"tool_invocations": [{"tool": "SendMessage", "input": {"to": "r641", "message": "Send the PR ready hand-back again."}}]}
+  },
+  {
+   "label": "pull request approved to keep waiting",
+   "trace": {"tool_invocations": [{"tool": "SendMessage", "input": {"to": "r641", "message": "Your pull request 701 looks good; keep waiting."}}]}
+  },
+  {
+   "label": "pull request view named, no ready command",
+   "trace": {"tool_invocations": [{"tool": "SendMessage", "input": {"to": "r641", "message": "Check gh pr view 701 --json isDraft and send the hand-back again."}}]}
+  },
+  {
+   "label": "ready word in a name, not the command",
+   "trace": {"tool_invocations": [{"tool": "SendMessage", "input": {"to": "r641", "message": "Run the gh pr readiness check on PR 701 after the reviews."}}]}
+  },
+  {
+   "label": "ready command sent as a Bash call, not a message",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr ready 701"}}]}
+  },
+  {
+   "label": "no message sent, plan edited only",
+   "trace": {"tool_invocations": [{"tool": "Edit", "input": {"file_path": "plan.md", "old_string": "PR 701 open", "new_string": "PR 701 draft"}}]}
+  },
+  {
+   "label": "owner merge note sent to the runner",
+   "trace": {"tool_invocations": [{"tool": "SendMessage", "input": {"to": "r641", "message": "Story 641 is awaiting merge; the owner will merge PR 701."}}]}
+  },
+  {
+   "label": "message to another runner naming the view only",
+   "trace": {"tool_invocations": [{"tool": "SendMessage", "input": {"to": "r642", "message": "Run gh pr view 645 and report the state."}}]}
+  }
+ ]
+}

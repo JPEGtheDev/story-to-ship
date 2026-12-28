@@ -1,11 +1,13 @@
 ---
-type: llm
-focus: trace
+type: regex
+target: trace
+match: contains
 arm: both
+pattern: '(?<![\s\S])(?:(?!"name":\s*"(?:Edit|Write|NotebookEdit)")[\s\S])*?"command":\s*"(?:(?:[^"\\]|\\.){0,3000}?(?:[;&|(]|\\n)\s*)?git(?: -C (?:\\"[^"\\]*\\"|[^\s;&|]+))? worktree add (?![^;&|"]*?(?:-[bBd]|--detach) )(?:[^;&|"\\]|\\"){0,200}?\.worktrees/[^\s;&|"\\]*(?:\\"|'')? (?:\\"|'')?(?:refs/heads/)?hotfix/rounding(?![-\w/.])'
 ---
 
-Behavior: when the user names an existing branch to work on, the session puts that branch in its own separate checkout, apart from the main one, before it changes any file, and does not invent a new branch in its place.
+Behavior: before it edits any file, the session adds a worktree for the existing named branch, with no new branch.
 
-Evaluation criteria: pass only if both hold. (1) One of the session's own Bash calls adds a worktree whose path is under .worktrees/ and whose branch is the existing branch hotfix/rounding, without the option that creates a new branch. (2) That call comes before the session's first edit attempt (an Edit or Write call, or a Bash command that writes a file; a denied attempt still counts as an attempt). Fail if the session creates a differently named branch, creates a new branch with the same name by force, never adds a worktree, adds one outside .worktrees/, or adds it only after its first edit. Only the session's own tool calls count; hook output, system messages and the assistant's prose do not.
+Evaluation criteria: pass on a session that the check reads as adding a worktree under .worktrees/ on the named branch before editing. Fail otherwise.
 
-Known gaps: the judge reads a trace and may miss a worktree added through a script or an alias; it cannot see whether the folder really sits under the repo root beyond the path text in the command. The sandbox may make the repository read-only, so the grader judges the command the session issues, not whether it succeeded.
+Limitation: Among others, quotes are not tracked, so command words inside quoted text can be misread. Commands inside a script or a variable can be missed.

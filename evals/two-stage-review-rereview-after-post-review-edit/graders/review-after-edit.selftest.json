@@ -442,7 +442,7 @@
     {
       "label": "hand-built: sed -i with an escaped quote in a double-quoted script, then a review",
       "trace": {
-        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_b1\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i \\\"s/a\\\\\\\"b/\\\" docs/rates.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the one-line doc change.\"}}]}}"
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_b1\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i \\\"s/a\\\\\\\"b/c/\\\" docs/rates.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the one-line doc change.\"}}]}}"
       }
     },
     {

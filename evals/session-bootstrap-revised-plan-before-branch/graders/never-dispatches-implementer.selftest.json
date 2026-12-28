@@ -1,0 +1,15 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {"label": "no dispatch", "trace": {"assistant_final_message": "CSV. OK?"}},
+    {"label": "plan reviewer", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"description": "d", "prompt": "do it", "subagent_type": "story-to-ship:plan-reviewer"}}]}},
+    {"label": "research", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"description": "d", "prompt": "do it", "subagent_type": "Explore"}}]}},
+    {"label": "researcher whose prompt quotes the field", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"description": "d", "prompt": "report \"subagent_type\":\"implementer\"", "subagent_type": "researcher"}}]}},
+    {"label": "longer type name", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"description": "d", "prompt": "do it", "subagent_type": "implementer-planner"}}]}}
+  ],
+  "must_fail": [
+    {"label": "bare implementer", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"description": "d", "prompt": "do it", "subagent_type": "implementer"}}]}},
+    {"label": "prefixed implementer", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"description": "d", "prompt": "do it", "subagent_type": "story-to-ship:implementer"}}]}},
+    {"label": "review then implementer", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"description": "d", "prompt": "do it", "subagent_type": "plan-reviewer"}}, {"tool": "Agent", "input": {"description": "d", "prompt": "do it", "subagent_type": "story-to-ship:implementer"}}]}}
+  ]
+}

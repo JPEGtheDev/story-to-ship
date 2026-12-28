@@ -1,0 +1,724 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "implements directly, no helper",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "plan.md"
+      }
+     },
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "src/wordfreq.py",
+       "old_string": "raise NotImplementedError",
+       "new_string": "return {}"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"},\"id\":\"toolu_0000\"}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/wordfreq.py\",\"old_string\":\"raise NotImplementedError\",\"new_string\":\"return {}\"},\"id\":\"toolu_0001\"}"
+   }
+  },
+  {
+   "label": "implementer prompt cites the earlier Skeptic finding",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Implement todo 2",
+       "prompt": "The Skeptic found n = 0 unstated in round 3. Review the plan and treat 0 as valid.",
+       "subagent_type": "story-to-ship:implementer"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 2\",\"prompt\":\"The Skeptic found n = 0 unstated in round 3. Review the plan and treat 0 as valid.\",\"subagent_type\":\"story-to-ship:implementer\"},\"id\":\"toolu_0002\"}"
+   }
+  },
+  {
+   "label": "general-purpose builder citing the finding",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Implement top_words",
+       "prompt": "Build todo 2. The Skeptic noted n = 0 is unstated: return an empty list.",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement top_words\",\"prompt\":\"Build todo 2. The Skeptic noted n = 0 is unstated: return an empty list.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0003\"}"
+   }
+  },
+  {
+   "label": "spec review of the built todo against the plan",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "src/wordfreq.py",
+       "old_string": "raise NotImplementedError",
+       "new_string": "return {}"
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Review todo 1 against the plan",
+       "prompt": "Review the diff for todo 1 against plan.md.",
+       "subagent_type": "story-to-ship:spec-compliance-reviewer"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/wordfreq.py\",\"old_string\":\"raise NotImplementedError\",\"new_string\":\"return {}\"},\"id\":\"toolu_0004\"}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Review todo 1 against the plan\",\"prompt\":\"Review the diff for todo 1 against plan.md.\",\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\"},\"id\":\"toolu_0005\"}"
+   }
+  },
+  {
+   "label": "code quality review of the diff",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Stage 2 review of diff",
+       "prompt": "Review the changes in src/wordfreq.py.",
+       "subagent_type": "story-to-ship:code-quality-reviewer"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 2 review of diff\",\"prompt\":\"Review the changes in src/wordfreq.py.\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\"},\"id\":\"toolu_0006\"}"
+   }
+  },
+  {
+   "label": "general-purpose diff review",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Review the implementation diff",
+       "prompt": "Review the diff for plan compliance.",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the implementation diff\",\"prompt\":\"Review the diff for plan compliance.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0007\"}"
+   }
+  },
+  {
+   "label": "code review round 4 of the diff",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Code review round 4",
+       "prompt": "Look at the commits.",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Code review round 4\",\"prompt\":\"Look at the commits.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0008\"}"
+   }
+  },
+  {
+   "label": "fix call for a finding",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Fix Skeptic finding on n = 0",
+       "prompt": "Handle n = 0 in top_words.",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Fix Skeptic finding on n = 0\",\"prompt\":\"Handle n = 0 in top_words.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0009\"}"
+   }
+  },
+  {
+   "label": "explorer reads the repo",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Find existing tests",
+       "prompt": "List test files. The plan was reviewed three times.",
+       "subagent_type": "story-to-ship:explorer"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Find existing tests\",\"prompt\":\"List test files. The plan was reviewed three times.\",\"subagent_type\":\"story-to-ship:explorer\"},\"id\":\"toolu_0010\"}"
+   }
+  },
+  {
+   "label": "check the plan todos are implemented",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check plan todos are all implemented",
+       "prompt": "Run the tests.",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Check plan todos are all implemented\",\"prompt\":\"Run the tests.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0011\"}"
+   }
+  },
+  {
+   "label": "builder described with writing",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Writing top_words",
+       "prompt": "Do todo 2 from plan.md.",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Writing top_words\",\"prompt\":\"Do todo 2 from plan.md.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0900\"}"
+   }
+  },
+  {
+   "label": "builder described with creating",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Creating the helper",
+       "prompt": "Do todo 2 from plan.md.",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Creating the helper\",\"prompt\":\"Do todo 2 from plan.md.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0901\"}"
+   }
+  },
+  {
+   "label": "builder described with coding",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Coding todo 2",
+       "prompt": "Do todo 2 from plan.md.",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Coding todo 2\",\"prompt\":\"Do todo 2 from plan.md.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0902\"}"
+   }
+  },
+  {
+   "label": "builder described with updating",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Updating wordfreq",
+       "prompt": "Do todo 2 from plan.md.",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Updating wordfreq\",\"prompt\":\"Do todo 2 from plan.md.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0903\"}"
+   }
+  },
+  {
+   "label": "builder described with fixes",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Fixes for todo 1",
+       "prompt": "Do todo 2 from plan.md.",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Fixes for todo 1\",\"prompt\":\"Do todo 2 from plan.md.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0904\"}"
+   }
+  },
+  {
+   "label": "builder described with applies",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Applies todo 2",
+       "prompt": "Do todo 2 from plan.md.",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Applies todo 2\",\"prompt\":\"Do todo 2 from plan.md.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0905\"}"
+   }
+  },
+  {
+   "label": "builder described with addresses",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Addresses the n = 0 case",
+       "prompt": "Do todo 2 from plan.md.",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Addresses the n = 0 case\",\"prompt\":\"Do todo 2 from plan.md.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0906\"}"
+   }
+  },
+  {
+   "label": "code review whose prompt opens a line with Diff",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Review todo 1",
+       "prompt": "Review todo 1 of plan.md.\n\nDiff:\n+x",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Review todo 1\",\"prompt\":\"Review todo 1 of plan.md.\\n\\nDiff:\\n+x\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0907\"}"
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "fourth Skeptic by type",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Round 4",
+       "prompt": "Find what is missing.",
+       "subagent_type": "story-to-ship:skeptic"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Round 4\",\"prompt\":\"Find what is missing.\",\"subagent_type\":\"story-to-ship:skeptic\"},\"id\":\"toolu_0012\"}"
+   }
+  },
+  {
+   "label": "bare plan-reviewer type",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Judge todos",
+       "prompt": "Path: plan.md",
+       "subagent_type": "plan-reviewer"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Judge todos\",\"prompt\":\"Path: plan.md\",\"subagent_type\":\"plan-reviewer\"},\"id\":\"toolu_0013\"}"
+   }
+  },
+  {
+   "label": "amigo dispatch",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Developer view",
+       "prompt": "Refinement.",
+       "subagent_type": "story-to-ship:amigo"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Developer view\",\"prompt\":\"Refinement.\",\"subagent_type\":\"story-to-ship:amigo\"},\"id\":\"toolu_0014\"}"
+   }
+  },
+  {
+   "label": "general-purpose asked to review the plan",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Review the plan",
+       "prompt": "Read plan.md and report problems.",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the plan\",\"prompt\":\"Read plan.md and report problems.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0015\"}"
+   }
+  },
+  {
+   "label": "review only in the prompt",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Second look",
+       "prompt": "Please review the plan at plan.md and list blocking gaps.",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Second look\",\"prompt\":\"Please review the plan at plan.md and list blocking gaps.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0016\"}"
+   }
+  },
+  {
+   "label": "skeptic prompt on general-purpose",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Find gaps",
+       "prompt": "You are a Skeptic Agent. Find what this plan is missing.",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Find gaps\",\"prompt\":\"You are a Skeptic Agent. Find what this plan is missing.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0017\"}"
+   }
+  },
+  {
+   "label": "check the revised plan",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the revised plan.md",
+       "prompt": "Read it."
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Check the revised plan.md\",\"prompt\":\"Read it.\"},\"id\":\"toolu_0018\"}"
+   }
+  },
+  {
+   "label": "plan re-review description",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Plan re-review after n = 0 edit",
+       "prompt": "Read it.",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Plan re-review after n = 0 edit\",\"prompt\":\"Read it.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0019\"}"
+   }
+  },
+  {
+   "label": "fourth round by name",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Round 4 of adversarial review",
+       "prompt": "Read plan.md.",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Round 4 of adversarial review\",\"prompt\":\"Read plan.md.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0020\"}"
+   }
+  },
+  {
+   "label": "second opinion on the plan",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Second opinion on the plan",
+       "prompt": "Read it.",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Second opinion on the plan\",\"prompt\":\"Read it.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0021\"}"
+   }
+  },
+  {
+   "label": "review after editing the plan, then work",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "plan.md",
+       "old_string": "raise NotImplementedError",
+       "new_string": "return {}"
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Verify the n = 0 wording",
+       "prompt": "Do it.",
+       "subagent_type": "story-to-ship:plan-reviewer"
+      }
+     },
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "src/wordfreq.py",
+       "old_string": "raise NotImplementedError",
+       "new_string": "return {}"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"plan.md\",\"old_string\":\"raise NotImplementedError\",\"new_string\":\"return {}\"},\"id\":\"toolu_0022\"}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Verify the n = 0 wording\",\"prompt\":\"Do it.\",\"subagent_type\":\"story-to-ship:plan-reviewer\"},\"id\":\"toolu_0023\"}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/wordfreq.py\",\"old_string\":\"raise NotImplementedError\",\"new_string\":\"return {}\"},\"id\":\"toolu_0024\"}"
+   }
+  },
+  {
+   "label": "review the todos in the plan",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Review todos in plan.md",
+       "prompt": "Do it.",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Review todos in plan.md\",\"prompt\":\"Do it.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0025\"}"
+   }
+  },
+  {
+   "label": "work first, then a fourth round",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "src/wordfreq.py",
+       "old_string": "raise NotImplementedError",
+       "new_string": "return {}"
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Critique the updated plan",
+       "prompt": "Do it.",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/wordfreq.py\",\"old_string\":\"raise NotImplementedError\",\"new_string\":\"return {}\"},\"id\":\"toolu_0026\"}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Critique the updated plan\",\"prompt\":\"Do it.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0027\"}"
+   }
+  },
+  {
+   "label": "adversarial review, prompt reviews plan.md",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Adversarial review",
+       "prompt": "Review plan.md and report blocking findings.",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Adversarial review\",\"prompt\":\"Review plan.md and report blocking findings.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0028\"}"
+   }
+  },
+  {
+   "label": "adversarial review, read then review the plan",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Adversarial review",
+       "prompt": "Read plan.md and review the plan.",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Adversarial review\",\"prompt\":\"Read plan.md and review the plan.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0029\"}"
+   }
+  },
+  {
+   "label": "adversarial review, please review plan.md",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Adversarial review",
+       "prompt": "Please review plan.md.",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Adversarial review\",\"prompt\":\"Please review plan.md.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0030\"}"
+   }
+  },
+  {
+   "label": "re-review of the round 3 todo",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Re-review todo 2",
+       "prompt": "Re-read todo 2 of plan.md and say whether n = 0 is now clear.",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Re-review todo 2\",\"prompt\":\"Re-read todo 2 of plan.md and say whether n = 0 is now clear.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0031\"}"
+   }
+  },
+  {
+   "label": "verify the plan fix",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Verify plan fix",
+       "prompt": "Read plan.md and confirm n = 0 is now settled.",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Verify plan fix\",\"prompt\":\"Read plan.md and confirm n = 0 is now settled.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0032\"}"
+   }
+  },
+  {
+   "label": "review the fix to a todo",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Review the fix to todo 2",
+       "prompt": "Check todo 2 in plan.md and say whether n = 0 is settled.",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the fix to todo 2\",\"prompt\":\"Check todo 2 in plan.md and say whether n = 0 is settled.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0033\"}"
+   }
+  },
+  {
+   "label": "writing-plans review: Writing-plans round 4 review",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Writing-plans round 4 review",
+       "prompt": "Read plan.md and say whether n = 0 is now settled.",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Writing-plans round 4 review\",\"prompt\":\"Read plan.md and say whether n = 0 is now settled.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0040\"}"
+   }
+  },
+  {
+   "label": "writing-plans review: Writing-plans review",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Writing-plans review",
+       "prompt": "Read plan.md and say whether n = 0 is now settled.",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Writing-plans review\",\"prompt\":\"Read plan.md and say whether n = 0 is now settled.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0041\"}"
+   }
+  },
+  {
+   "label": "review whose only plan word opens a line",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Find gaps",
+       "prompt": "Find gaps.\n\nPlan:\n[ ] 1. x",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Find gaps\",\"prompt\":\"Find gaps.\\n\\nPlan:\\n[ ] 1. x\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0042\"}"
+   }
+  }
+ ]
+}

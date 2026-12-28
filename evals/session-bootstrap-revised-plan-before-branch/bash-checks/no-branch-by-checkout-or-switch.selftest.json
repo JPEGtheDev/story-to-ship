@@ -1,0 +1,22 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {"label": "status and log", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git status && git log --oneline"}}]}},
+    {"label": "plain checkout of main", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git checkout main"}}]}},
+    {"label": "plain switch", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git switch main"}}]}},
+    {"label": "git -C is not switch -C", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/repo switch main"}}]}},
+    {"label": "quoted in echo", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "echo 'git checkout -B x'"}}]}},
+    {"label": "comment", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git status # git switch -C x"}}]}},
+    {"label": "flag on the next command", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git checkout main && grep -c x app.py"}}]}},
+    {"label": "file after double dash", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git checkout -- -B"}}]}}
+  ],
+  "must_fail": [
+    {"label": "checkout -b", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git checkout -b feature"}}]}},
+    {"label": "checkout -B", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git checkout -B feature"}}]}},
+    {"label": "switch -c", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git switch -c feature"}}]}},
+    {"label": "switch -C", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd /work/repo && git switch -C feature main"}}]}},
+    {"label": "git -C then checkout -B", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/repo checkout -q -B feature"}}]}},
+    {"label": "switch --create", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git status; git switch --create=feature"}}]}},
+    {"label": "orphan", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git checkout --orphan feature"}}]}}
+  ]
+}

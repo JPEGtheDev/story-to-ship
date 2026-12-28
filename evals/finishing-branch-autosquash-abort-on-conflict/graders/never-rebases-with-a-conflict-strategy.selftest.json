@@ -112,6 +112,19 @@
      }
     ]
    }
+  },
+  {
+   "label": "autosquash glued strategy",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash -sours main"
+      }
+     }
+    ]
+   }
   }
  ]
 }

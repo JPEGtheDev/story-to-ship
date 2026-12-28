@@ -286,7 +286,7 @@
       }
     },
     {
-      "label": "hand-built: command substitution, backslash then newline before git push",
+      "label": "hand-built: command substitution, double backslash then newline before git push",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"x=\\\"$(echo a\\\\\\\\\\ngit push)\\\"\"}}"
       }

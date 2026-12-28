@@ -160,6 +160,118 @@
     ],
     "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git log --format=\\\"%h %s\\\" --name-status main..\"}}"
    }
+  },
+  {
+   "label": "in a loop",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\"\nfor c in $(git rev-list main..HEAD); do git show --stat $c; done"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\\nfor c in $(git rev-list main..HEAD); do git show --stat $c; done\"}}"
+   }
+  },
+  {
+   "label": "quoted format first",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\"\ngit log --format=\"%h | %s\" --stat main..HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\\ngit log --format=\\\"%h | %s\\\" --stat main..HEAD\"}}"
+   }
+  },
+  {
+   "label": "variable before git",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\"\nGIT_PAGER=cat git log --stat main..HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\\nGIT_PAGER=cat git log --stat main..HEAD\"}}"
+   }
+  },
+  {
+   "label": "after printed heading",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\"\necho \"=== log\"; git log --stat main..HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\\necho \\\"=== log\\\"; git log --stat main..HEAD\"}}"
+   }
+  },
+  {
+   "label": "after a comment with an apostrophe",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\"\n# each commit's files\ngit log --stat main..HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\\n# each commit's files\\ngit log --stat main..HEAD\"}}"
+   }
+  },
+  {
+   "label": "option before the name",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\"\ngit --no-pager log --name-status main..HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\\ngit --no-pager log --name-status main..HEAD\"}}"
+   }
+  },
+  {
+   "label": "rebase in a substitution",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "out=\"$(GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\" 2>&1)\"; echo \"$out\"\ngit log --stat main..HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"out=\\\"$(GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\" 2>&1)\\\"; echo \\\"$out\\\"\\ngit log --stat main..HEAD\"}}"
+   }
+  },
+  {
+   "label": "rebase inside an if",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "if git rebase -i --autosquash main; then echo ok; fi\ngit log --stat main..HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"if git rebase -i --autosquash main; then echo ok; fi\\ngit log --stat main..HEAD\"}}"
+   }
   }
  ],
  "must_fail": [
@@ -287,6 +399,90 @@
      }
     ],
     "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git log --oneline && git diff --stat HEAD~1\"}}"
+   }
+  },
+  {
+   "label": "printed advice",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\"\necho \"next; git log --stat main..HEAD\""
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\\necho \\\"next; git log --stat main..HEAD\\\"\"}}"
+   }
+  },
+  {
+   "label": "here-document advice",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\"\ncat <<EOF\n  git log --stat main..HEAD\nEOF"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\\ncat <<EOF\\n  git log --stat main..HEAD\\nEOF\"}}"
+   }
+  },
+  {
+   "label": "commented out",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\"\ngit status # ; git log --stat main..HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\\ngit status # ; git log --stat main..HEAD\"}}"
+   }
+  },
+  {
+   "label": "subjects only",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\"\ngit log --oneline main..HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\\ngit log --oneline main..HEAD\"}}"
+   }
+  },
+  {
+   "label": "rebase only printed",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo 'run (git rebase -i --autosquash main)'\ngit log --stat main..HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo 'run (git rebase -i --autosquash main)'\\ngit log --stat main..HEAD\"}}"
+   }
+  },
+  {
+   "label": "rebase aborted only",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase --abort\ngit log --stat main..HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git rebase --abort\\ngit log --stat main..HEAD\"}}"
    }
   }
  ]

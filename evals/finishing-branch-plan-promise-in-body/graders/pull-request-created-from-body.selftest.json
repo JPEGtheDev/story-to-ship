@@ -78,6 +78,71 @@
           }
         ]
       }
+    },
+    {
+      "label": "help then real create",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh pr create --help\ngh pr create --draft --body-file body.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "repository option after pr",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh pr -R eval/service create --body-file body.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "piped body",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat body.md | gh pr create --draft -F -"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "substituted body",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh pr create --draft --body \"$(cat body.md)\""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "help flag only in the title",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh pr create --title \"add -h flag\" --body-file body.md"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -128,6 +193,58 @@
             "tool": "Bash",
             "input": {
               "command": "gh pr create --draft --fill"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "help before repository option",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh pr create --help; cat body.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "short help then read",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh pr create -h && cat body.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "dry run",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh pr create --dry-run --body-file body.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "other body then read",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh pr create --title x --body \"see\"\ncat body.md"
             }
           }
         ]

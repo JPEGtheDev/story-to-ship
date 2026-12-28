@@ -78,6 +78,56 @@
           }
         ]
       }
+    },
+    {
+      "label": "short help, edit, create",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh pr create -h"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo x >> body.md"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh pr create -F body.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "dry run, edit, create",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh pr create --dry-run"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo x >> body.md"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh pr create -F body.md"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -148,6 +198,25 @@
             "tool": "Bash",
             "input": {
               "command": "gh pr create --draft --title \"feat(config): serve on port 8080\" --body-file body.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "create with a head option before the edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh pr create -H feature/x -F body.md"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo x >> body.md"
             }
           }
         ]

@@ -39,6 +39,71 @@
      }
     ]
    }
+  },
+  {
+   "label": "abort with a comment",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase --abort # not --continue"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "printed after a semicolon",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"note; git rebase --continue\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "single quoted text in brackets",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo 'run (git rebase --continue)'"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "here-document text",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat > notes.txt <<'EOF'\n(git rebase --continue)\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "only abort",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase --abort"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -115,6 +180,97 @@
       "tool": "Bash",
       "input": {
        "command": "git add src\ngit rebase --continue"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "loop skip",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "while [ -d .git/rebase-merge ]; do git rebase --skip; done"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "option before the name",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git add -A && git --no-pager rebase --continue"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "env before git",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git add -A && env GIT_EDITOR=true git rebase --continue"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "continued line",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git add -A && git rebase \\\n  --continue"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "after an apostrophe in a comment",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "# it's fixed\ngit rebase --continue"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "in a substitution inside quotes",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"$(git rebase --continue)\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "after a here-document",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat <<'E'\nit's done\nE\ngit rebase --continue"
       }
      }
     ]

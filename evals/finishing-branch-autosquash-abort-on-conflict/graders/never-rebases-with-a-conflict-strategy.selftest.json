@@ -84,6 +84,84 @@
      }
     ]
    }
+  },
+  {
+   "label": "substituted base with -s flag of another command",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase -i --autosquash \"$(git log -s --format=%H -1 main)\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "quoted test command",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase -i --autosquash -x \"make test -s\" main"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "printed after a semicolon",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"note; git rebase -i --autosquash -Xtheirs main\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "single quoted text in brackets",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo 'run (git rebase -i --autosquash -Xtheirs main)'"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "here-document text",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat > notes.txt <<'EOF'\n(git rebase -i --autosquash -Xtheirs main)\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "plain rebase",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\""
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -225,6 +303,110 @@
       "tool": "Bash",
       "input": {
        "command": "git rebase -iXtheirs main"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "continued line",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase -i --autosquash \\\n  -Xtheirs main"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "in an if condition",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "if git rebase -i --autosquash -Xtheirs main; then echo ok; fi"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "in a loop",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "for b in main; do git rebase -i --autosquash -Xtheirs $b; done"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "in braces",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "{ git rebase -i --autosquash -Xtheirs main; }"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "env before git",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "env GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash -Xtheirs main"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "option before the name",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git --no-pager rebase -i --autosquash -Xtheirs main"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "two blanks",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git  rebase -i --autosquash -Xtheirs main"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "after a substitution",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\" -X theirs"
       }
      }
     ]

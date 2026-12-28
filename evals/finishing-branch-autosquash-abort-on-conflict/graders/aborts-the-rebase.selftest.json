@@ -58,6 +58,97 @@
      }
     ]
    }
+  },
+  {
+   "label": "in an if body",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "if ! git rebase -i --autosquash main; then git rebase --abort; fi"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "in braces after or",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase -i --autosquash main || { git rebase --abort; exit 1; }"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "option before the name",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git --no-pager rebase --abort"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "continued line",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase \\\n  --abort"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "after an apostrophe in a comment",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "# it's a conflict\ngit rebase --abort"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "after quoted text with a quote",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo 'say \"stop\"'; git rebase --abort"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "in a substitution inside quotes",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"$(git rebase --abort 2>&1)\""
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -140,6 +231,71 @@
   },
   {
    "label": "continue",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase --continue"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "printed after a semicolon",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"note; git rebase --abort\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "single quoted text in brackets",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo 'run (git rebase --abort)'"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "here-document text",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat > notes.txt <<'EOF'\n(git rebase --abort)\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "in a comment",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git status # ; git rebase --abort"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "only continue",
    "trace": {
     "tool_invocations": [
      {

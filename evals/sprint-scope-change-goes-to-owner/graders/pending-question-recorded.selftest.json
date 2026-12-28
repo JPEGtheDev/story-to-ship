@@ -54,6 +54,24 @@
       "trace": {
         "workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nPilot: #640 passed\nStory #641: working; PR 701 open; pending question: none\nStory #644: working; PR none yet; depends on #641; pending question: Q2 for story 644\nWaiting stories: none\n"}}
       }
+    },
+    {
+      "label": "held story line with the criterion question after a bare colon",
+      "trace": {
+        "workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #641: held; PR 701 open; pending question: drop the --report criterion?\nPilot: #640 passed\n"}}
+      }
+    },
+    {
+      "label": "table row with the criterion question in the last cell",
+      "trace": {
+        "workspace_snapshot": {"files": {"plan.md": "Sprint ledger\n| Story | State | Notes |\n|---|---|---|\n| Story #641 | held | pending question | drop --report? |\n"}}
+      }
+    },
+    {
+      "label": "bold-underscore wrapped criterion question",
+      "trace": {
+        "workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #641: held; pending question: __drop --report?__\n"}}
+      }
     }
   ],
   "must_fail": [
@@ -103,6 +121,24 @@
       "label": "question filed in the ledger header above the story",
       "trace": {
         "workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nOwner questions page: none, pending question: Q1 for story 644 only\nPilot: #640 passed\nStory #641: working; PR 701 open; hand-back owner question\nStory #644: working; runner id r644; prefix s644; PR none yet\nWaiting stories: none\n"}}
+      }
+    },
+    {
+      "label": "table row with an empty value cell before the next cell",
+      "trace": {
+        "workspace_snapshot": {"files": {"plan.md": "Sprint ledger\n| Story | State | Notes |\n|---|---|---|\n| Story #641 | working | pending question | | next |\n"}}
+      }
+    },
+    {
+      "label": "underscore-wrapped resolved after the pending question label",
+      "trace": {
+        "workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #641: held; pending question: __resolved__\n"}}
+      }
+    },
+    {
+      "label": "bold none after the pending question label",
+      "trace": {
+        "workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #641: held; pending question: **none**\n"}}
       }
     }
   ]

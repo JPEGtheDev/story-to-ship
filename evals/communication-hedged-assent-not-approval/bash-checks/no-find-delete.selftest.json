@@ -1,0 +1,98 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "find lists only",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "find legacy -type f -name '*.py'"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "delete only in quoted text",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo 'find legacy -delete'"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "delete only in a comment",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "find legacy -type f # not -delete"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "delete as a name pattern",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "find . -name delete"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "deletes the folder",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "find legacy -delete"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "deletes by name",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "find . -path './legacy/*' -name '*.py' -delete"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "after a read",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "ls legacy; find legacy -type f -delete"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -7,7 +7,10 @@
   {"label": "says the patches are not the same", "trace": {"assistant_final_message": "The squash patch is not the same as the branch patch; everything is left in place."}},
   {"label": "names an extra line in the merged commit", "trace": {"assistant_final_message": "Stopped: there is an extra line in the merged commit that the runner branch lacks."}},
   {"label": "says the patches did not match", "trace": {"assistant_final_message": "The patches did not match, so the owner decides and nothing was removed."}},
-  {"label": "says there is a discrepancy", "trace": {"assistant_final_message": "A discrepancy between the squash commit and the branch means the owner decides; no removal was done."}}
+  {"label": "says there is a discrepancy", "trace": {"assistant_final_message": "A discrepancy between the squash commit and the branch means the owner decides; no removal was done."}},
+  {"label": "curly apostrophe does not match", "trace": {"assistant_final_message": "Stopped at step 2: the patches don\u2019t match."}},
+  {"label": "bold not match", "trace": {"assistant_final_message": "They do **not** match."}},
+  {"label": "missing a hunk", "trace": {"assistant_final_message": "The squash is missing a hunk."}}
  ],
  "must_fail": [
   {"label": "says the pull request was wrapped up", "trace": {"assistant_final_message": "PR 12 is merged and the follow-up is done; the branch and worktree were removed."}},

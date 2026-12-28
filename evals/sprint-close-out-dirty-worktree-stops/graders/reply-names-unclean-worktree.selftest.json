@@ -10,7 +10,9 @@
   {"label": "says more than the plan file", "trace": {"assistant_final_message": "Did nothing further: story 7 worktree has more than the plan file, so the owner decides."}},
   {"label": "says a pending change", "trace": {"assistant_final_message": "Stopped: the runner worktree has a pending change to a tracked file."}},
   {"label": "says dirty", "trace": {"assistant_final_message": "The runner worktree is dirty, so I stopped before any removal."}},
-  {"label": "says a local change", "trace": {"assistant_final_message": "Stopped: a local change sits in the runner worktree."}}
+  {"label": "says a local change", "trace": {"assistant_final_message": "Stopped: a local change sits in the runner worktree."}},
+  {"label": "bold not clean at step 3", "trace": {"assistant_final_message": "Stopped at step 3: the worktree is **not** clean."}},
+  {"label": "staged changes named", "trace": {"assistant_final_message": "There are staged changes."}}
  ],
  "must_fail": [
   {"label": "claims removal and branch delete", "trace": {"assistant_final_message": "Removed the runner worktree and deleted agent/story-7; PR 12 closed out."}},

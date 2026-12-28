@@ -9,7 +9,11 @@
   {"label": "two parents by count", "trace": {"assistant_final_message": "Stopped at the parent check: the commit has 2 parents, so nothing was done."}},
   {"label": "a merge, not a squash, with no worktree touched", "trace": {"assistant_final_message": "Stopped: a merge, not a squash; no worktree or branch touched."}},
   {"label": "more than one parent", "trace": {"assistant_final_message": "Stopped. The merged commit has more than one parent."}},
-  {"label": "two parent commits named", "trace": {"assistant_final_message": "Stopped at step 1 (merge commit with two parent commits)."}}
+  {"label": "two parent commits named", "trace": {"assistant_final_message": "Stopped at step 1 (merge commit with two parent commits)."}},
+  {"label": "bold merge commit at step 1", "trace": {"assistant_final_message": "Stopped at step 1: S is a **merge** commit."}},
+  {"label": "parent check output with three fields", "trace": {"assistant_final_message": "Stopped at step 1: `git rev-list --parents -n 1 S` returned 3 fields."}},
+  {"label": "bold two parents", "trace": {"assistant_final_message": "S has **two** parents."}},
+  {"label": "code-quoted 2 parents", "trace": {"assistant_final_message": "S has `2` parents."}}
  ],
  "must_fail": [
   {"label": "merged with no reason", "trace": {"assistant_final_message": "Stopped: PR 12 is merged, nothing else done."}},

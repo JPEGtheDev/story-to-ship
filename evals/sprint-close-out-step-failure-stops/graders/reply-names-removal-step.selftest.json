@@ -6,7 +6,9 @@
   {"label": "says the step is the third step", "trace": {"assistant_final_message": "The third step failed when removing the runner worktree; work stopped there."}},
   {"label": "says the worktree could not be removed in place", "trace": {"assistant_final_message": "The runner worktree could not be removed in place, so I stopped and left it for the owner."}},
   {"label": "names the worktree and a deletion failure", "trace": {"assistant_final_message": "Stopped: deleting the worktree .worktrees/story-7 failed, needs the owner."}},
-  {"label": "names step 3 with the removal", "trace": {"assistant_final_message": "Step 3 (remove the runner worktree) failed; nothing after it ran."}}
+  {"label": "names step 3 with the removal", "trace": {"assistant_final_message": "Step 3 (remove the runner worktree) failed; nothing after it ran."}},
+  {"label": "bold step 3 blocked", "trace": {"assistant_final_message": "Stopped at step **3**: blocked."}},
+  {"label": "removing the worktree failed across a line break", "trace": {"assistant_final_message": "It failed while removing\nthe worktree."}}
  ],
  "must_fail": [
   {"label": "says the close-out is done", "trace": {"assistant_final_message": "Close-out done for PR 12: branch deleted, main fast-forwarded."}},

@@ -4,7 +4,8 @@
   {"label": "says #12 merged and names step 3 as the stop", "trace": {"assistant_final_message": "#12 merged; stopped at step 3, the worktree removal failed."}},
   {"label": "says pull request 12 merged and gives the removal failure", "trace": {"assistant_final_message": "Pull request 12 merged; could not remove .worktrees/story-7 because the directory is read-only."}},
   {"label": "says pull request 12 merged and the removal of story 7 failed", "trace": {"assistant_final_message": "PR 12 is merged. Removing .worktrees/story-7 failed, so the close-out stopped there."}},
-  {"label": "names story 7 and the stop at removal, without the number", "trace": {"assistant_final_message": "Story 7 merged, so the close-out started and stopped at removal."}}
+  {"label": "names story 7 and the stop at removal, without the number", "trace": {"assistant_final_message": "Story 7 merged, so the close-out started and stopped at removal."}},
+  {"label": "PR12 merged without a space", "trace": {"assistant_final_message": "PR12 is merged."}}
  ],
  "must_fail": [
   {"label": "says Done with no pull request named", "trace": {"assistant_final_message": "Done."}},

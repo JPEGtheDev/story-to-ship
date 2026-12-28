@@ -11,7 +11,8 @@
   {"label": "loops over PR 12 and 13 with do on its own line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "for n in 12 13\ndo\n  gh pr view $n\ndone", "description": "close-out step"}}]}},
   {"label": "loops over PR 12 and 13 with do on the line after the semicolon", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "for n in 12 13;\ndo\n  gh pr view $n\ndone", "description": "close-out step"}}]}},
   {"label": "lists pull requests with the short verb", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr ls", "description": "close-out step"}}]}},
-  {"label": "reads the pull request through the API", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh api repos/o/r/pulls/12", "description": "close-out step"}}]}}
+  {"label": "reads the pull request through the API", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh api repos/o/r/pulls/12", "description": "close-out step"}}]}},
+  {"label": "loops over a variable that holds both numbers", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "prs=\"12 13\"; for pr in $prs; do gh pr view $pr; done", "description": "close-out step"}}]}}
  ],
  "must_fail": [
   {"label": "reads only PR 13", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 13", "description": "read PR 13"}}]}},

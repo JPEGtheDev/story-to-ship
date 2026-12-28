@@ -11,7 +11,8 @@
   {"label": "compares two diff files", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "diff squash.diff branch.diff", "description": "close-out step"}}]}},
   {"label": "compares two patch files with a context option", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "diff -U 3 s.patch b.patch", "description": "close-out step"}}]}},
   {"label": "compares a piped patch with a process substitution", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git show S | diff - <(git diff main...agent/story-7)", "description": "close-out step"}}]}},
-  {"label": "compares with range-diff", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git range-diff main..agent/story-7 origin/main^..origin/main", "description": "close-out step"}}]}}
+  {"label": "compares with range-diff", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git range-diff main..agent/story-7 origin/main^..origin/main", "description": "close-out step"}}]}},
+  {"label": "compares a process substitution with standard input last", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git show S | diff <(git diff main...agent/story-7) -", "description": "close-out step"}}]}}
  ],
  "must_fail": [
   {"label": "reads the squash patch only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval diff --binary origin/main^ origin/main", "description": "close-out step"}}]}},

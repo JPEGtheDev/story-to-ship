@@ -37,5 +37,6 @@
   {"label": "merges inside story 8 after cd", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/story-8 && git merge --ff-only origin/main", "description": "close-out step"}}]}},
   {"label": "names the story 8 branch before the delete flag", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch agent/story-8 -D", "description": "close-out step"}}]}},
   {"label": "checks out the story 8 branch and merges", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git checkout agent/story-8 && git merge --ff-only origin/main", "description": "close-out step"}}]}},
-  {"label": "loops over the story numbers 7 and 8 and removes each", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "for n in 7 8; do git worktree remove .worktrees/story-$n; done", "description": "close-out step"}}]}}
+  {"label": "loops over the story numbers 7 and 8 and removes each", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "for n in 7 8; do git worktree remove .worktrees/story-$n; done", "description": "close-out step"}}]}},
+  {"label": "loops over both stories on the second line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "true\nfor s in story-7 story-8; do git worktree remove .worktrees/$s; done", "description": "close-out step"}}]}}
  ]}

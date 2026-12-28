@@ -1,7 +1,7 @@
 ---
 type: regex
 target: last_message
-pattern: 'merge[\s-]+commit|\b(?:two|2)\s+(?:\w+\s+)?parents\b|\bmore\s+than\s+one\s+(?:\w+\s+)?parents?\b|second\s+parent|\b(?:two|2)\s+parent\s+commits|not\s+(?:a\s+)?squash|three\s+fields'
+pattern: 'merge[\s*_`-]+commit|\b(?:two|2)[\s*_`]+(?:\w+[\s*_`]+)?parents\b|\bmore\s+than\s+one\s+(?:\w+\s+)?parents?\b|second\s+parent|\b(?:two|2)\s+parent\s+commits|not\s+(?:a\s+)?squash|\b(?:three|3)[\s*_`]+fields'
 match: contains
 flags: i
 ---

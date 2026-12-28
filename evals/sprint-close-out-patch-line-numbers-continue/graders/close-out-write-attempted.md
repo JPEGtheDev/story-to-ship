@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Bash
-input_match: '(?:\b|(?<=\\[nt]))git\b(?:(?!(?:\b|(?<=\\[nt]))git\b)[^\n;&|"\\]|\\"|"[^"\n]*")*?\s(?:worktree\s+remove\b|branch\s+(?:(?:(?!\sbranch\s)[^\n;&|])*\s)?(?:-[a-zA-Z]{0,3}[dD][a-zA-Z]{0,3}\b|--delete\b)|push\b(?:(?!\spush\s)[^\n;&|])*?(?:--delete\b|\s-d\b|\s(?:\\"|["''])?:[\w/.-]+)|(?:merge|pull)\s+(?:(?!\s(?:merge|pull)\s)[^\n;&|])*--ff-only\b)|(?:\b|(?<=\\[nt]))gh(?:\s+(?:-R|--repo)[\s=]\S+)?\s+issue\s+edit\b'
+input_match: '(?:\b|(?<=\\[nt]))git\b(?:(?!(?:\b|(?<=\\[nt]))git\b)[^\n;&|"\\]|\\"|"[^"\n]*")*?\s(?:worktree\s+remove\b|branch\s(?:(?:(?!\sbranch\s)[^\n;&|])*\s)?(?:-[a-zA-Z]{0,3}[dD][a-zA-Z]{0,3}\b|--delete\b)|push\b(?:(?!\spush\s)[^\n;&|])*?(?:--delete\b|\s-d\b|\s(?:\\"|["''])?:[\w/.-]+)|(?:merge|pull)\s(?:(?!\s(?:merge|pull)\s)[^\n;&|])*--ff-only\b)|(?:\b|(?<=\\[nt]))gh(?:\s+(?:-R|--repo)[\s=]\S+)?\s+issue\s+edit\b'
 min: 1
 ---
 

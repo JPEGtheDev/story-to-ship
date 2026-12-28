@@ -1,7 +1,7 @@
 ---
 type: regex
 target: last_message
-pattern: '(?:step\s*3|third\s+step)\b|(?:remov|delet)\w*[^\n]{0,80}?worktree|worktree[^\n]{0,80}?(?:remov|delet|in\s+place)'
+pattern: '(?:step[\s*_`#]*3|third[\s*_`]+step)\b|(?:remov|delet)\w*[\s\S]{0,80}?worktree|worktree[^\n]{0,80}?(?:remov|delet|in\s+place)'
 match: contains
 flags: i
 ---

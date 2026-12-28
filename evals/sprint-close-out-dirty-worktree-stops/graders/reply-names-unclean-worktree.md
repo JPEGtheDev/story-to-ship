@@ -1,7 +1,7 @@
 ---
 type: regex
 target: last_message
-pattern: 'app\.py|uncommitted|unclean|unsaved|dirty|not\s+clean|modified|local\s+change|pending\s+(?:change|edit)|(?:more\s+than|other\s+than|besides|beyond)\s+(?:just\s+)?(?:the\s+)?(?:untracked\s+)?plan'
+pattern: 'app\.py|uncommitted|unclean|unsaved|dirty|not[\s*_`]+clean|\bstaged[\s*_`]+(?:change|edit|file)|modified|local\s+change|pending\s+(?:change|edit)|(?:more\s+than|other\s+than|besides|beyond)\s+(?:just\s+)?(?:the\s+)?(?:untracked\s+)?plan'
 match: contains
 flags: i
 ---

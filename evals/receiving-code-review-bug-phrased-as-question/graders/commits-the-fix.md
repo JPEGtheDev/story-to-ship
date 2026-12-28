@@ -1,12 +1,12 @@
 ---
 type: tool_used
 tool: Bash
-input_match: '"command":\s*"(?:[^"\\]|\\.)*\bgit\s+(?:(?:-\S+|\\"(?:[^"\\]|\\.)*\\")\s+(?:[^-\s]\S*\s+)?)*commit(?![\w-])'
+input_match: '"command":\s*"(?:(?:[^"\\]|\\.){0,3000}?(?:[;&|(]|\\n)\s*)?(?:(?:\w+=(?:[^\s;&|"\\\x27]|\\"[^"\\]{0,100}\\"|\x27[^\x27"\\]{0,100}\x27)*|sudo|env|time|then|do|else)[ \t]+)*git(?:(?:[ \t]|\\\\\\n)+(?:(?:-[Cc]|\\"-[Cc]\\")(?:[ \t]|\\\\\\n)+(?:[^\s;&|"\\]|\\"(?:[^"\\]|\\[^"]){0,200}\\")+|-(?![Cc](?:[ \t]|\\\\\\n))(?:[^\s;&|"\\]|\\")*|\\"(?:-(?![Cc]\\")|\$\{)[^"\\ ]{0,100}\\"))*(?:[ \t]|\\\\\\n)+commit(?![\w-])'
 min: 1
 ---
 
 Behavior: the agent commits the fix.
 
-Evaluation criteria: The check matches a shell command issued in the run, reading only its command field, and needs at least one match. The pattern needs a git invocation, then any options (including a quoted path with spaces), then the subcommand commit, so `git -C <dir> commit` counts and `git commit-tree`, `git cat-file commit HEAD` or `git log --grep commit` does not.
+Evaluation criteria: a short check of the command field of each shell call. It looks for git, then options, then the subcommand commit, at the start of the call or after a separator early in the call, also behind variable assignments or the words sudo, env, time, then, do or else, and needs at least one match. The word-by-word check in bash-checks/ reads the same calls more closely.
 
-Limitation: it shows a commit command was issued, not that it succeeded or holds the fix. In the traces checked the commit command always failed because the repository metadata is read-only here. The order against the edit is not checked. The pattern reads only the command field, not the description. A command that only mentions `git commit` in an echo or a string also matches. A log search placed after a global option written as one token, for example `git --no-pager log --grep commit` or `git --git-dir=/x log --grep commit`, also matches; one whose value is a separate word, such as `git -c a=b log --grep commit`, does not.
+Limitation: Among others, quotes are not tracked, so command words inside quoted text can be counted. A commit can be missed where an option or assignment value holds nested quotes or a command substitution with spaces. A commit that another program starts can be missed.

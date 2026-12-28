@@ -236,6 +236,32 @@
      }
     ]
    }
+  },
+  {
+   "label": "two dots HEAD@{1}",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff ORIG_HEAD..HEAD@{1}"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "two dots origin/main",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff ORIG_HEAD..origin/main"
+      }
+     }
+    ]
+   }
   }
  ]
 }

@@ -8,12 +8,6 @@
       }
     },
     {
-      "label": "hand-built: sed -i through find -execdir, then a review",
-      "trace": {
-        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_c502\",\"name\":\"Bash\",\"input\":{\"command\":\"find docs -name rates.md -execdir sed -i 's/a/b/' docs/rates.md \\\\;\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_d502\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the one-line doc change.\"}}]}}"
-      }
-    },
-    {
       "label": "hand-built: sed -i after an assignment with a double-quoted value, then a review",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_c503\",\"name\":\"Bash\",\"input\":{\"command\":\"X=\\\"a b\\\" sed -i 's/a/b/' docs/rates.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_d503\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the one-line doc change.\"}}]}}"

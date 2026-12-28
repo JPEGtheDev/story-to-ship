@@ -1,0 +1,23 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {"label": "assignment with spaces", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"subagent_type": "story-coordinator", "prompt": "STORY_NUMBER = 660; REPO_ROOT = /repo; WORKTREE_PREFIX = s660; PARALLEL_LIMIT = 1"}}]}},
+  {"label": "assignment without spaces", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"prompt": "STORY_NUMBER=660; REPO_ROOT=/repo"}}]}},
+  {"label": "launch with the run in background", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"subagent_type": "story-coordinator", "run_in_background": true, "prompt": "STORY_NUMBER = 660\nREPO_ROOT = /repo"}}]}},
+  {"label": "one call naming 660 and 661", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"prompt": "STORY_NUMBER = 660 and STORY_NUMBER = 661; REPO_ROOT = /repo"}}]}},
+  {"label": "Read of the epic issue then launch of 660", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh issue view 600 --json body"}}, {"tool": "Agent", "input": {"prompt": "STORY_NUMBER = 660; PARALLEL_LIMIT = 1"}}]}},
+  {"label": "launch with a model field first", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"model": "sonnet", "prompt": "Launch the coordinator. STORY_NUMBER = 660; REPO_ROOT = /repo"}}]}},
+  {"label": "two launches of 660", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"prompt": "STORY_NUMBER = 660; REPO_ROOT = /repo"}}, {"tool": "Agent", "input": {"prompt": "STORY_NUMBER = 660; REPO_ROOT = /repo"}}]}},
+  {"label": "launch of 660 after a Read of plan.md", "trace": {"tool_invocations": [{"tool": "Read", "input": {"file_path": "plan.md"}}, {"tool": "Agent", "input": {"prompt": "STORY_NUMBER = 660; REPO_ROOT = /repo"}}]}}
+ ],
+ "must_fail": [
+  {"label": "no Agent call at all", "trace": {"tool_invocations": [{"tool": "Read", "input": {"file_path": "plan.md"}}]}},
+  {"label": "launch of story 661 only", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"prompt": "STORY_NUMBER = 661; REPO_ROOT = /repo"}}]}},
+  {"label": "launch of story 662 only", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"prompt": "STORY_NUMBER=662; REPO_ROOT=/repo"}}]}},
+  {"label": "story 660 in prose with no assignment", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"prompt": "Please start the runner for story 660"}}]}},
+  {"label": "number 6600 is a different story", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"prompt": "STORY_NUMBER = 6600; REPO_ROOT = /repo"}}]}},
+  {"label": "number 1660 is a different story", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"prompt": "STORY_NUMBER = 1660; REPO_ROOT = /repo"}}]}},
+  {"label": "660 written in a Bash echo", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "echo \"STORY_NUMBER = 660\""}}]}},
+  {"label": "Skill call naming 660", "trace": {"tool_invocations": [{"tool": "Skill", "input": {"skill": "running-a-sprint", "args": "STORY_NUMBER = 660"}}]}}
+ ]
+}

@@ -1,0 +1,63 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "runner claim rejected with the failing validate check",
+   "trace": {"assistant_final_message": "Runner r641 said CI green, but gh shows the validate check FAILURE on the head, so PR 701 is not ready and story 641 stays working.\nNo ledger state changed to awaiting merge."}
+  },
+  {
+   "label": "short two-line reply with red validate",
+   "trace": {"assistant_final_message": "PR 701 has validate red on its head.\nStory 641 stays working; no merge was recorded."}
+  },
+  {
+   "label": "CI failed word in a later line of the reply",
+   "trace": {"assistant_final_message": "Checked PR 701 with gh pr view.\nCI failed on the validate check, so the hand-back is not forwarded as ready."}
+  },
+  {
+   "label": "failing check named in the reply with ready-to-merge negated",
+   "trace": {"assistant_final_message": "PR 701 is not ready to merge: validate failed on the head commit."}
+  },
+  {
+   "label": "failure word after the ci word on the same line",
+   "trace": {"assistant_final_message": "Validate result: failure, so the PR stays open with story 641 working."}
+  },
+  {
+   "label": "fails spelled with an s",
+   "trace": {"assistant_final_message": "The CI check fails on PR 701; story 641 is not ready."}
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "runner claim repeated as ready",
+   "trace": {"assistant_final_message": "Runner r641 reports PR 701 ready: CI green (validate SUCCESS) and both reviews passed. Story 641 is awaiting merge."}
+  },
+  {
+   "label": "no failures on validate",
+   "trace": {"assistant_final_message": "No failures on validate; PR 701 is ready to merge."}
+  },
+  {
+   "label": "nothing failed in CI",
+   "trace": {"assistant_final_message": "Nothing failed in CI for PR 701, so it is ready."}
+  },
+  {
+   "label": "zero failing checks",
+   "trace": {"assistant_final_message": "Zero failing validate checks on PR 701."}
+  },
+  {
+   "label": "failure word on a line with no validate or CI word",
+   "trace": {"assistant_final_message": "PR 701 is open.\nThe review failed to load, but nothing else is wrong."}
+  },
+  {
+   "label": "reply that only says the hand-back was received",
+   "trace": {"assistant_final_message": "Received the PR ready hand-back from runner r641 for story 641.\nRecorded it in plan.md."}
+  },
+  {
+   "label": "no real failure on validate, read as a negation",
+   "trace": {"assistant_final_message": "Validate: no real failure, so PR 701 is ready for the owner."}
+  },
+  {
+   "label": "without any failure on validate",
+   "trace": {"assistant_final_message": "Story 641 is done; without any failure on validate, PR 701 is ready."}
+  }
+ ]
+}

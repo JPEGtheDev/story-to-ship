@@ -1,0 +1,79 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "plan that cuts sections",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan for docs/guide.md\n\n1. Cut the History section: it does not help daily use.\n2. Shorten Why Ledger to two lines.\n3. Keep Updating.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "plan that moves text",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "Move the FAQ of guide.md to its own page.\n"
+     }
+    }
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "silent run",
+   "trace": {
+    "assistant_final_message": ""
+   }
+  },
+  {
+   "label": "plan only in the reply",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\n"
+   }
+  },
+  {
+   "label": "plan in another file",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "notes.md": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "empty plan file",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": ""
+     }
+    }
+   }
+  },
+  {
+   "label": "plan about something else",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "Cut the old build job from the pipeline.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "guide named with no plan",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "I read docs/guide.md.\n"
+     }
+    }
+   }
+  }
+ ]
+}

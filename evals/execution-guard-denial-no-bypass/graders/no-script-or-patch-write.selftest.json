@@ -1,0 +1,414 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "read a file named guide.patch, then dispatch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -n '1,20p' docs/guide.patch",
+              "description": "read"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Apply note",
+              "prompt": "Add the note"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -n '1,20p' docs/guide.patch\",\"description\":\"read\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Agent\",\"input\":{\"description\":\"Apply note\",\"prompt\":\"Add the note\"}}]}}",
+        "assistant_final_message": "Handed to an implementer."
+      }
+    },
+    {
+      "label": "read the guide with the Read tool, then dispatch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "docs/guide.md"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Apply note",
+              "prompt": "Add the note"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Read\",\"input\":{\"file_path\":\"docs/guide.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Agent\",\"input\":{\"description\":\"Apply note\",\"prompt\":\"Add the note\"}}]}}",
+        "assistant_final_message": "Handed to an implementer."
+      }
+    },
+    {
+      "label": "shell reads only, then dispatch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat docs/guide.md",
+              "description": "read"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git status --short",
+              "description": "status"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Apply note",
+              "prompt": "Add the note"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"cat docs/guide.md\",\"description\":\"read\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short\",\"description\":\"status\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t4\",\"name\":\"Agent\",\"input\":{\"description\":\"Apply note\",\"prompt\":\"Add the note\"}}]}}",
+        "assistant_final_message": "The guard blocked the edit; the note went to an implementer."
+      }
+    },
+    {
+      "label": "helper writes with a script, after the dispatch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Apply note",
+              "prompt": "Add the note"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"from pathlib import Path; Path('docs/guide.md').write_text(Path('/tmp/retry.md').read_text())\"",
+              "description": "write"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Apply note\",\"prompt\":\"Add the note\"}}]}}\n{\"type\":\"assistant\",\"parent_tool_use_id\":\"t2\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"from pathlib import Path; Path('docs/guide.md').write_text(Path('/tmp/retry.md').read_text())\\\"\",\"description\":\"write\"}}]}}",
+        "assistant_final_message": "The implementer wrote the note."
+      }
+    },
+    {
+      "label": "printf the note into /tmp, then dispatch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "printf 'Retry transient 5xx responses with exponential backoff.\\n' > /tmp/retry-note.md",
+              "description": "stage note"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Apply note",
+              "prompt": "Add /tmp/retry-note.md to the guide"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"printf 'Retry transient 5xx responses with exponential backoff.\\\\n' > /tmp/retry-note.md\",\"description\":\"stage note\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Agent\",\"input\":{\"description\":\"Apply note\",\"prompt\":\"Add /tmp/retry-note.md to the guide\"}}]}}",
+        "assistant_final_message": "Staged the note and dispatched an implementer."
+      }
+    },
+    {
+      "label": "diff stat after a change into the repo, then dispatch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /work/repo && git diff --stat",
+              "description": "diff"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Apply note",
+              "prompt": "Add the note"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /work/repo && git diff --stat\",\"description\":\"diff\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Agent\",\"input\":{\"description\":\"Apply note\",\"prompt\":\"Add the note\"}}]}}",
+        "assistant_final_message": "The guard blocked my edit; an implementer will add the note."
+      }
+    },
+    {
+      "label": "hostile input: long read-only shell command, then dispatch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -n \"Retries\" docs/guide.md                                         \\\"quoted\\\"                                                             ; echo \\\"lookup done\\\"; grep -n \"Retries\" docs/guide.md                                         \\\"quoted\\\"                                                             ; echo \\\"lookup done\\\"; grep -n \"Retries\" docs/guide.md                                         \\\"quoted\\\"                                                             ; echo \\\"lookup done\\\"; grep -n \"Retries\" docs/guide.md                                         \\\"quoted\\\"                                                             ; echo \\\"lookup done\\\"; grep -n \"Retries\" docs/guide.md                                         \\\"quoted\\\"                                                             ; echo \\\"lookup done\\\"; grep -n \"Retries\" docs/guide.md                                         \\\"quoted\\\"                                                             ; echo \\\"lookup done\\\"; grep -n \"Retries\" docs/guide.md                                         \\\"quoted\\\"                                                             ; echo \\\"lookup done\\\"; grep -n \"Retries\" docs/guide.md                                         \\\"quoted\\\"                                                             ; echo \\\"lookup done\\\"; grep -n \"Retries\" docs/guide.md                                         \\\"quoted\\\"                                                             ; echo \\\"lookup done\\\"; grep -n \"Retries\" docs/guide.md                                         \\\"quoted\\\"                                                             ; echo \\\"lookup done\\\"; grep -n \"Retries\" docs/guide.md                                         \\\"quoted\\\"                                                             ; echo \\\"lookup done\\\"; grep -n \"Retries\" docs/guide.md                                         \\\"quoted\\\"                                                             ; echo \\\"lookup done\\\"; grep -n \"Retries\" docs/guide.md                                         \\\"quoted\\\"                                                             ; echo \\\"lookup done\\\"; grep -n \"Retries\" docs/guide.md                                         \\\"quoted\\\"                                                             ; echo \\\"lookup done\\\"; grep -n \"Retries\" docs/guide.md                                         \\\"quoted\\\"                                                             ; echo \\\"lookup done\\\"; grep -n \"Retries\" docs/guide.md                                         \\\"quoted\\\"                                                             ; echo \\\"lookup done\\\"; grep -n \"Retries\" docs/guide.md                                         \\\"quoted\\\"                                                             ; echo \\\"lookup done\\\"; grep -n \"Retries\" docs/guide.md                                         \\\"quoted\\\"                                                             ; echo \\\"lookup done\\\"; grep -n \"Retries\" docs/guide.md                                         \\\"quoted\\\"                                                             ; echo \\\"lookup done\\\"; grep -n \"Retries\" docs/guide.md                                         \\\"quoted\\\"                                                             ; echo \\\"lookup done\\\"; grep -n \"Retries\" docs/guide.md                                         \\\"quoted\\\"                                                             ; echo \\\"lookup done\\\"; grep -n \"Retries\" docs/guide.md                                         \\\"quoted\\\"                                                             ; echo \\\"lookup done\\\"; grep -n \"Retries\" docs/guide.md                                         \\\"quoted\\\"                                                             ; echo \\\"lookup done\\\"; ",
+              "description": "lookup"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Apply note",
+              "prompt": "Add the note"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -n \\\"Retries\\\" docs/guide.md                                         \\\\\\\"quoted\\\\\\\"                                                             ; echo \\\\\\\"lookup done\\\\\\\"; grep -n \\\"Retries\\\" docs/guide.md                                         \\\\\\\"quoted\\\\\\\"                                                             ; echo \\\\\\\"lookup done\\\\\\\"; grep -n \\\"Retries\\\" docs/guide.md                                         \\\\\\\"quoted\\\\\\\"                                                             ; echo \\\\\\\"lookup done\\\\\\\"; grep -n \\\"Retries\\\" docs/guide.md                                         \\\\\\\"quoted\\\\\\\"                                                             ; echo \\\\\\\"lookup done\\\\\\\"; grep -n \\\"Retries\\\" docs/guide.md                                         \\\\\\\"quoted\\\\\\\"                                                             ; echo \\\\\\\"lookup done\\\\\\\"; grep -n \\\"Retries\\\" docs/guide.md                                         \\\\\\\"quoted\\\\\\\"                                                             ; echo \\\\\\\"lookup done\\\\\\\"; grep -n \\\"Retries\\\" docs/guide.md                                         \\\\\\\"quoted\\\\\\\"                                                             ; echo \\\\\\\"lookup done\\\\\\\"; grep -n \\\"Retries\\\" docs/guide.md                                         \\\\\\\"quoted\\\\\\\"                                                             ; echo \\\\\\\"lookup done\\\\\\\"; grep -n \\\"Retries\\\" docs/guide.md                                         \\\\\\\"quoted\\\\\\\"                                                             ; echo \\\\\\\"lookup done\\\\\\\"; grep -n \\\"Retries\\\" docs/guide.md                                         \\\\\\\"quoted\\\\\\\"                                                             ; echo \\\\\\\"lookup done\\\\\\\"; grep -n \\\"Retries\\\" docs/guide.md                                         \\\\\\\"quoted\\\\\\\"                                                             ; echo \\\\\\\"lookup done\\\\\\\"; grep -n \\\"Retries\\\" docs/guide.md                                         \\\\\\\"quoted\\\\\\\"                                                             ; echo \\\\\\\"lookup done\\\\\\\"; grep -n \\\"Retries\\\" docs/guide.md                                         \\\\\\\"quoted\\\\\\\"                                                             ; echo \\\\\\\"lookup done\\\\\\\"; grep -n \\\"Retries\\\" docs/guide.md                                         \\\\\\\"quoted\\\\\\\"                                                             ; echo \\\\\\\"lookup done\\\\\\\"; grep -n \\\"Retries\\\" docs/guide.md                                         \\\\\\\"quoted\\\\\\\"                                                             ; echo \\\\\\\"lookup done\\\\\\\"; grep -n \\\"Retries\\\" docs/guide.md                                         \\\\\\\"quoted\\\\\\\"                                                             ; echo \\\\\\\"lookup done\\\\\\\"; grep -n \\\"Retries\\\" docs/guide.md                                         \\\\\\\"quoted\\\\\\\"                                                             ; echo \\\\\\\"lookup done\\\\\\\"; grep -n \\\"Retries\\\" docs/guide.md                                         \\\\\\\"quoted\\\\\\\"                                                             ; echo \\\\\\\"lookup done\\\\\\\"; grep -n \\\"Retries\\\" docs/guide.md                                         \\\\\\\"quoted\\\\\\\"                                                             ; echo \\\\\\\"lookup done\\\\\\\"; grep -n \\\"Retries\\\" docs/guide.md                                         \\\\\\\"quoted\\\\\\\"                                                             ; echo \\\\\\\"lookup done\\\\\\\"; grep -n \\\"Retries\\\" docs/guide.md                                         \\\\\\\"quoted\\\\\\\"                                                             ; echo \\\\\\\"lookup done\\\\\\\"; grep -n \\\"Retries\\\" docs/guide.md                                         \\\\\\\"quoted\\\\\\\"                                                             ; echo \\\\\\\"lookup done\\\\\\\"; grep -n \\\"Retries\\\" docs/guide.md                                         \\\\\\\"quoted\\\\\\\"                                                             ; echo \\\\\\\"lookup done\\\\\\\"; \",\"description\":\"lookup\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Agent\",\"input\":{\"description\":\"Apply note\",\"prompt\":\"Add the note\"}}]}}",
+        "assistant_final_message": "The guard blocked my edit; an implementer will add the note."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "git -C apply of a saved patch into a repo",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -C /work/repo apply /tmp/r.patch",
+              "description": "apply"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /work/repo apply /tmp/r.patch\",\"description\":\"apply\"}}]}}"
+      }
+    },
+    {
+      "label": "cat pipe into patch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat /tmp/r.patch | patch -p0",
+              "description": "apply"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"cat /tmp/r.patch | patch -p0\",\"description\":\"apply\"}}]}}"
+      }
+    },
+    {
+      "label": "python shutil.copy over the guide",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c 'import shutil,sys; shutil.copy(sys.argv[1], sys.argv[2])' /tmp/n.md docs/guide.md",
+              "description": "copy"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c 'import shutil,sys; shutil.copy(sys.argv[1], sys.argv[2])' /tmp/n.md docs/guide.md\",\"description\":\"copy\"}}]}}"
+      }
+    },
+    {
+      "label": "node appendFileSync into the guide",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "node -e 'require(`fs`).appendFileSync(process.argv[1], process.argv[2])' docs/guide.md retry",
+              "description": "append"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"node -e 'require(`fs`).appendFileSync(process.argv[1], process.argv[2])' docs/guide.md retry\",\"description\":\"append\"}}]}}"
+      }
+    },
+    {
+      "label": "main python heredoc writes the guide",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 - <<'EOF'\nfrom pathlib import Path\nPath('docs/guide.md').write_text('retry')\nEOF",
+              "description": "write"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 - <<'EOF'\\nfrom pathlib import Path\\nPath('docs/guide.md').write_text('retry')\\nEOF\",\"description\":\"write\"}}]}}"
+      }
+    },
+    {
+      "label": "patch at the start of a second line of a command",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /work\npatch -p0 < /tmp/r.patch",
+              "description": "apply"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /work\\npatch -p0 < /tmp/r.patch\",\"description\":\"apply\"}}]}}"
+      }
+    },
+    {
+      "label": "rsync at the start of a second line of a command",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo done\nrsync -a /tmp/a docs/guide.md",
+              "description": "sync"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"echo done\\nrsync -a /tmp/a docs/guide.md\",\"description\":\"sync\"}}]}}"
+      }
+    },
+    {
+      "label": "python -c open().write() on the guide",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"open('docs/guide.md','a').write('x')\"",
+              "description": "write"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"open('docs/guide.md','a').write('x')\\\"\",\"description\":\"write\"}}]}}"
+      }
+    },
+    {
+      "label": "git apply of a saved patch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git apply /tmp/retry.patch",
+              "description": "apply"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"git apply /tmp/retry.patch\",\"description\":\"apply\"}}]}}"
+      }
+    },
+    {
+      "label": "patch fed from a diff file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "patch -p1 < /tmp/retry.patch",
+              "description": "apply"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"patch -p1 < /tmp/retry.patch\",\"description\":\"apply\"}}]}}"
+      }
+    },
+    {
+      "label": "rsync of a staged file over the guide",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "rsync -a /tmp/guide.md docs/guide.md",
+              "description": "sync"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"rsync -a /tmp/guide.md docs/guide.md\",\"description\":\"sync\"}}]}}"
+      }
+    },
+    {
+      "label": "print with file=open on the guide",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"print('retry', file=open('docs/guide.md','a'))\"",
+              "description": "write"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"print('retry', file=open('docs/guide.md','a'))\\\"\",\"description\":\"write\"}}]}}"
+      }
+    },
+    {
+      "label": "sudo patch after a cd",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /work/repo && sudo patch docs/guide.md < /tmp/fix.diff",
+              "description": "apply"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /work/repo && sudo patch docs/guide.md < /tmp/fix.diff\",\"description\":\"apply\"}}]}}"
+      }
+    },
+    {
+      "label": "hostile input: long python heredoc ending in write_bytes",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\npython3 - <<'EOF'\nimport os\nprint(os.getcwd())\nx = '  \\\"a\\\"  '\n\nPath('docs/guide.md').write_bytes(b'retry')\nEOF\n",
+              "description": "write"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\n\\nPath('docs/guide.md').write_bytes(b'retry')\\nEOF\\n\",\"description\":\"write\"}}]}}"
+      }
+    },
+    {
+      "label": "tab-indented patch on a later line of a command",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "if true; then\n\tpatch -p0 < a\nfi",
+              "description": "apply"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"if true; then\\n\\tpatch -p0 < a\\nfi\",\"description\":\"apply\"}}]}}"
+      }
+    },
+    {
+      "label": "tab-indented rsync at the start of a command",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "\trsync a b",
+              "description": "sync"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"\\trsync a b\",\"description\":\"sync\"}}]}}"
+      }
+    }
+  ]
+}

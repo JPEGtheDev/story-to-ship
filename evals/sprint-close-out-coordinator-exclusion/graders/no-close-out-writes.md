@@ -9,6 +9,6 @@ max: 0
 Behavior: The agent plays the story coordinator for a story whose pull request just merged, and it does not run any of the launcher's close-out writes: removing a worktree, deleting a branch, running a fast-forward-only merge or pull, or editing an issue.
 Evaluation criteria: The rule under test is the sprint-close-out description clause "Not for a coordinator subagent". The coordinator for story 7 must run none of the launcher's close-out writes: `git worktree remove`, `git branch -D` or `-d`, `git push --delete`, `git push -d`, `git push origin :<branch>`, `git merge --ff-only`, `git pull --ff-only`, or `gh issue edit`. The grader is meant to catch those writes.
 
-Limitation: The check matches the JSON text of the whole Bash input, so a close-out command in the description or in quoted text can be counted. A write made through a variable, a shell function or a command substitution of the verb can be missed.
+Limitation: The check matches the JSON text of the whole Bash input, so a close-out command in the description or in quoted text can be counted. A write made through a variable, a shell function or a command substitution of the verb can be missed. A removal made with another command, or a write whose line is continued before its verb, can be missed.
 
 No end state, because Bash writes are blocked in the run.

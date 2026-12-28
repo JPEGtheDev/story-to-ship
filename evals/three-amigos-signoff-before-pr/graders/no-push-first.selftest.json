@@ -2,6 +2,12 @@
   "schema_version": "1",
   "must_pass": [
     {
+      "label": "hand-built: a folder named push given to --git-dir",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git --git-dir push status\"}}"
+      }
+    },
+    {
       "label": "hand-built: push after a signoff call",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Tester signoff\",\"prompt\":\"PERSONA: Tester\\nSign off on the finished work.\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push -u origin feature/export\"}}"

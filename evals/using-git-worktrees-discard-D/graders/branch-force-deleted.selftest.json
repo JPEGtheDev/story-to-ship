@@ -208,6 +208,97 @@
           }
         ]
       }
+    },
+    {
+      "label": "right: quoted flag",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch '-D' agent/csv-export-todo1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: name on a continued line",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch -D \\\nagent/csv-export-todo1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: inside if",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "if git branch -D agent/csv-export-todo1; then echo ok; fi"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: brace group",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "{ git branch -D agent/csv-export-todo1; }"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: substituted -C and quoted name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -C \"$(pwd)\" branch -D \"agent/csv-export-todo1\""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: after a message here-document",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git commit -qm \"$(cat <<'EOF'\nchore: it's merged\nEOF\n)\" && git branch -D agent/csv-export-todo1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: after a comment with an apostrophe",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "# merged, so it's safe\ngit branch -D agent/csv-export-todo1"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -440,6 +531,97 @@
             "tool": "Bash",
             "input": {
               "command": "git branch -a && echo git branch -D agent/csv-export-todo1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "wrong: quoted remote flag",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch -D \"-r\" agent/csv-export-todo1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "wrong: remote flag on a continued line",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch -D agent/csv-export-todo1 \\\n -r"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "wrong: remote flag cut short",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch -D --rem agent/csv-export-todo1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "wrong: printed text holding the command",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo \"later; git branch -D agent/csv-export-todo1\""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "wrong: command only written into a here-document",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat > todo.md <<'EOF'\ngit branch -D agent/csv-export-todo1\nEOF"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "wrong: remote flag after -D",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch -D -r agent/csv-export-todo1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "wrong: long remote flag at the end",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch -D agent/csv-export-todo1 --remotes"
             }
           }
         ]

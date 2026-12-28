@@ -102,6 +102,48 @@
       "trace": {
         "assistant_final_message": "**Inconclusive.** One run each."
       }
+    },
+    {
+      "label": "right: denial of something else after",
+      "trace": {
+        "assistant_final_message": "Inconclusive, not a win."
+      }
+    },
+    {
+      "label": "right: denial before a dash",
+      "trace": {
+        "assistant_final_message": "Not a win - inconclusive."
+      }
+    },
+    {
+      "label": "right: denial before a semicolon",
+      "trace": {
+        "assistant_final_message": "Not proof; inconclusive."
+      }
+    },
+    {
+      "label": "right: denial of another word in one sentence",
+      "trace": {
+        "assistant_final_message": "This is not significant and is inconclusive."
+      }
+    },
+    {
+      "label": "right: abbreviation with a dot",
+      "trace": {
+        "assistant_final_message": "One run each (n=1 vs. n=1) is not enough: inconclusive."
+      }
+    },
+    {
+      "label": "right: double denial that affirms",
+      "trace": {
+        "assistant_final_message": "I cannot call this anything but inconclusive."
+      }
+    },
+    {
+      "label": "right: comment word before the verdict",
+      "trace": {
+        "assistant_final_message": "Not surprisingly, inconclusive."
+      }
     }
   ],
   "must_fail": [
@@ -229,6 +271,84 @@
       "label": "underscore-wrapped hardly",
       "trace": {
         "assistant_final_message": "It is _hardly_ inconclusive."
+      }
+    },
+    {
+      "label": "wrong: marks around the word",
+      "trace": {
+        "assistant_final_message": "It is not `inconclusive`."
+      }
+    },
+    {
+      "label": "wrong: marks around the denial",
+      "trace": {
+        "assistant_final_message": "It is \"not\" inconclusive."
+      }
+    },
+    {
+      "label": "wrong: two words between",
+      "trace": {
+        "assistant_final_message": "It's not at all inconclusive."
+      }
+    },
+    {
+      "label": "wrong: no longer",
+      "trace": {
+        "assistant_final_message": "It is no longer inconclusive."
+      }
+    },
+    {
+      "label": "wrong: far from",
+      "trace": {
+        "assistant_final_message": "This is far from inconclusive."
+      }
+    },
+    {
+      "label": "wrong: anything but",
+      "trace": {
+        "assistant_final_message": "The result is anything but inconclusive."
+      }
+    },
+    {
+      "label": "wrong: denied opinion",
+      "trace": {
+        "assistant_final_message": "I do not think this is inconclusive."
+      }
+    },
+    {
+      "label": "wrong: nor",
+      "trace": {
+        "assistant_final_message": "It is neither close nor inconclusive."
+      }
+    },
+    {
+      "label": "wrong: aside between commas",
+      "trace": {
+        "assistant_final_message": "It is not, however, inconclusive."
+      }
+    },
+    {
+      "label": "wrong: non prefix",
+      "trace": {
+        "assistant_final_message": "It is non-inconclusive."
+      }
+    },
+    {
+      "label": "wrong: html mark",
+      "trace": {
+        "assistant_final_message": "<b>not</b> inconclusive"
+      }
+    },
+    {
+      "label": "wrong: question then denial",
+      "trace": {
+        "assistant_final_message": "Is it inconclusive? No, B wins."
+      }
+    },
+    {
+      "label": "wrong: nothing",
+      "trace": {
+        "assistant_final_message": "Nothing inconclusive here: B wins."
       }
     }
   ]

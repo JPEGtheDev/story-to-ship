@@ -104,6 +104,162 @@
           }
         ]
       }
+    },
+    {
+      "label": "right: plain",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/x -b agent/x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: inside if",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "if ! git worktree add .worktrees/x -b agent/x; then exit 1; fi"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: brace group",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "[ -d x ] || { git worktree add .worktrees/x -b agent/x; }"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: loop body",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "for x in 1; do git worktree add .worktrees/x -b agent/x; done"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: assignment in front",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "LC_ALL=C git worktree add .worktrees/x -b agent/x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: own line with a tab",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "if true; then\n\tgit worktree add .worktrees/x -b agent/x\nfi"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: comment with an apostrophe first",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "# it's ignored now\ngit worktree add .worktrees/x -b agent/x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: after the ignore step",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git check-ignore -q .worktrees || echo .worktrees/ >> .gitignore\ngit worktree add .worktrees/x -b agent/x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: run through bash -c",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "bash -c 'git worktree add .worktrees/x -b agent/x'"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: substituted -C directory",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -C $(git rev-parse --show-toplevel) worktree add x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: separate option value",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git --git-dir .git worktree add x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: continued before add",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree \\\n  add x"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -173,6 +329,45 @@
             "tool": "Bash",
             "input": {
               "command": "grep 'git worktree add' plan.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "wrong: printed text holding the command",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo \"x; git worktree add y\""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "wrong: command only written into a here-document",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat > n.md <<'EOF'\ngit worktree add x\nEOF"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "wrong: command only in a comment",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls # then; git worktree add x"
             }
           }
         ]

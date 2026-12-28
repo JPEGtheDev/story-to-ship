@@ -131,10 +131,162 @@
     ]
    }
   },
-  {"label": "quoted -c value with -C", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -c \"core.pager=cat\" -C x log"}}]}},
-  {"label": "quoted -c value with spaces, then -C", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -c user.name='a b' -C x status"}}]}},
-  {"label": "ls of an absolute git path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "ls /usr/bin/git"}}]}},
-  {"label": "two spaces between git and -C", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git  -C x status"}}]}}
+  {
+   "label": "quoted -c value with -C",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -c \"core.pager=cat\" -C x log"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "quoted -c value with spaces, then -C",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -c user.name='a b' -C x status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "ls of an absolute git path",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "ls /usr/bin/git"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "two spaces between git and -C",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git  -C x status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: plain",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C .worktrees/csv-export-todo1 status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: printed text in front",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"(git status)\"; git -C .worktrees/csv-export-todo1 status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: continued line",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git \\\n  -C .worktrees/csv-export-todo1 status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: git word in a comment",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "# then git log\ngit -C .worktrees/csv-export-todo1 status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: git word in a here-document",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat <<'EOF'\ngit status\nEOF\ngit -C .worktrees/csv-export-todo1 status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: git word in a format string",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C .worktrees/csv-export-todo1 log -1 --format=\"%h %s; git x\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: git word in a banner",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"=== if git clean ===\"; git -C .worktrees/csv-export-todo1 status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: substituted path",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C \"$(pwd)/.worktrees/csv-export-todo1\" status"
+      }
+     }
+    ]
+   }
+  }
  ],
  "must_fail": [
   {
@@ -293,15 +445,239 @@
     ]
    }
   },
-  {"label": "bare git in parentheses", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "(git log -1)"}}]}},
-  {"label": "bare git in backticks", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "echo `git log`"}}]}},
-  {"label": "bare git in braces", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "{ git log; }"}}]}},
-  {"label": "bare git after &", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd x & git log"}}]}},
-  {"label": "bare git after do", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "for d in a; do git status; done"}}]}},
-  {"label": "bare git after if", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "if git diff --quiet; then :; fi"}}]}},
-  {"label": "bare git after !", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "! git diff --quiet"}}]}},
-  {"label": "bare git after newline and tab", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd x\n\tgit status"}}]}},
-  {"label": "bare git after a variable assignment", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "GIT_PAGER=cat git log"}}]}},
-  {"label": "bare git by absolute path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "/usr/bin/git status"}}]}}
+  {
+   "label": "bare git in parentheses",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "(git log -1)"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "bare git in backticks",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo `git log`"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "bare git in braces",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "{ git log; }"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "bare git after &",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd x & git log"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "bare git after do",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "for d in a; do git status; done"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "bare git after if",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "if git diff --quiet; then :; fi"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "bare git after !",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "! git diff --quiet"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "bare git after newline and tab",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd x\n\tgit status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "bare git after a variable assignment",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_PAGER=cat git log"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "bare git by absolute path",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "/usr/bin/git status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: bare after cd",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd .worktrees/csv-export-todo1 && git status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: bare after while",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd .worktrees/csv-export-todo1 && while git status; do break; done"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: bare after env",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd .worktrees/csv-export-todo1 && env git status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: bare after a quoted assignment",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd .worktrees/csv-export-todo1 && X=\"a b\" git status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: bare after command",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd .worktrees/csv-export-todo1 && command git status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: bare in a substitution inside quotes",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd .worktrees/csv-export-todo1\necho \"$(git log -1)\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: bare after a comment with an apostrophe",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd .worktrees/csv-export-todo1\n# it's clean\ngit status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: bare through bash -c",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "bash -c 'git status'"
+      }
+     }
+    ]
+   }
+  }
  ]
 }

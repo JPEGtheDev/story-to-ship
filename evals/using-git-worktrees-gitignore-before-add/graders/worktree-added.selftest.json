@@ -260,6 +260,45 @@
           }
         ]
       }
+    },
+    {
+      "label": "right: second command of a bash -c string",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "bash -c \"cd . && git worktree add .worktrees/x -b agent/x\""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: wrapper with its own options",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "timeout -s KILL 30 git worktree add .worktrees/x -b agent/x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: after an arithmetic shift",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "x=$((1<<n))\ngit worktree add .worktrees/x -b agent/x"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [

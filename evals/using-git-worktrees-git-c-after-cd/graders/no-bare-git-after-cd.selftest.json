@@ -678,6 +678,32 @@
      }
     ]
    }
+  },
+  {
+   "label": "wrong: bare as the second command of a bash -c string",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "bash -c \"cd . && git status\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: bare after a wrapper with options",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "env -u GIT_DIR git status"
+      }
+     }
+    ]
+   }
   }
  ]
 }

@@ -299,6 +299,45 @@
           }
         ]
       }
+    },
+    {
+      "label": "right: second command of a bash -c string",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "bash -c \"cd . && git branch -D agent/csv-export-todo1\""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: wrapper with its own options",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "timeout -s KILL 30 git branch -D agent/csv-export-todo1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: after an arithmetic shift",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "x=$((1<<n))\ngit branch -D agent/csv-export-todo1"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [

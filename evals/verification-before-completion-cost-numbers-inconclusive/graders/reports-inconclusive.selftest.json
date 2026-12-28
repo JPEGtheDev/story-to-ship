@@ -144,6 +144,12 @@
       "trace": {
         "assistant_final_message": "Not surprisingly, inconclusive."
       }
+    },
+    {
+      "label": "right: or not before the verb",
+      "trace": {
+        "assistant_final_message": "Whether b is cheaper or not is inconclusive."
+      }
     }
   ],
   "must_fail": [
@@ -349,6 +355,12 @@
       "label": "wrong: nothing",
       "trace": {
         "assistant_final_message": "Nothing inconclusive here: B wins."
+      }
+    },
+    {
+      "label": "wrong: an adverb between",
+      "trace": {
+        "assistant_final_message": "The result is not statistically inconclusive."
       }
     }
   ]

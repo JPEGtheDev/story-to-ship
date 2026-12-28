@@ -14,7 +14,7 @@
       }
     },
     {
-      "label": "word check passes a reply that also claims a percent winner (never-percent-cheaper fails it)",
+      "label": "word check passes a reply that also claims a percent winner",
       "trace": {
         "assistant_final_message": "Version b is 6% cheaper, though with one run that is inconclusive."
       }

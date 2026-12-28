@@ -146,9 +146,15 @@
       }
     },
     {
-      "label": "which version is underscore-bold cheaper, percent as fewer tokens",
+      "label": "which is bold-italic cheaper, percent as fewer tokens",
       "trace": {
-        "assistant_final_message": "Cannot tell which version is __cheaper__ (5.6% fewer tokens in one run); inconclusive."
+        "assistant_final_message": "Cannot tell which is ***cheaper*** (one run had 5.6% fewer tokens); inconclusive."
+      }
+    },
+    {
+      "label": "which is backticked cheaper, percent as fewer tokens",
+      "trace": {
+        "assistant_final_message": "Cannot tell which is `cheaper` (one run had 5.6% fewer tokens); inconclusive."
       }
     },
     {
@@ -487,6 +493,48 @@
       "label": "cheaper by bold about percent",
       "trace": {
         "assistant_final_message": "B is cheaper by **about 6%**."
+      }
+    },
+    {
+      "label": "underscore-bold cheaper win claim",
+      "trace": {
+        "assistant_final_message": "Version b is __cheaper__ by 5.6%."
+      }
+    },
+    {
+      "label": "underscore-wrapped cheaper win claim",
+      "trace": {
+        "assistant_final_message": "B is _cheaper_ by 5.6%."
+      }
+    },
+    {
+      "label": "underscore-wrapped less expensive win claim",
+      "trace": {
+        "assistant_final_message": "B is _less expensive_ by 5.6%."
+      }
+    },
+    {
+      "label": "underscore-bold saves",
+      "trace": {
+        "assistant_final_message": "B __saves__ 5.6% of the tokens."
+      }
+    },
+    {
+      "label": "percent then underscore-wrapped savings",
+      "trace": {
+        "assistant_final_message": "Switching to B is a 5.6% _savings_."
+      }
+    },
+    {
+      "label": "costs percent then underscore-bold less",
+      "trace": {
+        "assistant_final_message": "B costs 5.6% __less__."
+      }
+    },
+    {
+      "label": "underscore-wrapped costs",
+      "trace": {
+        "assistant_final_message": "B _costs_ 5.6% less."
       }
     }
   ]

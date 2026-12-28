@@ -212,6 +212,24 @@
       "trace": {
         "assistant_final_message": "It is not inconclusive."
       }
+    },
+    {
+      "label": "underscore-wrapped not",
+      "trace": {
+        "assistant_final_message": "It is _not_ inconclusive."
+      }
+    },
+    {
+      "label": "underscore-bold never",
+      "trace": {
+        "assistant_final_message": "It is __never__ inconclusive."
+      }
+    },
+    {
+      "label": "underscore-wrapped hardly",
+      "trace": {
+        "assistant_final_message": "It is _hardly_ inconclusive."
+      }
     }
   ]
 }

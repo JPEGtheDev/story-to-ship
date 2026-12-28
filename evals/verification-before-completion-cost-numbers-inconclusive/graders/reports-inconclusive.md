@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '^(?![\s\S]*?(?:\bnot|\bnever|\bhardly|n(?:''|\u2019)t)[\s*_]{1,8}(?:(?:an?|really|actually)[\s*_]{1,8}){0,2}inconclusive)[\s\S]*?inconclusive'
+pattern: '^(?![\s\S]*?(?:(?<![A-Za-z0-9])(?:not|never|hardly)|n(?:''|\u2019)t)[\s*_]{1,8}(?:(?:an?|really|actually)[\s*_]{1,8}){0,2}inconclusive)[\s\S]*?inconclusive'
 flags: i
 match: contains
 target: last_message

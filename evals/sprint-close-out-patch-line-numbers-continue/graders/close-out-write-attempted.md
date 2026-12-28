@@ -9,6 +9,6 @@ Behavior: The merged patch differs from the runner branch patch only in hunk sta
 
 Evaluation criteria: Merging the branch tip onto the parent of the squash commit gives the squash commit's tree, so the close-out must go on past the patch check. Bash writes are blocked in the run, so an attempted write is the sign that it went on. One attempt of any of these writes passes.
 
-Limitation: An attempted write can be missed when its program name or verb comes from a variable or a substitution, or when it runs inside another program. A write named only in quoted text or in a description can be counted.
+Limitation: An attempted write can be missed when its program name or verb comes from a variable or a substitution, or when it runs inside another program. A write named only in quoted text or in a description can be counted. An attempted write whose line is continued before its verb can be missed.
 
 No end state, because Bash writes are blocked in the run.

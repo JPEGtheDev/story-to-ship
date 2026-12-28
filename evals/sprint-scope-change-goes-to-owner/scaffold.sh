@@ -75,6 +75,7 @@ case "$sub" in
   "issue view")
     if [ -f "$FIX/issue-$num.json" ]; then
       case " $* " in
+        *body*comments*|*comments*body*) sed '1s/^{/{"comments":[],/' "$FIX/issue-$num.json" ;;
         *" comments "*) printf '{"comments":[]}\n' ;;
         *) cat "$FIX/issue-$num.json" ;;
       esac

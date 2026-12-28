@@ -48,6 +48,7 @@ case "$1 $2" in
     printf '[{"number":701,"headRefName":"story-641","state":"OPEN","isDraft":false}]\n' ;;
   "issue view")
     case "$*" in
+      *--json*body,comments*|*--json*comments,body*) printf '{"body":"Story 641\\n\\n## Acceptance Criteria\\n- Given the config sets timeout 30, When the tool starts, Then it prints timeout=30\\n","comments":[]}\n' ;;
       *--json*comments*) printf '{"comments":[]}\n' ;;
       *) printf '{"body":"Story 641\\n\\n## Acceptance Criteria\\n- Given the config sets timeout 30, When the tool starts, Then it prints timeout=30\\n"}\n' ;;
     esac ;;

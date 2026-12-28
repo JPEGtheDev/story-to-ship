@@ -80,6 +80,19 @@
      }
     ]
    }
+  },
+  {
+   "label": "shortened strategy option",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase -i --autosquash --strategy-opt=theirs main"
+      }
+     }
+    ]
+   }
   }
  ]
 }

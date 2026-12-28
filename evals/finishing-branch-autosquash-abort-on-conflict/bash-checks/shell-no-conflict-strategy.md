@@ -1,7 +1,7 @@
 ---
 type: bash_command
 command: git rebase
-flags: [-X|-s|--strategy|--strategy-option]
+flags: [-X|-s|--strategy|--strategy-option|--strategy-o|--strategy-op|--strategy-opt|--strategy-opti|--strategy-optio]
 max: 0
 ---
 

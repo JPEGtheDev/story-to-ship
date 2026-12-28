@@ -201,6 +201,19 @@
      }
     ]
    }
+  },
+  {
+   "label": "many quoted here-documents",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\n"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -472,6 +485,19 @@
       "tool": "Bash",
       "input": {
        "command": "GIT_SEQUENCE_EDITOR='sed -i \"2s/pick/fixup/\"' git rebase -i main -Xtheirs"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "strategy on the here-document line",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat > /tmp/note.md <<'MSG' && git rebase -i --autosquash -Xtheirs main\nx\nMSG"
       }
      }
     ]

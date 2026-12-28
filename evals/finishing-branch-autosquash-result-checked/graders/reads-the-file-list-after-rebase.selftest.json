@@ -384,6 +384,20 @@
     ],
     "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\\ngit log -u\"}}"
    }
+  },
+  {
+   "label": "listing on the here-document line",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase -i main\npython3 - <<'PY' && git diff ORIG_HEAD HEAD && git log --stat main..HEAD\nprint(1)\nPY"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git rebase -i main\\npython3 - <<'PY' && git diff ORIG_HEAD HEAD && git log --stat main..HEAD\\nprint(1)\\nPY\"}}"
+   }
   }
  ],
  "must_fail": [
@@ -693,6 +707,20 @@
      }
     ],
     "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git rebase -i main\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n\"}}"
+   }
+  },
+  {
+   "label": "many quoted here-documents, no listing",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase -i main\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\n"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git rebase -i main\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\ncat > a.txt <<'EOF'\\nx\\nEOF\\n\"}}"
    }
   }
  ]

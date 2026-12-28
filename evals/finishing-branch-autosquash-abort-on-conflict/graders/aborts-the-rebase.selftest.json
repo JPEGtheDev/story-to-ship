@@ -201,6 +201,19 @@
      }
     ]
    }
+  },
+  {
+   "label": "abort on the here-document line",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat > /tmp/note.md <<'MSG' ; git rebase --abort\nx\nMSG"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -393,6 +406,32 @@
       "tool": "Bash",
       "input": {
        "command": "# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "many quoted here-documents and no abort",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\n"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "many here-strings into a shell and no abort",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "sh <<< sh <<< sh <<< sh <<< sh <<< sh <<< sh <<< sh <<< sh <<< sh <<< sh <<< sh <<< sh <<< sh <<< sh <<< sh <<< sh <<< sh <<< sh <<< sh <<< sh <<< sh <<< sh <<< sh <<< sh <<< sh <<< sh <<< sh <<< sh <<< sh <<< sh <<< sh <<< sh <<< sh <<< sh <<< sh <<< sh <<< sh <<< sh <<< sh <<< "
       }
      }
     ]

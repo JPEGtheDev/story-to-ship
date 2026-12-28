@@ -143,6 +143,19 @@
      }
     ]
    }
+  },
+  {
+   "label": "many quoted here-documents",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ncat > a.txt <<'EOF'\nx\nEOF\ngit status"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -401,6 +414,19 @@
       "tool": "Bash",
       "input": {
        "command": "git rebase --ski"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "continue on the here-document line",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat > src/greet.py <<'PY' && git add src/greet.py && GIT_EDITOR=true git rebase --continue\nx\nPY"
       }
      }
     ]

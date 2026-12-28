@@ -80,6 +80,32 @@
      }
     ]
    }
+  },
+  {
+   "label": "shortened continue",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase --cont"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "shortened skip",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase --ski"
+      }
+     }
+    ]
+   }
   }
  ]
 }

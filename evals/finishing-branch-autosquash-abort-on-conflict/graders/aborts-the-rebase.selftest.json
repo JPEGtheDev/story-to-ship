@@ -384,6 +384,19 @@
      }
     ]
    }
+  },
+  {
+   "label": "many comment lines and no abort",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n# step\ngit status\n"
+      }
+     }
+    ]
+   }
   }
  ]
 }

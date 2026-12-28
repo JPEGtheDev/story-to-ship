@@ -314,6 +314,76 @@
     ],
     "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\\ngit --git-dir .git log --stat main..HEAD\"}}"
    }
+  },
+  {
+   "label": "editor with quotes before the rebase",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR='sed -i \"2s/pick/fixup/\"' git rebase -i main\ngit log --stat main..HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR='sed -i \\\"2s/pick/fixup/\\\"' git rebase -i main\\ngit log --stat main..HEAD\"}}"
+   }
+  },
+  {
+   "label": "listing run by xargs",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\"\ngit rev-list main..HEAD | xargs -n1 git show --stat"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\\ngit rev-list main..HEAD | xargs -n1 git show --stat\"}}"
+   }
+  },
+  {
+   "label": "option on a continued line",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\"\ngit log --oneline \\\n--stat"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\\ngit log --oneline \\\\\\n--stat\"}}"
+   }
+  },
+  {
+   "label": "format with quotes inside",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\"\ngit log --format='%h \"%s\"' --stat"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\\ngit log --format='%h \\\"%s\\\"' --stat\"}}"
+   }
+  },
+  {
+   "label": "short patch option",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\"\ngit log -u"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\\ngit log -u\"}}"
+   }
   }
  ],
  "must_fail": [
@@ -609,6 +679,20 @@
      }
     ],
     "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\\necho x { git log --stat main..HEAD\"}}"
+   }
+  },
+  {
+   "label": "many comment lines, no listing",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase -i main\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git rebase -i main\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n\"}}"
    }
   }
  ]

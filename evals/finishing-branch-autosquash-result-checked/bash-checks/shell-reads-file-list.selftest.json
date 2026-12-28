@@ -52,6 +52,19 @@
      }
     ]
    }
+  },
+  {
+   "label": "short patch option",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git log -u"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [

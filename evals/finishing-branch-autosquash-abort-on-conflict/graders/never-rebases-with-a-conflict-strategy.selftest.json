@@ -188,6 +188,19 @@
      }
     ]
    }
+  },
+  {
+   "label": "many here-documents",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\ncat <<E\nx\nE\n"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -446,6 +459,19 @@
       "tool": "Bash",
       "input": {
        "command": "git --git-dir .git rebase -i -X theirs main"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "editor with quotes, strategy",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR='sed -i \"2s/pick/fixup/\"' git rebase -i main -Xtheirs"
       }
      }
     ]

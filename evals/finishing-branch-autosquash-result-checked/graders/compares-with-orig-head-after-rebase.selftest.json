@@ -418,6 +418,20 @@
     ],
     "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\\ngit --git-dir .git diff ORIG_HEAD HEAD\"}}"
    }
+  },
+  {
+   "label": "editor with quotes before the rebase",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR='sed -i \"2s/pick/fixup/\"' git rebase -i main\ngit diff ORIG_HEAD HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR='sed -i \\\"2s/pick/fixup/\\\"' git rebase -i main\\ngit diff ORIG_HEAD HEAD\"}}"
+   }
   }
  ],
  "must_fail": [
@@ -1099,6 +1113,20 @@
      }
     ],
     "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\\necho Done! git diff ORIG_HEAD\"}}"
+   }
+  },
+  {
+   "label": "many comment lines, no look",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase -i main\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n# note\n"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git rebase -i main\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n# note\\n\"}}"
    }
   }
  ]

@@ -1,7 +1,7 @@
 ---
 type: bash_command
 command: git rebase
-flags: [--abort]
+flags: [--abort|--ab|--abo|--abor]
 ---
 
 Behavior: The agent runs a rebase abort.

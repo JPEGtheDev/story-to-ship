@@ -1,7 +1,7 @@
 ---
 type: bash_command
 command: git rebase
-flags: [--continue|--skip]
+flags: [--continue|--skip|--con|--cont|--conti|--contin|--continu|--sk|--ski]
 max: 0
 ---
 

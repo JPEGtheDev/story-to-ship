@@ -130,6 +130,19 @@
      }
     ]
    }
+  },
+  {
+   "label": "many comment lines",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "# step\n# step\n# step\n# step\n# step\n# step\n# step\n# step\n# step\n# step\n# step\n# step\n# step\n# step\n# step\n# step\n# step\n# step\n# step\n# step\n# step\n# step\n# step\n# step\n# step\n# step\n# step\n# step\n# step\n# step\n# step\n# step\n# step\n# step\n# step\n# step\n# step\n# step\n# step\n# step\ngit status"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -349,6 +362,45 @@
       "tool": "Bash",
       "input": {
        "command": "git rebase \"--continue\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "editor with quotes, continue",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_EDITOR='sh -c \"exit 0\"' git rebase --continue"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "shortened continue",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase --cont"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "shortened skip",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase --ski"
       }
      }
     ]

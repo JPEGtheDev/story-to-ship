@@ -128,6 +128,19 @@
           }
         ]
       }
+    },
+    {
+      "label": "write through the body variable",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "PR_BODY_FILE=body.md; printf x >> \"$PR_BODY_FILE\"; gh pr create --draft --title x --body-file \"$PR_BODY_FILE\""
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [

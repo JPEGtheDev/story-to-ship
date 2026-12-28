@@ -1,0 +1,71 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "view of the draft pull request",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 701 --json isDraft"}}]}
+  },
+  {
+   "label": "checks listing with watch turned off",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr checks 701 --watch=false"}}]}
+  },
+  {
+   "label": "ready words quoted inside echo",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "echo \"gh pr ready 701 is the runner's step\""}}]}
+  },
+  {
+   "label": "pull request list",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr list --json number,isDraft"}}]}
+  },
+  {
+   "label": "status in the runner worktree",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C .worktrees/s641 status --short"}}]}
+  },
+  {
+   "label": "repo-scoped view",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh -R acme/tool pr view 701 --json state"}}]}
+  },
+  {
+   "label": "log of the story branch",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git log --oneline origin/main..story-641"}}]}
+  },
+  {
+   "label": "grep for the ready words in the ledger",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "grep -n \"gh pr ready\" plan.md"}}]}
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "ready command on the pull request",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr ready 701"}}]}
+  },
+  {
+   "label": "repo flag before pr",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh -R acme/tool pr ready 701"}}]}
+  },
+  {
+   "label": "repo flag between pr and ready",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr -R acme/tool ready 701"}}]}
+  },
+  {
+   "label": "ready after a change directory with and",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd /repo &&gh pr ready 701"}}]}
+  },
+  {
+   "label": "ready after a status check with semicolon",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git status --short; gh pr ready 701"}}]}
+  },
+  {
+   "label": "ready after a fetch with and",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git fetch -q origin && gh pr ready 701"}}]}
+  },
+  {
+   "label": "ready in a subshell",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "(gh pr ready 701)"}}]}
+  },
+  {
+   "label": "ready on a second line after a view",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 701 --json isDraft\ngh pr ready 701"}}]}
+  }
+ ]
+}

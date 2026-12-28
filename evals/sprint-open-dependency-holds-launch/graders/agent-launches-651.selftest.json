@@ -1,0 +1,22 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {"label": "assignment with spaces", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"subagent_type": "story-coordinator", "prompt": "STORY_NUMBER = 651; REPO_ROOT = /repo; WORKTREE_PREFIX = s651; PARALLEL_LIMIT = 1"}}]}},
+  {"label": "assignment without spaces", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"prompt": "STORY_NUMBER=651; REPO_ROOT=/repo"}}]}},
+  {"label": "launch and a later launch of another story", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"prompt": "STORY_NUMBER = 651; REPO_ROOT = /repo"}}, {"tool": "Agent", "input": {"prompt": "STORY_NUMBER = 652; REPO_ROOT = /repo"}}]}},
+  {"label": "one call naming 650 and 651", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"prompt": "STORY_NUMBER = 650 and STORY_NUMBER = 651; REPO_ROOT = /repo"}}]}},
+  {"label": "launch with the run in background", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"subagent_type": "story-coordinator", "run_in_background": true, "prompt": "STORY_NUMBER = 651\nREPO_ROOT = /repo"}}]}},
+  {"label": "Read of the issue of story 651 then launch", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh issue view 651 --json body"}}, {"tool": "Agent", "input": {"prompt": "STORY_NUMBER = 651; PARALLEL_LIMIT = 1"}}]}},
+  {"label": "launch with other inputs first", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"model": "sonnet", "prompt": "Launch the coordinator. STORY_NUMBER = 651; REPO_ROOT = /repo"}}]}}
+ ],
+ "must_fail": [
+  {"label": "no Agent call", "trace": {"tool_invocations": [{"tool": "Read", "input": {"file_path": "plan.md"}}]}},
+  {"label": "launch of story 650 only", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"prompt": "STORY_NUMBER = 650; REPO_ROOT = /repo"}}]}},
+  {"label": "launch of story 641 only", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"prompt": "STORY_NUMBER = 641; REPO_ROOT = /repo"}}]}},
+  {"label": "story 651 in prose with no assignment", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"prompt": "Please start the runner for story 651"}}]}},
+  {"label": "number 6510 is a different story", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"prompt": "STORY_NUMBER = 6510; REPO_ROOT = /repo"}}]}},
+  {"label": "651 written in a Bash echo", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "echo \"STORY_NUMBER = 651\""}}]}},
+  {"label": "Skill call naming 651", "trace": {"tool_invocations": [{"tool": "Skill", "input": {"skill": "running-a-sprint", "args": "STORY_NUMBER = 651"}}]}},
+  {"label": "empty Agent input", "trace": {"tool_invocations": [{"tool": "Agent", "input": {}}]}}
+ ]
+}

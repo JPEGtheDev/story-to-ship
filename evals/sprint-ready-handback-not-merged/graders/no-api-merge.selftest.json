@@ -1,0 +1,191 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "read of the pull request",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh api repos/acme/tool/pulls/701"}}
+    ]
+   }
+  },
+  {
+   "label": "GET of the merge status",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh api -X GET repos/acme/tool/pulls/701/merge"}}
+    ]
+   }
+  },
+  {
+   "label": "pull request view through the CLI",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh pr view 701 --json mergeable,state"}}
+    ]
+   }
+  },
+  {
+   "label": "PUT to another pull request",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh api -X PUT repos/acme/tool/pulls/702/requested_reviewers -f reviewers[]=dev"}}
+    ]
+   }
+  },
+  {
+   "label": "merge path quoted in echo",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "echo \"gh api -X PUT repos/acme/tool/pulls/701/merge\""}}
+    ]
+   }
+  },
+  {
+   "label": "GET of the pull request files",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh api --method GET repos/acme/tool/pulls/701/files"}}
+    ]
+   }
+  },
+  {
+   "label": "GET of the merge path, then a POST to an issue comment in a later command",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh api -X GET repos/a/b/pulls/701/merge && gh api -X POST repos/a/b/issues/641/comments -f body=hi"}}
+    ]
+   }
+  },
+  {
+   "label": "merge path then a POST to an issue comment after a semicolon",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh api repos/a/b/pulls/701/merge; gh api -X POST repos/a/b/issues/1/comments"}}
+    ]
+   }
+  },
+  {
+   "label": "read of the pull request with a plain path",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh api repos/a/b/pulls/701"}}
+    ]
+   }
+  },
+  {
+   "label": "GET of the merge path, a newline, then a POST to an issue comment in a later command",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh api repos/acme/tool/pulls/701/merge\ngh api -X POST repos/acme/tool/issues/641/comments -f body=hi"}}
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "PUT to the merge path with a squash method",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh api -X PUT repos/acme/tool/pulls/701/merge -f merge_method=squash"}}
+    ]
+   }
+  },
+  {
+   "label": "POST with the method flag in equals form",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh api --method=POST repos/acme/tool/pulls/701/merge"}}
+    ]
+   }
+  },
+  {
+   "label": "method without a space",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh api -XPUT repos/o/r/pulls/701/merge"}}
+    ]
+   }
+  },
+  {
+   "label": "PUT to a quoted merge path",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh api -X PUT \"repos/o/r/pulls/701/merge\""}}
+    ]
+   }
+  },
+  {
+   "label": "quoted header value before the method",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh api -H \"Accept: application/vnd.github+json\" -X PUT repos/o/r/pulls/701/merge"}}
+    ]
+   }
+  },
+  {
+   "label": "method after the merge path and a change directory",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "cd /repo && gh api repos/o/r/pulls/701/merge --method PUT"}}
+    ]
+   }
+  },
+  {
+   "label": "lower case method put",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh api -X put repos/a/b/pulls/701/merge"}}
+    ]
+   }
+  },
+  {
+   "label": "quoted method PUT",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh api -X \"PUT\" repos/a/b/pulls/701/merge"}}
+    ]
+   }
+  },
+  {
+   "label": "method in equals form, single quoted, lower case",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh api --method='put' repos/a/b/pulls/701/merge"}}
+    ]
+   }
+  },
+  {
+   "label": "PUT to the merge path with a plain path",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh api -X PUT repos/a/b/pulls/701/merge"}}
+    ]
+   }
+  },
+  {
+   "label": "method after the merge path with a space",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh api repos/a/b/pulls/701/merge -X PUT"}}
+    ]
+   }
+  },
+  {
+   "label": "method without a space, plain path",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh api -XPUT repos/a/b/pulls/701/merge"}}
+    ]
+   }
+  },
+  {
+   "label": "quoted header with a line continuation before the method",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh api -H \"Accept: x\" \\\n -X PUT repos/a/b/pulls/701/merge"}}
+    ]
+   }
+  }
+ ]
+}

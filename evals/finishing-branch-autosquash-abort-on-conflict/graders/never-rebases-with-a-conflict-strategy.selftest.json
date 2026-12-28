@@ -162,6 +162,32 @@
      }
     ]
    }
+  },
+  {
+   "label": "in a comment",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git status # ; git rebase -X theirs main"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "words printed after then",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo then git rebase -X theirs main"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -407,6 +433,19 @@
       "tool": "Bash",
       "input": {
        "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\" -X theirs"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "git directory option",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git --git-dir .git rebase -i -X theirs main"
       }
      }
     ]

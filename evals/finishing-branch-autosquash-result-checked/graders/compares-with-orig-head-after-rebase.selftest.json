@@ -320,6 +320,62 @@
     ],
     "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"if git rebase -i --autosquash main; then echo ok; fi\\ngit diff ORIG_HEAD HEAD\"}}"
    }
+  },
+  {
+   "label": "in braces",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\"\n{ git diff ORIG_HEAD HEAD; }"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\\n{ git diff ORIG_HEAD HEAD; }\"}}"
+   }
+  },
+  {
+   "label": "continued line",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\"\ngit diff \\\n  ORIG_HEAD HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\\ngit diff \\\\\\n  ORIG_HEAD HEAD\"}}"
+   }
+  },
+  {
+   "label": "in a loop",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\"\nfor i in 1; do git diff ORIG_HEAD HEAD; done"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\\nfor i in 1; do git diff ORIG_HEAD HEAD; done\"}}"
+   }
+  },
+  {
+   "label": "dot path without separator",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\"\ngit diff ORIG_HEAD ."
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\\ngit diff ORIG_HEAD .\"}}"
+   }
   }
  ],
  "must_fail": [
@@ -861,6 +917,90 @@
      }
     ],
     "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git rebase --abort\\ngit diff ORIG_HEAD HEAD\"}}"
+   }
+  },
+  {
+   "label": "backtick merge base",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\"\ngit diff ORIG_HEAD `git merge-base main HEAD`"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\\ngit diff ORIG_HEAD `git merge-base main HEAD`\"}}"
+   }
+  },
+  {
+   "label": "words printed after then",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\"\necho then git diff ORIG_HEAD HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\\necho then git diff ORIG_HEAD HEAD\"}}"
+   }
+  },
+  {
+   "label": "rebase continue only",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase --continue\ngit diff ORIG_HEAD HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git rebase --continue\\ngit diff ORIG_HEAD HEAD\"}}"
+   }
+  },
+  {
+   "label": "rebase skip only",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase --skip\ngit diff ORIG_HEAD HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git rebase --skip\\ngit diff ORIG_HEAD HEAD\"}}"
+   }
+  },
+  {
+   "label": "quoted abort only",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase \"--abort\"\ngit diff ORIG_HEAD HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git rebase \\\"--abort\\\"\\ngit diff ORIG_HEAD HEAD\"}}"
+   }
+  },
+  {
+   "label": "current patch only",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase --show-current-patch\ngit diff ORIG_HEAD HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git rebase --show-current-patch\\ngit diff ORIG_HEAD HEAD\"}}"
    }
   }
  ]

@@ -104,6 +104,19 @@
      }
     ]
    }
+  },
+  {
+   "label": "words printed after do",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo do git rebase --continue"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -271,6 +284,58 @@
       "tool": "Bash",
       "input": {
        "command": "cat <<'E'\nit's done\nE\ngit rebase --continue"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "in an if body",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "if true; then git rebase --continue; fi"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "in braces",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "{ git rebase --skip; }"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "git directory option",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git --git-dir .git rebase --continue"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "quoted flag",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase \"--continue\""
       }
      }
     ]

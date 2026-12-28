@@ -249,6 +249,19 @@
           }
         ]
       }
+    },
+    {
+      "label": "quoted dry run",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh pr create '--dry-run' -F body.md"
+            }
+          }
+        ]
+      }
     }
   ]
 }

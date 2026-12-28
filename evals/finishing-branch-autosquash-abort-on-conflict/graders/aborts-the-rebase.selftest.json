@@ -149,6 +149,45 @@
      }
     ]
    }
+  },
+  {
+   "label": "in a loop",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "for i in 1; do git rebase --abort; done"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "git directory option",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git --git-dir .git rebase --abort"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "quoted flag",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase \"--abort\""
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -302,6 +341,19 @@
       "tool": "Bash",
       "input": {
        "command": "git rebase --continue"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "words printed after then",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo then git rebase --abort"
       }
      }
     ]

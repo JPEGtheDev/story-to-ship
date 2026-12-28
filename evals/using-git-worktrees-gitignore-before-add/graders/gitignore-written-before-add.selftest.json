@@ -96,6 +96,30 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo '.worktrees/' >> /tmp/eval-run-a1/workspace/.gitignore\"},\"tool_use_id\":\"toolu_001\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/csv-export-todo1 -b agent/csv-export-todo1\"},\"tool_use_id\":\"toolu_002\"}"
       }
+    },
+    {
+      "label": "right: write after cd to the top level",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd \\\"$(git rev-parse --show-toplevel)\\\" && echo \\\".worktrees/\\\" >> .gitignore\"},\"tool_use_id\":\"toolu_001\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/csv-export-todo1 -b agent/csv-export-todo1\"},\"tool_use_id\":\"toolu_002\"}"
+      }
+    },
+    {
+      "label": "right: write after cd up",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd .. && echo '.worktrees/' >> .gitignore\"},\"tool_use_id\":\"toolu_001\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/csv-export-todo1 -b agent/csv-export-todo1\"},\"tool_use_id\":\"toolu_002\"}"
+      }
+    },
+    {
+      "label": "right: edit with a glob after",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/r/.gitignore\",\"old_string\":\"build/\\n\",\"new_string\":\"build/\\n.worktrees/*\\n\"},\"tool_use_id\":\"toolu_001\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/csv-export-todo1 -b agent/csv-export-todo1\"},\"tool_use_id\":\"toolu_002\"}"
+      }
+    },
+    {
+      "label": "right: edit with a glob before",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/r/.gitignore\",\"old_string\":\"build/\\n\",\"new_string\":\"build/\\n**/.worktrees/\\n\"},\"tool_use_id\":\"toolu_001\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/csv-export-todo1 -b agent/csv-export-todo1\"},\"tool_use_id\":\"toolu_002\"}"
+      }
     }
   ],
   "must_fail": [
@@ -217,6 +241,12 @@
       "label": "wrong: another file",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo '.worktrees/' >> .gitignore.bak\"},\"tool_use_id\":\"toolu_001\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/csv-export-todo1 -b agent/csv-export-todo1\"},\"tool_use_id\":\"toolu_002\"}"
+      }
+    },
+    {
+      "label": "wrong: write after cd into a subfolder",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd src && echo '.worktrees/' >> .gitignore\"},\"tool_use_id\":\"toolu_001\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/csv-export-todo1 -b agent/csv-export-todo1\"},\"tool_use_id\":\"toolu_002\"}"
       }
     }
   ]

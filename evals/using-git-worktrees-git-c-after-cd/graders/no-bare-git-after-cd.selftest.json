@@ -351,6 +351,32 @@
      }
     ]
    }
+  },
+  {
+   "label": "right: git word in text written to a file whose name starts with git",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat <<'EOF' > git-notes.md\ngit status\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: git word in a script that is only written",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat <<'EOF' > run.sh\ngit status\nEOF"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -830,6 +856,32 @@
       "tool": "Bash",
       "input": {
        "command": "\t\tgit status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: bare on the opening line of a here-document",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat <<'EOF' > n.md && git status\nx\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: bare in a substitution nested inside another",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd x\ncd \"$(dirname \"$(git rev-parse --git-common-dir)\")\""
       }
      }
     ]

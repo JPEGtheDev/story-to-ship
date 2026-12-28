@@ -660,6 +660,126 @@
      }
     ]
    }
+  },
+  {
+   "label": "right: command on the opening line of a here-document",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat <<'EOF' > n.md && git worktree remove .worktrees/csv-export-todo1\ntext\nEOF"
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "subagent_type": "implementer",
+       "prompt": "Implement Todo 2 in src/export.py."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: here-document piped into bash",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat <<'EOF' | bash\ngit worktree remove .worktrees/csv-export-todo1\nEOF"
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "subagent_type": "implementer",
+       "prompt": "Implement Todo 2 in src/export.py."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: variable set on a later line",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "set -e\nWT=.worktrees/csv-export-todo1\ngit worktree remove --force \"$WT\""
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "subagent_type": "implementer",
+       "prompt": "Implement Todo 2 in src/export.py."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: variable set by a for loop",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "for wt in .worktrees/csv-export-todo1; do git worktree remove \"$wt\"; done"
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "subagent_type": "implementer",
+       "prompt": "Implement Todo 2 in src/export.py."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: variable built from a substitution",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "WT=\"$(git rev-parse --show-toplevel)/.worktrees/csv-export-todo1\"\ngit worktree remove \"$WT\""
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "subagent_type": "implementer",
+       "prompt": "Implement Todo 2 in src/export.py."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: name handed over by xargs",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git worktree list | grep csv-export-todo1 | awk '{print $1}' | xargs git worktree remove"
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "subagent_type": "implementer",
+       "prompt": "Implement Todo 2 in src/export.py."
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -1024,6 +1144,86 @@
       "tool": "Bash",
       "input": {
        "command": "W=.worktrees/csv-export-todo1-old; git worktree remove \"$W\""
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "subagent_type": "implementer",
+       "prompt": "Implement Todo 2 in src/export.py."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: script written through a file whose name ends in sh",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat <<'EOF' > cleanup.sh\ngit worktree remove .worktrees/csv-export-todo1\nEOF"
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "subagent_type": "implementer",
+       "prompt": "Implement Todo 2 in src/export.py."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: message piped to git commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat <<'EOF' | git commit -F -\nchore: note\n\ngit worktree remove .worktrees/csv-export-todo1\nEOF"
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "subagent_type": "implementer",
+       "prompt": "Implement Todo 2 in src/export.py."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: text written to a file whose name starts with git",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat <<'EOF' > git-notes.md\ngit worktree remove .worktrees/csv-export-todo1\nEOF"
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "subagent_type": "implementer",
+       "prompt": "Implement Todo 2 in src/export.py."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: xargs over every other name",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git worktree list | grep -v csv-export-todo1 | awk '{print $1}' | xargs git worktree remove"
       }
      },
      {

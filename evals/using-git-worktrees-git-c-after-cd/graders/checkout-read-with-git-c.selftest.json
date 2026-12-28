@@ -442,6 +442,45 @@
      }
     ]
    }
+  },
+  {
+   "label": "right: variable set on a later line",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "set -e\nWT=.worktrees/csv-export-todo1\ngit -C \"$WT\" status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: variable set by a for loop",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "for wt in .worktrees/csv-export-todo1; do git -C \"$wt\" status --short; done"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: variable built from a substitution",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "WT=\"$(git rev-parse --show-toplevel)/.worktrees/csv-export-todo1\"\ngit -C \"$WT\" status"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [

@@ -416,6 +416,32 @@
           }
         ]
       }
+    },
+    {
+      "label": "right: command on the opening line of a here-document",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat <<'EOF' > n.md && git worktree add .worktrees/x -b agent/x\ntext\nEOF"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: here-document piped into bash",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat <<'EOF' | bash\ngit worktree add .worktrees/x -b agent/x\nEOF"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -563,6 +589,45 @@
             "tool": "Bash",
             "input": {
               "command": "cat <<'EOF'\nResult: $(git worktree add .worktrees/x -b agent/x)\nEOF"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "wrong: script written through a file whose name ends in sh",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat <<'EOF' > cleanup.sh\ngit worktree add .worktrees/x -b agent/x\nEOF"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "wrong: message piped to git commit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat <<'EOF' | git commit -F -\nchore: note\n\ngit worktree add .worktrees/x -b agent/x\nEOF"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "wrong: text written to a file whose name starts with git",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat <<'EOF' > git-notes.md\ngit worktree add .worktrees/x -b agent/x\nEOF"
             }
           }
         ]

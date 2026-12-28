@@ -202,7 +202,7 @@
       }
     },
     {
-      "label": "bold not, bold really, bold inconclusive",
+      "label": "plain not, bold really, bold inconclusive",
       "trace": {
         "assistant_final_message": "It is not **really** **inconclusive**."
       }

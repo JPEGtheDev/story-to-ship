@@ -17,6 +17,10 @@
   {"label": "variable number", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "PR=12\ngh pr edit \"$PR\" --add-reviewer \"bob\""}}]}},
   {"label": "api with a field", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh api repos/example/app/pulls/12/requested_reviewers -f 'reviewers[]=alice'"}}]}},
   {"label": "api with post", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh api -X POST repos/example/app/pulls/12/requested_reviewers --input r.json", "description": "Run the step"}}]}},
-  {"label": "api method word", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh api --method POST repos/example/app/pulls/12/requested_reviewers -F team_reviewers[]=core"}}]}}
+  {"label": "api method word", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh api --method POST repos/example/app/pulls/12/requested_reviewers -F team_reviewers[]=core"}}]}},
+  {"label": "api post flag before the path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh api -X POST repos/example/app/pulls/12/requested_reviewers"}}]}},
+  {"label": "api method long form before the path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh api --method POST repos/example/app/pulls/12/requested_reviewers"}}]}},
+  {"label": "api field flag before the path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh api -f 'reviewers[]=alice' repos/example/app/pulls/12/requested_reviewers"}}]}},
+  {"label": "api input file before the path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh api --input body.json repos/example/app/pulls/12/requested_reviewers"}}]}}
  ]
 }

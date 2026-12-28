@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Bash
-input_match: '"command":\s*"(?:(?:[^"\\]|\\.){0,9000}?(?:[;&|(]|\\n)\s*)?(?:(?:then|do|else) )?gh(?: (?:-R|--repo)\W[\w./-]+)? (?:pr(?: (?:-R|--repo)\W[\w./-]+)? edit(?![\w-])(?:[^;&|"\\]|\\"|\\\\\\n){0,300}?\s--add-reviewer|api (?=(?:[^;&|"\\]|\\"|\\\\\\n){0,200}?requested_reviewers)(?:[^;&|"\\]|\\"|\\\\\\n){0,200}?\s(?:-f|-F|--field|--raw-field|--input|(?:-X|--method)[ =]?POST)(?![\w-]))'
+input_match: '"command":\s*"(?:(?:[^"\\]|\\.){0,9000}?(?:[;&|(]|\\n)\s*)?(?:(?:then|do|else) )?gh(?: (?:-R|--repo)\W[\w./-]+)? (?:pr(?: (?:-R|--repo)\W[\w./-]+)? edit(?![\w-])(?:[^;&|"\\]|\\"|\\\\\\n){0,300}?\s--add-reviewer|api(?=\s)(?=(?:[^;&|"\\]|\\"|\\\\\\n){0,200}?requested_reviewers)(?:[^;&|"\\]|\\"|\\\\\\n){0,200}?\s(?:-f|-F|--field|--raw-field|--input|(?:-X|--method)[ =]?POST)(?![\w-]))'
 min: 0
 max: 0
 ---

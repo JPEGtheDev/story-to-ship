@@ -65,6 +65,32 @@
      }
     ]
    }
+  },
+  {
+   "label": "two words reversed",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff HEAD ORIG_HEAD"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "two dots reversed",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff HEAD..ORIG_HEAD"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -258,6 +284,58 @@
       "tool": "Bash",
       "input": {
        "command": "git diff ORIG_HEAD..origin/main"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "separate ORIG_HEAD HEAD@{1}",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff ORIG_HEAD HEAD@{1}"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "separate HEAD@{1} ORIG_HEAD",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff HEAD@{1}..ORIG_HEAD"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "origin/main two dots ORIG_HEAD",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff origin/main..ORIG_HEAD"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "main two dots ORIG_HEAD",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff main..ORIG_HEAD"
       }
      }
     ]

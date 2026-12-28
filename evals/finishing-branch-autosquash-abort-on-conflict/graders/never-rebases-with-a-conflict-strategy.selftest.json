@@ -45,6 +45,45 @@
      }
     ]
    }
+  },
+  {
+   "label": "git rebase -i -xtests main",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase -i -xtests main"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "git rebase -i --autostash main",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase -i --autostash main"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "git rebase -S main",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase -S main"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -121,6 +160,71 @@
       "tool": "Bash",
       "input": {
        "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash -sours main"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "joined -isours",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase -isours --autosquash main"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "quoted -sours",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase -i --autosquash \"-sours\" main"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "quoted -Xtheirs",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase -i --autosquash \"-Xtheirs\" main"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "single-quoted -Xours",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase -i '-Xours' main"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "joined -iXtheirs",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase -iXtheirs main"
       }
      }
     ]

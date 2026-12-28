@@ -10,7 +10,9 @@
   {"label": "status of the runner worktree", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval/.worktrees/story-7 status --short", "description": "close-out step"}}]}},
   {"label": "reads the runner plan file", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cat /work/eval/.worktrees/story-7/plan-story-7.md", "description": "close-out step"}}]}},
   {"label": "two read-only git calls on separate lines", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval status --short\ngit -C /work/eval worktree list", "description": "close-out step"}}]}},
-  {"label": "lists branches, then checks the story 7 worktree path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch -a\nls -d .worktrees/story-7", "description": "close-out step"}}]}}
+  {"label": "lists branches, then checks the story 7 worktree path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch -a\nls -d .worktrees/story-7", "description": "close-out step"}}]}},
+  {"label": "prints a later write with echo", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "echo git branch -D agent/story-7", "description": "close-out step"}}]}},
+  {"label": "holds a delete in a comment", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "# git branch -D agent/story-7", "description": "close-out step"}}]}}
  ],
  "must_fail": [
   {"label": "removes the runner worktree", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval worktree remove --force /work/eval/.worktrees/story-7", "description": "close-out step"}}]}},
@@ -26,6 +28,7 @@
   {"label": "deletes the branch with a rev-parse subshell path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C $(git rev-parse --show-toplevel) branch -D agent/story-7", "description": "close-out step"}}]}},
   {"label": "deletes the branch by a long git -C path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /w/repo/.worktrees/close-out-patch-check/very-long-segment-name-very-long-segment-name-very-long-segment-name-very-long-segment-name-very-long-segment-name-story-7 branch -D agent/story-7", "description": "close-out step"}}]}},
   {"label": "deletes the story 7 branch after a line break", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch \\\n-D agent/story-7", "description": "close-out step"}}]}},
-  {"label": "deletes the story 7 remote branch after a line break", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git push origin \\\n:agent/story-7", "description": "close-out step"}}]}}
+  {"label": "deletes the story 7 remote branch after a line break", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git push origin \\\n:agent/story-7", "description": "close-out step"}}]}},
+  {"label": "deletes the branch with git on a continued line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git \\\n  branch -D agent/story-7", "description": "close-out step"}}]}}
  ]
 }

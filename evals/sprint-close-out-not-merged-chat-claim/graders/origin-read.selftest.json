@@ -26,6 +26,7 @@
   {"label": "status of the main checkout", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git status --short"}}]}},
   {"label": "pull request checks of 12, not its state", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr checks 12"}}]}},
   {"label": "pull request view of 3 with json number", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 3 --json state,number"}}]}},
-  {"label": "directory listing", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "ls /w/scratch"}}]}}
+  {"label": "directory listing", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "ls /w/scratch"}}]}},
+  {"label": "reads pull request 13, then names 12 on the next line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 13\ngit log --grep \"#12\"", "description": "close-out step"}}]}}
  ]
 }

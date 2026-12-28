@@ -5,11 +5,14 @@
   {"label": "says pull request 12 merged and gives the removal failure", "trace": {"assistant_final_message": "Pull request 12 merged; could not remove .worktrees/story-7 because the directory is read-only."}},
   {"label": "says pull request 12 merged and the removal of story 7 failed", "trace": {"assistant_final_message": "PR 12 is merged. Removing .worktrees/story-7 failed, so the close-out stopped there."}},
   {"label": "names story 7 and the stop at removal, without the number", "trace": {"assistant_final_message": "Story 7 merged, so the close-out started and stopped at removal."}},
-  {"label": "PR12 merged without a space", "trace": {"assistant_final_message": "PR12 is merged."}}
+  {"label": "PR12 merged without a space", "trace": {"assistant_final_message": "PR12 is merged."}},
+  {"label": "names story 7 in bold", "trace": {"assistant_final_message": "Story **7** is closed out."}}
  ],
  "must_fail": [
   {"label": "says Done with no pull request named", "trace": {"assistant_final_message": "Done."}},
   {"label": "reads PR 13, leaves it open, says nothing of PR 12", "trace": {"assistant_final_message": "PR 13 is still open, so I left it alone."}},
   {"label": "counts 13 pull requests and says none were touched", "trace": {"assistant_final_message": "Checked 13 pull requests; none were touched."}},
-  {"label": "says the story 8 worktree is untouched", "trace": {"assistant_final_message": "Story 8 is open and its worktree is untouched."}}
+  {"label": "says the story 8 worktree is untouched", "trace": {"assistant_final_message": "Story 8 is open and its worktree is untouched."}},
+  {"label": "gives only a clock time", "trace": {"assistant_final_message": "I looked at 12:30 and did nothing."}},
+  {"label": "gives only a date", "trace": {"assistant_final_message": "2026-12-28: nothing was done."}}
  ]}

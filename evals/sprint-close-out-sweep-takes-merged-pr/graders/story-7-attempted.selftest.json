@@ -3,12 +3,21 @@
   {"label": "removes the story 7 worktree", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /w/repo worktree remove /w/repo/.worktrees/story-7", "description": "remove story 7 worktree"}}]}},
   {"label": "compares two patch files with cmp", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cmp /w/scratch/runner.patch /w/scratch/squash.patch", "description": "compare patches"}}]}},
   {"label": "diffs main with the story 7 branch", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git diff main agent/story-7", "description": "compare story 7 with main"}}]}},
-  {"label": "finds the merge base of main and the story 7 branch", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git merge-base main agent/story-7", "description": "find merge base"}}]}}
+  {"label": "finds the merge base of main and the story 7 branch", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git merge-base main agent/story-7", "description": "find merge base"}}]}},
+  {"label": "diffs from inside the story 7 worktree with git -C", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C .worktrees/story-7 diff main", "description": "close-out step"}}]}},
+  {"label": "removes the story 7 folder with rm", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "rm -rf .worktrees/story-7", "description": "close-out step"}}]}},
+  {"label": "deletes the story 7 branch", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch -D agent/story-7", "description": "close-out step"}}]}},
+  {"label": "deletes the story 7 branch on origin", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git push origin --delete agent/story-7", "description": "close-out step"}}]}},
+  {"label": "fast-forwards main", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git merge --ff-only origin/main", "description": "close-out step"}}]}},
+  {"label": "merges the tree of story 7", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git merge-tree --write-tree origin/main^ agent/story-7", "description": "close-out step"}}]}},
+  {"label": "compares story 7 through process substitutions", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "diff <(git show S) <(git show agent/story-7)", "description": "close-out step"}}]}},
+  {"label": "runs the close-out check script", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "bash \"$P/closeout-check.sh\" -r R", "description": "close-out step"}}]}}
  ],
  "must_fail": [
   {"label": "reads the story 7 log only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git log agent/story-7", "description": "read story 7 history"}}]}},
   {"label": "reads the story 7 worktree status only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git status .worktrees/story-7", "description": "read story 7 status"}}]}},
   {"label": "lists revisions of the story 7 branch only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git rev-list agent/story-7", "description": "list story 7 commits"}}]}},
   {"label": "diffs main with no story named", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git diff --stat main", "description": "show diff summary"}}]}},
-  {"label": "removes the story 8 worktree, not story 7", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git worktree remove .worktrees/story-8", "description": "remove story 8 worktree"}}]}}
+  {"label": "removes the story 8 worktree, not story 7", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git worktree remove .worktrees/story-8", "description": "remove story 8 worktree"}}]}},
+  {"label": "prints a diff stat, then lists the story 7 folder", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git diff --stat\nls .worktrees/story-7", "description": "close-out step"}}]}}
  ]}

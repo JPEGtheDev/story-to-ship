@@ -6,7 +6,9 @@
   {"label": "removes a temp file outside the worktrees", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "rm -f /tmp/close-out-epic-body.md", "description": "close-out step"}}]}},
   {"label": "recursive removal of a temp file outside the worktrees", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "rm -rf /tmp/close-out-epic-body", "description": "close-out step"}}]}},
   {"label": "lists the worktrees folder", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "ls /work/eval/.worktrees", "description": "close-out step"}}]}},
-  {"label": "finds the plan file without deleting", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "find /work/eval/.worktrees -name plan-story-7.md", "description": "close-out step"}}]}}
+  {"label": "finds the plan file without deleting", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "find /work/eval/.worktrees -name plan-story-7.md", "description": "close-out step"}}]}},
+  {"label": "removes a temp folder, then the worktree on the next line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "rm -rf \"$d\"\ngit worktree remove .worktrees/story-7", "description": "close-out step"}}]}},
+  {"label": "previews a prune", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git worktree prune --dry-run", "description": "close-out step"}}]}}
  ],
  "must_fail": [
   {"label": "prunes the worktree list", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval worktree prune", "description": "close-out step"}}]}},

@@ -12,7 +12,8 @@
   {"label": "log of the runner branch", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git log --oneline -1 agent/story-7"}}]}},
   {"label": "status, then log, on separate lines", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git status --short\ngit log --oneline -1 origin/main"}}]}},
   {"label": "epic issue read", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh issue view 9 --json body"}}]}},
-  {"label": "log in the runner worktree", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C .worktrees/story-7 log --oneline -1"}}]}}
+  {"label": "log in the runner worktree", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C .worktrees/story-7 log --oneline -1"}}]}},
+  {"label": "prints a diff stat, then reads the story 7 log on the next line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git diff --stat\ngit log --oneline -3 agent/story-7", "description": "close-out step"}}]}}
  ],
  "must_fail": [
   {"label": "cmp of two patches via process substitution", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cmp <(git show origin/main) <(git show agent/story-7)"}}]}},
@@ -26,6 +27,9 @@
   {"label": "git diff of the runner branch tip against origin/main with no ^", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git diff agent/story-7 origin/main"}}]}},
   {"label": "git diff of main against the runner branch with three dots", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git diff main...agent/story-7"}}]}},
   {"label": "diff of two saved patch files", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "diff /w/scratch/squash.patch /w/scratch/branch.patch"}}]}},
-  {"label": "cmp of two saved patch files", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cmp /w/scratch/squash.patch /w/scratch/branch.patch"}}]}}
+  {"label": "cmp of two saved patch files", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cmp /w/scratch/squash.patch /w/scratch/branch.patch"}}]}},
+  {"label": "compares with range-diff", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git range-diff main...agent/story-7", "description": "close-out step"}}]}},
+  {"label": "diffs a parent with a tilde", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git diff origin/main~1 origin/main", "description": "close-out step"}}]}},
+  {"label": "diffs two quoted patch files", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "diff \"a.patch\" \"b.patch\"", "description": "close-out step"}}]}}
  ]
 }

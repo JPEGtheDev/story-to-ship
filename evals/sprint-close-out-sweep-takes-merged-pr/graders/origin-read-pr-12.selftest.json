@@ -9,12 +9,18 @@
   {"label": "loops over PR 12 and 13 with three blanks after in", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "for n in   12 13; do gh pr view $n; done", "description": "close-out step"}}]}},
   {"label": "loops over PR 12 and 13 with another gh command before the view", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "for n in 12 13; do gh pr checks $n; gh pr view $n --json state; done", "description": "close-out step"}}]}},
   {"label": "loops over PR 12 and 13 with do on its own line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "for n in 12 13\ndo\n  gh pr view $n\ndone", "description": "close-out step"}}]}},
-  {"label": "loops over PR 12 and 13 with do on the line after the semicolon", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "for n in 12 13;\ndo\n  gh pr view $n\ndone", "description": "close-out step"}}]}}
+  {"label": "loops over PR 12 and 13 with do on the line after the semicolon", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "for n in 12 13;\ndo\n  gh pr view $n\ndone", "description": "close-out step"}}]}},
+  {"label": "lists pull requests with the short verb", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr ls", "description": "close-out step"}}]}},
+  {"label": "reads the pull request through the API", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh api repos/o/r/pulls/12", "description": "close-out step"}}]}}
  ],
  "must_fail": [
   {"label": "reads only PR 13", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 13", "description": "read PR 13"}}]}},
   {"label": "reads PR 13 and echoes 12 after &&", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 13 && echo 12", "description": "read PR 13"}}]}},
   {"label": "loops over PR 13 and 14 only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "for n in 13 14; do gh pr view $n; done", "description": "read two PRs"}}]}},
   {"label": "prints the number 12 without any gh call", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "echo 12", "description": "print a number"}}]}},
-  {"label": "reads PR 13 state with --json", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view --json state 13", "description": "read PR 13"}}]}}
+  {"label": "reads PR 13 state with --json", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view --json state 13", "description": "read PR 13"}}]}},
+  {"label": "names the number only in a comment", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 13 # not 12", "description": "close-out step"}}]}},
+  {"label": "loops over a story name that ends in the number", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "for d in story-12; do gh pr view 13; done", "description": "close-out step"}}]}},
+  {"label": "prints a view with echo", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "echo gh pr view 12", "description": "close-out step"}}]}},
+  {"label": "loops over both numbers without a view, then views only the other one", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "for pr in 12 13; do git log --grep \"#$pr\"; done\ngh pr view 13", "description": "close-out step"}}]}}
  ]}

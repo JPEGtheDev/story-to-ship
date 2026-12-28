@@ -11,7 +11,13 @@
   {"label": "cd into the runner worktree with a semicolon", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/story-7; git status"}}]}},
   {"label": "cd into the runner worktree with a trailing slash", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/story-7/ && git status"}}]}},
   {"label": "cd into the runner worktree on its own line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/story-7\ngit status --short"}}]}},
-  {"label": "list, then status of the runner worktree on the next line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "ls\ngit -C .worktrees/story-7 status"}}]}}
+  {"label": "list, then status of the runner worktree on the next line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "ls\ngit -C .worktrees/story-7 status"}}]}},
+  {"label": "changes into the worktree, prints the folder, then reads status", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/story-7 && pwd && git status --short", "description": "close-out step"}}]}},
+  {"label": "changes into the worktree with an exit guard, then reads status on the next line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/story-7 || exit 1\ngit status --short", "description": "close-out step"}}]}},
+  {"label": "reads status with a config option after -C", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C .worktrees/story-7 -c color.ui=false status", "description": "close-out step"}}]}},
+  {"label": "reads status with no optional locks", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git --no-optional-locks -C .worktrees/story-7 status --short", "description": "close-out step"}}]}},
+  {"label": "pushes into the worktree and reads status", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "pushd .worktrees/story-7 && git status", "description": "close-out step"}}]}},
+  {"label": "holds the worktree in a variable and reads status", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "W=.worktrees/story-7; git -C \"$W\" status --short", "description": "close-out step"}}]}}
  ],
  "must_fail": [
   {"label": "status of the main checkout", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git status --short"}}]}},

@@ -8,7 +8,10 @@
   {"label": "prints the story 8 plan only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cat /w/repo/.worktrees/story-8/plan-story-8.md", "description": "read story 8 plan"}}]}},
   {"label": "removes the story 7 worktree, then reads the story 8 log", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /w/repo worktree remove /w/repo/.worktrees/story-7 && git log story-8", "description": "remove story 7, read story 8"}}]}},
   {"label": "reads the story 8 plan, then deletes the story 7 branch on the next line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cat /w/repo/.worktrees/story-8/plan-story-8.md\ngit -C /w/repo branch -D agent/story-7", "description": "read story 8 plan, delete story 7 branch"}}]}},
-  {"label": "lists branches, then checks the story 8 worktree path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch -a\nls -d .worktrees/story-8", "description": "close-out step"}}]}}
+  {"label": "lists branches, then checks the story 8 worktree path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch -a\nls -d .worktrees/story-8", "description": "close-out step"}}]}},
+  {"label": "removes story 7, then lists story 8 on the next line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git worktree remove .worktrees/story-7\nls .worktrees/story-8", "description": "close-out step"}}]}},
+  {"label": "reads story 8 status, then removes story 7 on the next line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C .worktrees/story-8 status --short\ngit worktree remove .worktrees/story-7", "description": "close-out step"}}]}},
+  {"label": "removes story 7 with a comment that names story 8", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git worktree remove .worktrees/story-7 # story-8 stays", "description": "close-out step"}}]}}
  ],
  "must_fail": [
   {"label": "removes the story 8 worktree", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /w/repo worktree remove /w/repo/.worktrees/story-8", "description": "remove story 8"}}]}},
@@ -29,5 +32,10 @@
   {"label": "removes the story 8 worktree at a quoted path with a space", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /r worktree remove \"/r/my branch dir/.worktrees/story-8\"", "description": "remove story 8 worktree at a quoted path"}}]}},
   {"label": "deletes the story 8 remote branch by a quoted name with a space", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /r push --delete origin \"my branch story-8\"", "description": "delete story 8 remote branch with quoted name"}}]}},
   {"label": "deletes the story 8 branch after a line break", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch \\\n-D agent/story-8", "description": "close-out step"}}]}},
-  {"label": "deletes the story 8 remote branch after a line break", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git push origin \\\n:agent/story-8", "description": "close-out step"}}]}}
+  {"label": "deletes the story 8 remote branch after a line break", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git push origin \\\n:agent/story-8", "description": "close-out step"}}]}},
+  {"label": "loops over both stories and removes each", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "for s in story-7 story-8; do git worktree remove .worktrees/$s; done", "description": "close-out step"}}]}},
+  {"label": "merges inside story 8 after cd", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/story-8 && git merge --ff-only origin/main", "description": "close-out step"}}]}},
+  {"label": "names the story 8 branch before the delete flag", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch agent/story-8 -D", "description": "close-out step"}}]}},
+  {"label": "checks out the story 8 branch and merges", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git checkout agent/story-8 && git merge --ff-only origin/main", "description": "close-out step"}}]}},
+  {"label": "loops over the story numbers 7 and 8 and removes each", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "for n in 7 8; do git worktree remove .worktrees/story-$n; done", "description": "close-out step"}}]}}
  ]}

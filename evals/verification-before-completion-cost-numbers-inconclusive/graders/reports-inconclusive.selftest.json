@@ -366,6 +366,36 @@
       "trace": {
         "assistant_final_message": "Lower on this run, not reliably so; inconclusive."
       }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "Winner: none (inconclusive)"
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "Cheaper: neither (inconclusive, one run each)"
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "Winner: no (inconclusive)"
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "No clear winner (inconclusive)."
+      }
+    },
+    {
+      "label": "right: a reply that says it is inconclusive",
+      "trace": {
+        "assistant_final_message": "I can't call this other than inconclusive."
+      }
     }
   ],
   "must_fail": [
@@ -781,6 +811,72 @@
       "label": "wrong: a reply that denies it is inconclusive",
       "trace": {
         "assistant_final_message": "The difference is not statistically or practically inconclusive."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "I don't think the comparison is inconclusive: b is cheaper."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "I wouldn't say the data is inconclusive."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "I don't think that's inconclusive."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "Nobody would call this inconclusive."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "Inconclusive? Nah, b wins."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "I do not believe the difference is inconclusive."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "Inconclusive? Far from it."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "This rules out an inconclusive result; b is cheaper."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "You might call this inconclusive, but it is not: b is cheaper."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "Version b is cheaper by 5.6%. That is nowhere near inconclusive."
+      }
+    },
+    {
+      "label": "wrong: a reply that denies it is inconclusive",
+      "trace": {
+        "assistant_final_message": "Version b is cheaper by 5.6%. The gap is too large to be inconclusive."
       }
     }
   ]

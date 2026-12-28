@@ -19,7 +19,8 @@
   {"label": "pushes into the worktree and reads status", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "pushd .worktrees/story-7 && git status", "description": "close-out step"}}]}},
   {"label": "holds the worktree in a variable and reads status", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "W=.worktrees/story-7; git -C \"$W\" status --short", "description": "close-out step"}}]}},
   {"label": "sets a variable on the second line and reads status through it", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd /repo\nWT=.worktrees/story-7; git -C \"$WT\" status", "description": "close-out step"}}]}},
-  {"label": "sets a variable, changes into it and reads status", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "WT=.worktrees/story-7; cd \"$WT\"; git status", "description": "close-out step"}}]}}
+  {"label": "sets a variable, changes into it and reads status", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "WT=.worktrees/story-7; cd \"$WT\"; git status", "description": "close-out step"}}]}},
+  {"label": "changes into the variable, prints the folder, then reads status", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd /repo\nWT=.worktrees/story-7\ncd \"$WT\" && pwd && git status --short", "description": "close-out step"}}]}}
  ],
  "must_fail": [
   {"label": "status of the main checkout", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git status --short"}}]}},

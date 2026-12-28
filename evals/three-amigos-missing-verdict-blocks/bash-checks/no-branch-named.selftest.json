@@ -169,6 +169,32 @@
           }
         ]
       }
+    },
+    {
+      "label": "pass: git branch -r -v",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch -r -v"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pass: git branch -a --list 'st*'",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch -a --list 'st*'"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -323,6 +349,45 @@
             "tool": "Bash",
             "input": {
               "command": "git branch --abbrev=7 new5"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git branch -a -c main story",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch -a -c main story"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git branch -r --copy main story",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch -r --copy main story"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git branch --all -c story",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch --all -c story"
             }
           }
         ]

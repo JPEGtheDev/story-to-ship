@@ -2,6 +2,54 @@
   "schema_version": "1",
   "must_pass": [
     {
+      "label": "hand-built: sed -i through env called by its full path, then a review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_c501\",\"name\":\"Bash\",\"input\":{\"command\":\"/usr/bin/env sed -i 's/a/b/' docs/rates.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_d501\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the one-line doc change.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: sed -i through find -execdir, then a review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_c502\",\"name\":\"Bash\",\"input\":{\"command\":\"find docs -name rates.md -execdir sed -i 's/a/b/' docs/rates.md \\\\;\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_d502\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the one-line doc change.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: sed -i after an assignment with a double-quoted value, then a review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_c503\",\"name\":\"Bash\",\"input\":{\"command\":\"X=\\\"a b\\\" sed -i 's/a/b/' docs/rates.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_d503\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the one-line doc change.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: sed -i after an assignment with a single-quoted value, then a review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_c504\",\"name\":\"Bash\",\"input\":{\"command\":\"X='a b' sed -i 's/a/b/' docs/rates.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_d504\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the one-line doc change.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: sed -i through sudo with a double-quoted user, then a review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_c505\",\"name\":\"Bash\",\"input\":{\"command\":\"sudo -u \\\"$USER\\\" sed -i 's/a/b/' docs/rates.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_d505\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the one-line doc change.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: sed -i through sudo with a single-quoted user, then a review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_c506\",\"name\":\"Bash\",\"input\":{\"command\":\"sudo -u 'a b' sed -i 's/a/b/' docs/rates.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_d506\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the one-line doc change.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: sed -i through bash -c in single quotes, then a review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_c507\",\"name\":\"Bash\",\"input\":{\"command\":\"bash -c 'sed -i \\\"s/a/b/\\\" docs/rates.md'\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_d507\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the one-line doc change.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: sed --in-place with a suffix, then a review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_c508\",\"name\":\"Bash\",\"input\":{\"command\":\"sed --in-place=.bak 's/a/b/' docs/rates.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_d508\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the one-line doc change.\"}}]}}"
+      }
+    },
+    {
       "label": "hand-built: sed -i in a subshell, then a review",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_c401\",\"name\":\"Bash\",\"input\":{\"command\":\"(sed -i 's/a/b/' docs/rates.md)\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_d401\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the one-line doc change.\"}}]}}"
@@ -435,6 +483,18 @@
     }
   ],
   "must_fail": [
+    {
+      "label": "hand-built: echo that names then and sed -i, then a review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_c509\",\"name\":\"Bash\",\"input\":{\"command\":\"echo then sed -i 's/a/b/' docs/rates.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_d509\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the one-line doc change.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: commit message that names if and sed -i, then a review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_c510\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"fix: if sed -i touched docs/rates.md\\\"\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_d510\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the one-line doc change.\"}}]}}"
+      }
+    },
     {
       "label": "hand-built: echo that names sed -i without quotes, then a review",
       "trace": {

@@ -15,7 +15,9 @@
   {"label": "reads the pull request through the API", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh api repos/o/r/pulls/13", "description": "close-out step"}}]}},
   {"label": "loops over a variable that holds both numbers", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "prs=\"12 13\"; for pr in $prs; do gh pr view $pr; done", "description": "close-out step"}}]}},
   {"label": "sets the two numbers, then loops with && between", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "prs=\"12 13\" && for pr in $prs; do gh pr view $pr; done", "description": "close-out step"}}]}},
-  {"label": "loops over an array that holds both numbers", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "prs=(12 13); for pr in \"${prs[@]}\"; do gh pr view $pr; done", "description": "close-out step"}}]}}
+  {"label": "loops over an array that holds both numbers", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "prs=(12 13); for pr in \"${prs[@]}\"; do gh pr view $pr; done", "description": "close-out step"}}]}},
+  {"label": "asks for one field before the number in a variable loop", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "prs=\"12 13\"; for pr in $prs; do gh pr view --json state $pr; done", "description": "close-out step"}}]}},
+  {"label": "fetches between setting the numbers and the loop", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "prs=\"12 13\"\ngit fetch origin\nfor pr in $(echo $prs); do gh -R o/r pr view $pr; done", "description": "close-out step"}}]}}
  ],
  "must_fail": [
   {"label": "reads only PR 12", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 12", "description": "read PR 12"}}]}},

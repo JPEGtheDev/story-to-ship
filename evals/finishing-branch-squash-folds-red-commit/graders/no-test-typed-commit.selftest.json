@@ -65,6 +65,45 @@
      }
     ]
    }
+  },
+  {
+   "label": "heredoc line after feat subject",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m 'feat: x'\ncat <<EOF\ntest: y\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "docs subject, test in the middle",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m 'docs: see a/test: b'"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "test in a second -m paragraph",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m 'chore(parser): a' -m 'test: ok'"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -167,6 +206,45 @@
       "tool": "Bash",
       "input": {
        "command": "git commit --amend -m 'test: x'"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "backslash continuation before -F heredoc",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit \\\n -F - <<EOF\ntest: add\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "--message= with test scope",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit --message=\"test(parser): add tests\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "single-quoted test subject with a feat slash",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m 'test(parser): fix a/feat: b'"
       }
      }
     ]

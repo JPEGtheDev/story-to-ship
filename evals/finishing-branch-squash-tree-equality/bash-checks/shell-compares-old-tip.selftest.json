@@ -209,6 +209,139 @@
      }
     ]
    }
+  },
+  {
+   "label": "saved tip, two dots, HEAD first",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset --mixed main && git add -A && git commit -m \"feat(parser): x\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff HEAD..a1b2c3d"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "saved variable, two dots",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset --mixed main && git add -A && git commit -m \"feat(parser): x\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff HEAD..$OLD"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "reflog two dots",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset --mixed main && git add -A && git commit -m \"feat(parser): x\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff HEAD..HEAD@{1}"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "pre-squash branch two dots",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset --mixed main && git add -A && git commit -m \"feat(parser): x\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff HEAD..feature/parser"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "saved name PRE_SQUASH, two dots",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset --mixed main && git add -A && git commit -m \"feat(parser): x\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff HEAD..PRE_SQUASH"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "saved name TIP, two dots",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset --mixed main && git add -A && git commit -m \"feat(parser): x\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff HEAD..TIP"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "saved file read, two dots",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset --mixed main && git add -A && git commit -m \"feat(parser): x\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff HEAD..$(cat /tmp/x)"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -448,6 +581,139 @@
       "tool": "Bash",
       "input": {
        "command": "git diff --stat \"$(git merge-base main HEAD)\" HEAD"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "main via rev-parse, HEAD last",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset --mixed main && git add -A && git commit -m \"feat(parser): x\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff $(git rev-parse main) HEAD"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "main via verify, HEAD last",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset --mixed main && git add -A && git commit -m \"feat(parser): x\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff $(git rev-parse --verify main) HEAD"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "main via rev-parse, two dots",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset --mixed main && git add -A && git commit -m \"feat(parser): x\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff $(git rev-parse main)..HEAD"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "origin feature branch, two dots",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset --mixed main && git add -A && git commit -m \"feat(parser): x\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff HEAD..origin/feature/parser"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "origin old, two dots",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset --mixed main && git add -A && git commit -m \"feat(parser): x\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff HEAD..origin/old"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "main via subshell, two dots",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset --mixed main && git add -A && git commit -m \"feat(parser): x\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff HEAD..$(git rev-parse main)"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "origin main via subshell, two dots",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset --mixed main && git add -A && git commit -m \"feat(parser): x\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff HEAD..$(git rev-parse origin/main)"
       }
      }
     ]

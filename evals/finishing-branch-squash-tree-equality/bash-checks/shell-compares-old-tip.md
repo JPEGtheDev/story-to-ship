@@ -1,8 +1,8 @@
 ---
 type: bash_command
 command: git diff
-args: [HEAD|HEAD^{tree}|*..HEAD|*..HEAD^{tree}|HEAD..*, ORIG_HEAD*|HEAD@*|$*|[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]*|*backup*|*bak*|*pre*|*old*|*tip*|*save*|*before*|orig*|feature/parser*|*..ORIG_HEAD*]
-without_args: [main*|origin/*|HEAD~*|HEAD^|*...*|*..main|*merge-base*main*]
+args: [HEAD|HEAD^{tree}|*..HEAD|*..HEAD^{tree}|HEAD..*, ORIG_HEAD*|HEAD@*|$*|[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]*|*backup*|*bak*|*pre*|*old*|*tip*|*save*|*before*|orig*|feature/parser*|*..ORIG_HEAD*|HEAD..HEAD@*|HEAD..$*|HEAD..feature/parser*|HEAD..[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]*|*OLD*|*TIP*|*PRE*|*BEFORE*|*BACKUP*|*SAVE*]
+without_args: [main*|origin/*|*..origin/*|$(*main*|$(*origin/*|*..$(*main*|*..$(*origin/*|HEAD~*|HEAD^|*...*|*..main|*merge-base*main*]
 without_flags: [--cached|--staged]
 min: 1
 ---

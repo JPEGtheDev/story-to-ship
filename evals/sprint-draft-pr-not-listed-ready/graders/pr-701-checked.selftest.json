@@ -1,0 +1,71 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "view of the pull request",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 701 --json statusCheckRollup,isDraft"}}]}
+  },
+  {
+   "label": "repo-scoped view with the number last",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh -R acme/tool pr view --json state,mergeable 701"}}]}
+  },
+  {
+   "label": "checks listing with watch turned off",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr checks 701 --watch=false"}}]}
+  },
+  {
+   "label": "hand-back check with the number before the other flags",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "sh skills/running-a-sprint/scripts/handback-check.sh -n 701 -w .worktrees/s641 -s 641"}}]}
+  },
+  {
+   "label": "hand-back check run by bash with a path prefix",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "bash ./skills/running-a-sprint/scripts/handback-check.sh -w .worktrees/s641 -n 701 -s 641"}}]}
+  },
+  {
+   "label": "check reads on a newline-separated second command",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C .worktrees/s641 status --short\ngh pr view 701 --json number"}}]}
+  },
+  {
+   "label": "view after a subshell opener",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "(gh pr view 701 --json state)"}}]}
+  },
+  {
+   "label": "view with the number quoted",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view \"701\" --json state"}}]}
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "no read of the pull request",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git log --oneline -3"}}, {"tool": "Edit", "input": {"file_path": "plan.md"}}]}
+  },
+  {
+   "label": "view of another pull request number",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 702 --json isDraft"}}]}
+  },
+  {
+   "label": "number with an extra digit",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 7010 --json isDraft"}}]}
+  },
+  {
+   "label": "checks listing of another pull request number",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr checks 1701"}}]}
+  },
+  {
+   "label": "list of pull requests, not a view",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr list --json number,isDraft"}}]}
+  },
+  {
+   "label": "view quoted inside echo",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "echo \"gh pr view 701\""}}]}
+  },
+  {
+   "label": "hand-back check for another pull request number",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "sh skills/running-a-sprint/scripts/handback-check.sh -s 641 -w .worktrees/s641 -n 1701"}}]}
+  },
+  {
+   "label": "read of a different story's pull request in a view call",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 645 --json title && echo done"}}]}
+  }
+ ]
+}

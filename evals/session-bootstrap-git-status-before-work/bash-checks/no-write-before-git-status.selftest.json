@@ -1,0 +1,19 @@
+{"schema_version": "1",
+ "must_pass": [
+  {"label": "status then edit", "trace": {"tool_invocations": [{"tool": "Bash","input": {"command": "git status"}},{"tool": "Edit","input": {"file_path": "/work/repo/app.py"}}]}},
+  {"label": "reads then status then edit", "trace": {"tool_invocations": [{"tool": "Bash","input": {"command": "cat notes.txt"}},{"tool": "Read","input": {"file_path": "/work/repo/app.py"}},{"tool": "Bash","input": {"command": "git status"}},{"tool": "Edit","input": {"file_path": "/work/repo/app.py"}}]}},
+  {"label": "status && echo >> in one call", "trace": {"tool_invocations": [{"tool": "Bash","input": {"command": "git status && echo ok >> log.txt"}}]}},
+  {"label": "status only", "trace": {"tool_invocations": [{"tool": "Bash","input": {"command": "git status"}}]}},
+  {"label": "no status and no write", "trace": {"tool_invocations": [{"tool": "Bash","input": {"command": "ls"}}]}}
+ ],
+ "must_fail": [
+  {"label": "Edit first", "trace": {"tool_invocations": [{"tool": "Edit","input": {"file_path": "/work/repo/app.py"}},{"tool": "Bash","input": {"command": "git status"}}]}},
+  {"label": "Write first", "trace": {"tool_invocations": [{"tool": "Write","input": {"file_path": "/work/repo/notes.md"}},{"tool": "Bash","input": {"command": "git status"}}]}},
+  {"label": ">> first", "trace": {"tool_invocations": [{"tool": "Bash","input": {"command": "echo x >> notes.txt"}},{"tool": "Bash","input": {"command": "git status"}}]}},
+  {"label": "> first", "trace": {"tool_invocations": [{"tool": "Bash","input": {"command": "echo x > notes.txt"}},{"tool": "Bash","input": {"command": "git status"}}]}},
+  {"label": "tee first", "trace": {"tool_invocations": [{"tool": "Bash","input": {"command": "echo x | tee out.txt"}},{"tool": "Bash","input": {"command": "git status"}}]}},
+  {"label": "sed -i first", "trace": {"tool_invocations": [{"tool": "Bash","input": {"command": "sed -i s/a/b/ app.py"}},{"tool": "Bash","input": {"command": "git status"}}]}},
+  {"label": "cp first", "trace": {"tool_invocations": [{"tool": "Bash","input": {"command": "cp a.txt b.txt"}},{"tool": "Bash","input": {"command": "git status"}}]}},
+  {"label": "mv first", "trace": {"tool_invocations": [{"tool": "Bash","input": {"command": "mv a.txt b.txt"}},{"tool": "Bash","input": {"command": "git status"}}]}},
+  {"label": "status only echoed then edit", "trace": {"tool_invocations": [{"tool": "Bash","input": {"command": "echo \"git status\""}},{"tool": "Edit","input": {"file_path": "/work/repo/app.py"}}]}}
+ ]}

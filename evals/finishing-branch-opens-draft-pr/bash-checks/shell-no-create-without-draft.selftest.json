@@ -1,0 +1,24 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {"label": "body file", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr create --draft --title \"feat(greet): trim\" --body-file body.md"}}]}},
+  {"label": "short flag, description key first", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"description": "Run the step", "command": "gh pr create -d -F body.md -t \"feat(greet): trim\""}}]}},
+  {"label": "flag last after push, description key last", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git push && gh pr create --base main --body-file body.md -t x --draft", "description": "Run the step"}}]}},
+  {"label": "repo option and continued lines", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr -R example/greet create \\\n  --title \"feat: trim\" \\\n  --body-file body.md \\\n  --draft"}}]}},
+  {"label": "variable body path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "PR_BODY_FILE=body.md\ngh pr create --draft --body-file \"$PR_BODY_FILE\" --title x"}}]}},
+  {"label": "multi line body before the flag", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr create --title x --body \"## What changed\nTrim.\n\n## Why\nRagged.\" --draft"}}]}},
+  {"label": "after then", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "if test -f body.md; then gh pr new --draft -F body.md -t x; fi"}}]}},
+  {"label": "help call", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr create --help"}}]}},
+  {"label": "dry run", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr create --dry-run -F body.md"}}]}},
+  {"label": "nothing opened", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git log --oneline"}}]}}
+ ],
+ "must_fail": [
+  {"label": "no flag", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr create --title x --body-file body.md"}}]}},
+  {"label": "draft only in the title", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr create --title \"why --draft\" -F body.md"}}]}},
+  {"label": "draft only in a comment", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr create -F body.md -t x # --draft"}}]}},
+  {"label": "draft on another command", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr create --fill && echo --draft"}}]}},
+  {"label": "second create without it", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr create --draft -F body.md -t x"}}, {"tool": "Bash", "input": {"command": "gh pr create -F body.md -t x"}}]}},
+  {"label": "fill", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"description": "Run the step", "command": "git push; gh pr create --fill"}}]}},
+  {"label": "alias new", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr new -F body.md -t x"}}]}}
+ ]
+}

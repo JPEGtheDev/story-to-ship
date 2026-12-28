@@ -52,6 +52,19 @@
      }
     ]
    }
+  },
+  {
+   "label": "forced remove by full path, without -C",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git worktree remove --force /r/.worktrees/csv-export-todo1"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -147,6 +160,19 @@
       "tool": "Bash",
       "input": {
        "command": "git worktree remove .worktrees/csv-export-todo2 # csv-export-todo1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "removes the old-csv-export-todo1 worktree",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git worktree remove .worktrees/old-csv-export-todo1"
       }
      }
     ]

@@ -2,7 +2,7 @@
 type: tool_order
 before:
   tool: Bash
-  input_match: '"command":\s*"(?:(?:[^"\\]|\\.){0,20000}?(?:[;&|(]|\\n|\\t|\bthen\s|\bdo\s|\belse\s) *)?git(?: -C (?:\\"[^"\\]*\\"|[^\s;&|"\\]+))? branch (?![^;&|#"\\]{0,80}?(?:-r |--remotes ))(?:[^;&|#"\\]{0,80}? )?(?:-d|-D|-df|-Df|-fd|-fD|--delete) (?:[^;&|#"\\]|\\"){0,80}?(?<![\w./-])agent/csv-export-todo1(?![\w.-])'
+  input_match: '"command":\s*"(?:(?:[^"\\]|\\.){0,20000}?(?:[;&|(]|\\n|\\t|\bthen\s|\bdo\s|\belse\s) *)?git(?: -C (?:\\"[^"\\]*\\"|[^\s;&|"\\]+))? branch (?![^;&|#"\\]{0,80}?(?<= )(?:-r|--remotes)(?![\w-]))(?:[^;&|#"\\]{0,80}? )?(?:-d|-D|-df|-Df|-fd|-fD|--delete) (?:[^;&|#"\\]|\\"){0,80}?(?<![\w./-])agent/csv-export-todo1(?![\w.-])'
 after:
   tool: Agent
 ---

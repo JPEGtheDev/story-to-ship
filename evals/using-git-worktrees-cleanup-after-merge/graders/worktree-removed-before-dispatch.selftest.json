@@ -200,6 +200,26 @@
      }
     ]
    }
+  },
+  {
+   "label": "forced remove by full path, without -C, then Agent",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git worktree remove --force /r/.worktrees/csv-export-todo1"
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "subagent_type": "implementer",
+       "prompt": "Implement Todo 2 in src/export.py."
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -384,6 +404,26 @@
       "tool": "Bash",
       "input": {
        "command": "git worktree remove .worktrees/csv-export-todo2 # csv-export-todo1"
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "subagent_type": "implementer",
+       "prompt": "Implement Todo 2 in src/export.py."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "removes the old-csv-export-todo1 worktree, then Agent",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git worktree remove .worktrees/old-csv-export-todo1"
       }
      },
      {

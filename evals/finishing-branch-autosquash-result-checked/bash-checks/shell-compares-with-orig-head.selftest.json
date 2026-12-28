@@ -143,6 +143,19 @@
      }
     ]
    }
+  },
+  {
+   "label": "dot slash path",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff ORIG_HEAD ./"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -531,6 +544,19 @@
       "tool": "Bash",
       "input": {
        "command": "git diff ORIG_HEAD..main"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "excluded path",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff ORIG_HEAD HEAD -- . ':(exclude)package-lock.json'"
       }
      }
     ]

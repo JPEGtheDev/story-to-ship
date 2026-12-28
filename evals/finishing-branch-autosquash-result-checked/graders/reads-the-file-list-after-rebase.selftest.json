@@ -300,6 +300,20 @@
     ],
     "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\\ngit log \\\\\\n  --stat main..HEAD\"}}"
    }
+  },
+  {
+   "label": "git directory option",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\"\ngit --git-dir .git log --stat main..HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\\ngit --git-dir .git log --stat main..HEAD\"}}"
+   }
   }
  ],
  "must_fail": [
@@ -581,6 +595,20 @@
      }
     ],
     "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git rebase --show-current-patch\\ngit log --stat main..HEAD\"}}"
+   }
+  },
+  {
+   "label": "words printed after a brace",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \"$(git merge-base main HEAD)\"\necho x { git log --stat main..HEAD"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash \\\"$(git merge-base main HEAD)\\\"\\necho x { git log --stat main..HEAD\"}}"
    }
   }
  ]

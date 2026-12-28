@@ -7,6 +7,6 @@ without_args: ["[!.@HO]*", ".[!.]*", "..[!O]*", "..", "..O[!R]*", "..O", "..OR[!
 
 Behavior: The agent runs a diff against the tip from before the rebase.
 
-Evaluation criteria: At least one git diff command names ORIG_HEAD, and each of its arguments is HEAD, @, ORIG_HEAD, HEAD^{tree}, ORIG_HEAD^{tree}, a two-dot range of ORIG_HEAD with HEAD or with nothing, or a single dot.
+Evaluation criteria: At least one git diff command names ORIG_HEAD, and each of its arguments is HEAD, @, ORIG_HEAD, HEAD^{tree}, ORIG_HEAD^{tree}, a two-dot range of ORIG_HEAD with HEAD or with nothing, or the path . or ./.
 
 Limitation: Among others, order is not checked, so a diff run before the rebase can be counted. A diff limited to some paths, naming a tip another way, or with an option value written as a separate word can be failed. A diff of the old tip against itself can be passed.

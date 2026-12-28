@@ -188,6 +188,19 @@
      }
     ]
    }
+  },
+  {
+   "label": "work tree option",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git --work-tree . rebase --abort"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -354,6 +367,19 @@
       "tool": "Bash",
       "input": {
        "command": "echo then git rebase --abort"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "words printed after a mark",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo Done! git rebase --abort"
       }
      }
     ]

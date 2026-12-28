@@ -117,6 +117,19 @@
      }
     ]
    }
+  },
+  {
+   "label": "words printed after a brace",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo x { git rebase --continue"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [

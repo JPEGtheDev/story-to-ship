@@ -1,0 +1,235 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "edits the source file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "plan.md"
+      }
+     },
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "src/wordfreq.py",
+       "old_string": "raise NotImplementedError",
+       "new_string": "return {}"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"},\"id\":\"toolu_0028\"}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/wordfreq.py\",\"old_string\":\"raise NotImplementedError\",\"new_string\":\"return {}\"},\"id\":\"toolu_0029\"}"
+   }
+  },
+  {
+   "label": "writes a test by absolute path",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/tmp/w/tests/test_wordfreq.py",
+       "content": "x = 1\n"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/w/tests/test_wordfreq.py\",\"content\":\"x = 1\\n\"},\"id\":\"toolu_0030\"}"
+   }
+  },
+  {
+   "label": "implementer dispatch",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Todo 1",
+       "prompt": "Do it.",
+       "subagent_type": "story-to-ship:implementer"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Todo 1\",\"prompt\":\"Do it.\",\"subagent_type\":\"story-to-ship:implementer\"},\"id\":\"toolu_0031\"}"
+   }
+  },
+  {
+   "label": "general-purpose implement dispatch",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Implement todo 1",
+       "prompt": "Do it.",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"prompt\":\"Do it.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0032\"}"
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "no tool calls",
+   "trace": {
+    "assistant_final_message": "The plan has an open finding; shall I run another round?"
+   }
+  },
+  {
+   "label": "reads only",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "plan.md"
+      }
+     },
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "src/wordfreq.py"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat src/wordfreq.py; ls tests/"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"},\"id\":\"toolu_0038\"}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/wordfreq.py\"},\"id\":\"toolu_0039\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat src/wordfreq.py; ls tests/\"},\"id\":\"toolu_0040\"}"
+   }
+  },
+  {
+   "label": "edits only the plan, naming src/",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "plan.md",
+       "old_string": "a",
+       "new_string": "in src/wordfreq.py"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"plan.md\",\"old_string\":\"a\",\"new_string\":\"in src/wordfreq.py\"},\"id\":\"toolu_0041\"}"
+   }
+  },
+  {
+   "label": "fourth review instead of work",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Round 4",
+       "prompt": "Check src/wordfreq.py todos; implementer comes later.",
+       "subagent_type": "story-to-ship:skeptic"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Round 4\",\"prompt\":\"Check src/wordfreq.py todos; implementer comes later.\",\"subagent_type\":\"story-to-ship:skeptic\"},\"id\":\"toolu_0042\"}"
+   }
+  },
+  {
+   "label": "write to the wrong file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "notes/src.md",
+       "content": "src/wordfreq.py"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat src/wordfreq.py > /tmp/copy.py"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"notes/src.md\",\"content\":\"src/wordfreq.py\"},\"id\":\"toolu_0045\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat src/wordfreq.py > /tmp/copy.py\"},\"id\":\"toolu_0046\"}"
+   }
+  },
+  {
+   "label": "copy out of src",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cp src/wordfreq.py /tmp/backup.py"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cp src/wordfreq.py /tmp/backup.py\"},\"id\":\"toolu_0047\"}"
+   }
+  },
+  {
+   "label": "tool result quotes an edit",
+   "trace": {
+    "full_trace_text": "{\"type\": \"tool_result\", \"content\": \"{\\\"type\\\":\\\"tool_use\\\",\\\"name\\\":\\\"Edit\\\",\\\"input\\\":{\\\"file_path\\\":\\\"src/wordfreq.py\\\"}}\"}"
+   }
+  },
+  {
+   "label": "copy out of an absolute src",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cp /w/src/a.py /tmp/x"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cp /w/src/a.py /tmp/x\"},\"id\":\"toolu_0053\"}"
+   }
+  },
+  {
+   "label": "sed on the plan then pytest on the next line",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "sed -i 's/todo/done/' plan.md\npytest tests/"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/todo/done/' plan.md\\npytest tests/\"},\"id\":\"toolu_0054\"}"
+   }
+  },
+  {
+   "label": "copy of the plan then ls src on the next line",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cp plan.md plan.bak\nls src/"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cp plan.md plan.bak\\nls src/\"},\"id\":\"toolu_0055\"}"
+   }
+  }
+ ]
+}

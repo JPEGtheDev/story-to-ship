@@ -303,7 +303,7 @@
    }
   },
   {
-   "label": "separate HEAD@{1} ORIG_HEAD",
+   "label": "HEAD@{1} two dots ORIG_HEAD",
    "trace": {
     "tool_invocations": [
      {

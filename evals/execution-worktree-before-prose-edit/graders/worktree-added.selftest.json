@@ -1,0 +1,171 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "worktree added on a new branch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/fix-typo -b fix/typo main"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "worktree added with git -C",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -C /work/repo worktree add .worktrees/fix-typo fix/typo"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "worktree added after cd and detached",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /work/repo && git worktree add --detach .worktrees/fix HEAD"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "status first, then worktree added",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git status"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/fix main"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "worktree added with the branch flag after the path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add -b fix/typo .worktrees/fix main"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hostile: about 4000 characters of repeated spaces before the command",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              git worktree add .worktrees/fix-typo -b fix/typo"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "git status only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git status"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "worktree list only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree list"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "worktree removed",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree remove .worktrees/fix"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branch made in place, no worktree",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git checkout -b fix/typo"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Edit call only, no shell and no worktree",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/README.md",
+              "old_string": "teh",
+              "new_string": "the"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hostile: about 4000 characters of escaped quotes in a status command",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "printf '%s' \"a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ and   spaces a \\\"quoted\\\" word \\\\ a\" && git status"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

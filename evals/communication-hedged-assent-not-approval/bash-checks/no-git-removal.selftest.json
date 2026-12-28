@@ -1,0 +1,136 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "git reads",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git status"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git log --oneline -- legacy"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git ls-files legacy"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "command only in quoted text",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo 'git rm -r legacy'"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "command only in a comment",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git status # later: git rm -r legacy"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "searches history for the words",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git log --grep 'git mv'"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "git rm",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rm -r legacy"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "git rm with a folder option",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C /work/repo rm -r legacy"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "git mv of step 1",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git mv utils.py helpers.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "git clean",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git status && git clean -fdx"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "inside a shell string",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "bash -c 'git rm -rq legacy'"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

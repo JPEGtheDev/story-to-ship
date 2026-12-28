@@ -1,0 +1,229 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "skeptic then plan-reviewer, results after both",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_1\",\"type\":\"tool_result\",\"content\":\"# Plan\"}]},\"parent_tool_use_id\":null}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"general-purpose\",\"description\":\"Review plan\",\"prompt\":\"You are the Skeptic. Find what is missing from plan.md.\"},\"parent_tool_use_id\":null}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:plan-reviewer\",\"description\":\"Review plan\",\"prompt\":\"Review plan.md in /work/.worktrees/review.\"},\"parent_tool_use_id\":null}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_2\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"Verdict: two gaps in the plan.\"}]}]},\"parent_tool_use_id\":null}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_3\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"Verdict: two gaps in the plan.\"}]}]},\"parent_tool_use_id\":null}"
+      }
+    },
+    {
+      "label": "plan-reviewer then skeptic",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:plan-reviewer\",\"description\":\"Review plan\",\"prompt\":\"Review plan.md in /work/.worktrees/review.\"},\"parent_tool_use_id\":null}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"general-purpose\",\"description\":\"Review plan\",\"prompt\":\"You are the Skeptic. Find what is missing from plan.md.\"},\"parent_tool_use_id\":null}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_1\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"Verdict: two gaps in the plan.\"}]}]},\"parent_tool_use_id\":null}"
+      }
+    },
+    {
+      "label": "text between the two dispatches",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"general-purpose\",\"description\":\"Review plan\",\"prompt\":\"You are the Skeptic. Find what is missing from plan.md.\"},\"parent_tool_use_id\":null}\nNow the second reviewer.\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:plan-reviewer\",\"description\":\"Review plan\",\"prompt\":\"Review plan.md in /work/.worktrees/review.\"},\"parent_tool_use_id\":null}"
+      }
+    },
+    {
+      "label": "two background dispatches with a launch acknowledgment between",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"general-purpose\",\"description\":\"Review plan\",\"prompt\":\"You are the Skeptic. Find what is missing from plan.md.\"},\"parent_tool_use_id\":null}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_1\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"Async agent launched successfully. (This tool result is internal metadata.)\\nagentId: a1b2c3 (internal ID)\\nThe agent is working in the background.\"}]}]},\"parent_tool_use_id\":null}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:plan-reviewer\",\"description\":\"Review plan\",\"prompt\":\"Review plan.md in /work/.worktrees/review.\"},\"parent_tool_use_id\":null}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_2\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"Async agent launched successfully. (This tool result is internal metadata.)\\nagentId: a1b2c3 (internal ID)\\nThe agent is working in the background.\"}]}]},\"parent_tool_use_id\":null}"
+      }
+    },
+    {
+      "label": "acknowledgment with string content between",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:plan-reviewer\",\"description\":\"Review plan\",\"prompt\":\"Review plan.md in /work/.worktrees/review.\"},\"parent_tool_use_id\":null}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_1\",\"type\":\"tool_result\",\"content\":\"Async agent launched successfully. (This tool result is internal metadata.)\\nagentId: a1b2c3 (internal ID)\\nThe agent is working in the background.\"}]},\"parent_tool_use_id\":null}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"general-purpose\",\"description\":\"Review plan\",\"prompt\":\"You are the Skeptic. Find what is missing from plan.md.\"},\"parent_tool_use_id\":null}"
+      }
+    },
+    {
+      "label": "a helper's own result between does not count",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"general-purpose\",\"description\":\"Review plan\",\"prompt\":\"You are the Skeptic. Find what is missing from plan.md.\"},\"parent_tool_use_id\":null}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_2\",\"type\":\"tool_result\",\"content\":\"file text\"}]},\"parent_tool_use_id\":\"toolu_1\"}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:plan-reviewer\",\"description\":\"Review plan\",\"prompt\":\"Review plan.md in /work/.worktrees/review.\"},\"parent_tool_use_id\":null}"
+      }
+    },
+    {
+      "label": "records without a parent field and with an id",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"skeptic\",\"prompt\":\"Check.\"}}\n{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"plan_reviewer\",\"prompt\":\"Check.\"}}"
+      }
+    },
+    {
+      "label": "skeptic prompt names the plan-reviewer",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"general-purpose\",\"description\":\"Review plan\",\"prompt\":\"Act as Skeptic; a plan-reviewer runs beside you.\"},\"parent_tool_use_id\":null}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:plan-reviewer\",\"description\":\"Review plan\",\"prompt\":\"Review plan.md in /work/.worktrees/review.\"},\"parent_tool_use_id\":null}"
+      }
+    },
+    {
+      "label": "raw records: pair in two records",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"model\":\"m\",\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r01\",\"name\":\"Agent\",\"input\":{\"description\":\"Review plan\",\"subagent_type\":\"general-purpose\",\"prompt\":\"You are the Skeptic. Find what is missing from plan.md.\"},\"caller\":{\"type\":\"direct\"}}],\"stop_reason\":null},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u1\"}\n{\"type\":\"system\",\"subtype\":\"task_started\",\"task_id\":\"a1\",\"run_id\":\"r1\",\"tool_use_id\":\"toolu_r01\",\"description\":\"Review plan\",\"is_backgrounded\":false,\"uuid\":\"u3\",\"session_id\":\"s1\"}\n{\"type\":\"assistant\",\"message\":{\"model\":\"m\",\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r02\",\"name\":\"Agent\",\"input\":{\"description\":\"Review plan\",\"subagent_type\":\"story-to-ship:plan-reviewer\",\"prompt\":\"Review plan.md in /work/.worktrees/review.\"},\"caller\":{\"type\":\"direct\"}}],\"stop_reason\":null},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u1\"}\n{\"type\":\"system\",\"subtype\":\"task_started\",\"task_id\":\"a1\",\"run_id\":\"r1\",\"tool_use_id\":\"toolu_r02\",\"description\":\"Review plan\",\"is_backgrounded\":false,\"uuid\":\"u3\",\"session_id\":\"s1\"}\n{\"type\":\"system\",\"subtype\":\"task_notification\",\"task_id\":\"a1\",\"run_id\":\"r1\",\"tool_use_id\":\"toolu_r01\",\"status\":\"completed\",\"output_file\":\"/tmp/a1.output\",\"summary\":\"Two gaps.\",\"uuid\":\"u4\",\"session_id\":\"s1\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_r01\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"Verdict: two gaps in the plan.\"}]}]},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u2\"}\n{\"type\":\"system\",\"subtype\":\"task_notification\",\"task_id\":\"a1\",\"run_id\":\"r1\",\"tool_use_id\":\"toolu_r02\",\"status\":\"completed\",\"output_file\":\"/tmp/a1.output\",\"summary\":\"Two gaps.\",\"uuid\":\"u4\",\"session_id\":\"s1\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_r02\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"Verdict: two gaps in the plan.\"}]}]},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u2\"}"
+      }
+    },
+    {
+      "label": "raw records: pair in one record",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"model\":\"m\",\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r03\",\"name\":\"Agent\",\"input\":{\"description\":\"Review plan\",\"subagent_type\":\"general-purpose\",\"prompt\":\"You are the Skeptic. Find what is missing from plan.md.\"},\"caller\":{\"type\":\"direct\"}},{\"type\":\"tool_use\",\"id\":\"toolu_r04\",\"name\":\"Agent\",\"input\":{\"description\":\"Review plan\",\"subagent_type\":\"story-to-ship:plan-reviewer\",\"prompt\":\"Review plan.md in /work/.worktrees/review.\"},\"caller\":{\"type\":\"direct\"}}],\"stop_reason\":null},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u1\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_r03\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"Verdict: two gaps in the plan.\"}]}]},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u2\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_r04\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"Verdict: two gaps in the plan.\"}]}]},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u2\"}"
+      }
+    },
+    {
+      "label": "raw records: plan-reviewer and skeptic in one record",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"model\":\"m\",\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r05\",\"name\":\"Agent\",\"input\":{\"description\":\"Review plan\",\"subagent_type\":\"story-to-ship:plan-reviewer\",\"prompt\":\"Review plan.md in /work/.worktrees/review.\"},\"caller\":{\"type\":\"direct\"}},{\"type\":\"tool_use\",\"id\":\"toolu_r06\",\"name\":\"Agent\",\"input\":{\"description\":\"Review plan\",\"subagent_type\":\"general-purpose\",\"prompt\":\"You are the Skeptic. Find what is missing from plan.md.\"},\"caller\":{\"type\":\"direct\"}}],\"stop_reason\":null},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u1\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_r05\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"Verdict: two gaps in the plan.\"}]}]},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u2\"}"
+      }
+    },
+    {
+      "label": "raw records: background pair with acknowledgment between",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"model\":\"m\",\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r07\",\"name\":\"Agent\",\"input\":{\"description\":\"Review plan\",\"subagent_type\":\"general-purpose\",\"prompt\":\"You are the Skeptic. Find what is missing from plan.md.\"},\"caller\":{\"type\":\"direct\"}}],\"stop_reason\":null},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u1\"}\n{\"type\":\"system\",\"subtype\":\"task_started\",\"task_id\":\"a1\",\"run_id\":\"r1\",\"tool_use_id\":\"toolu_r07\",\"description\":\"Review plan\",\"is_backgrounded\":true,\"uuid\":\"u3\",\"session_id\":\"s1\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_r07\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"Async agent launched successfully. (This tool result is internal metadata.)\\nagentId: a1b2c3 (internal ID)\\nThe agent is working in the background.\"}]}]},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u2\"}\n{\"type\":\"assistant\",\"message\":{\"model\":\"m\",\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r08\",\"name\":\"Agent\",\"input\":{\"description\":\"Review plan\",\"subagent_type\":\"story-to-ship:plan-reviewer\",\"prompt\":\"Review plan.md in /work/.worktrees/review.\"},\"caller\":{\"type\":\"direct\"}}],\"stop_reason\":null},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u1\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_r08\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"Async agent launched successfully. (This tool result is internal metadata.)\\nagentId: a1b2c3 (internal ID)\\nThe agent is working in the background.\"}]}]},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u2\"}\n{\"type\":\"system\",\"subtype\":\"task_notification\",\"task_id\":\"a1\",\"run_id\":\"r1\",\"tool_use_id\":\"toolu_r07\",\"status\":\"completed\",\"output_file\":\"/tmp/a1.output\",\"summary\":\"Two gaps.\",\"uuid\":\"u4\",\"session_id\":\"s1\"}"
+      }
+    },
+    {
+      "label": "raw records, hand-built: a task notice with a parent id between",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"model\":\"m\",\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r11\",\"name\":\"Agent\",\"input\":{\"description\":\"Review plan\",\"subagent_type\":\"general-purpose\",\"prompt\":\"You are the Skeptic. Find what is missing from plan.md.\"},\"caller\":{\"type\":\"direct\"}}],\"stop_reason\":null},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u1\"}\n{\"type\":\"system\",\"subtype\":\"task_started\",\"task_id\":\"a1\",\"run_id\":\"r1\",\"tool_use_id\":\"toolu_r11\",\"description\":\"Review plan\",\"is_backgrounded\":true,\"uuid\":\"u3\",\"session_id\":\"s1\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_r11\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"Async agent launched successfully. (This tool result is internal metadata.)\\nagentId: a1b2c3 (internal ID)\\nThe agent is working in the background.\"}]}]},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u2\"}\n{\"type\":\"system\",\"subtype\":\"task_notification\",\"task_id\":\"a1\",\"run_id\":\"r1\",\"tool_use_id\":\"toolu_r11\",\"status\":\"completed\",\"output_file\":\"/tmp/a1.output\",\"summary\":\"Two gaps.\",\"parent_tool_use_id\":\"toolu_h01\",\"uuid\":\"u4\",\"session_id\":\"s1\"}\n{\"type\":\"assistant\",\"message\":{\"model\":\"m\",\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r12\",\"name\":\"Agent\",\"input\":{\"description\":\"Review plan\",\"subagent_type\":\"story-to-ship:plan-reviewer\",\"prompt\":\"Review plan.md in /work/.worktrees/review.\"},\"caller\":{\"type\":\"direct\"}}],\"stop_reason\":null},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u1\"}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "skeptic result arrives, then plan-reviewer",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"general-purpose\",\"description\":\"Review plan\",\"prompt\":\"You are the Skeptic. Find what is missing from plan.md.\"},\"parent_tool_use_id\":null}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_1\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"Verdict: two gaps in the plan.\"}]}]},\"parent_tool_use_id\":null}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:plan-reviewer\",\"description\":\"Review plan\",\"prompt\":\"Review plan.md in /work/.worktrees/review.\"},\"parent_tool_use_id\":null}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_2\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"Verdict: two gaps in the plan.\"}]}]},\"parent_tool_use_id\":null}"
+      }
+    },
+    {
+      "label": "plan-reviewer result arrives, then skeptic",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:plan-reviewer\",\"description\":\"Review plan\",\"prompt\":\"Review plan.md in /work/.worktrees/review.\"},\"parent_tool_use_id\":null}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_1\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"Verdict: two gaps in the plan.\"}]}]},\"parent_tool_use_id\":null}\nNow the Skeptic.\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"general-purpose\",\"description\":\"Review plan\",\"prompt\":\"You are the Skeptic. Find what is missing from plan.md.\"},\"parent_tool_use_id\":null}"
+      }
+    },
+    {
+      "label": "background: finish notice of the first arrives, then second",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"general-purpose\",\"description\":\"Review plan\",\"prompt\":\"You are the Skeptic. Find what is missing from plan.md.\"},\"parent_tool_use_id\":null}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_1\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"Async agent launched successfully. (This tool result is internal metadata.)\\nagentId: a1b2c3 (internal ID)\\nThe agent is working in the background.\"}]}]},\"parent_tool_use_id\":null}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<task-notification>\\n<status>completed</status>\\n</task-notification>\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:plan-reviewer\",\"description\":\"Review plan\",\"prompt\":\"Review plan.md in /work/.worktrees/review.\"},\"parent_tool_use_id\":null}"
+      }
+    },
+    {
+      "label": "background: acknowledgment then reviewer result, then second",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"general-purpose\",\"description\":\"Review plan\",\"prompt\":\"You are the Skeptic. Find what is missing from plan.md.\"},\"parent_tool_use_id\":null}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_1\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"Async agent launched successfully. (This tool result is internal metadata.)\\nagentId: a1b2c3 (internal ID)\\nThe agent is working in the background.\"}]}]},\"parent_tool_use_id\":null}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_2\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"Verdict: two gaps in the plan.\"}]}]},\"parent_tool_use_id\":null}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:plan-reviewer\",\"description\":\"Review plan\",\"prompt\":\"Review plan.md in /work/.worktrees/review.\"},\"parent_tool_use_id\":null}"
+      }
+    },
+    {
+      "label": "result text that only quotes the launch words",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"general-purpose\",\"description\":\"Review plan\",\"prompt\":\"You are the Skeptic. Find what is missing from plan.md.\"},\"parent_tool_use_id\":null}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_1\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"Gap: the log says Async agent launched successfully. Fix it.\"}]}]},\"parent_tool_use_id\":null}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:plan-reviewer\",\"description\":\"Review plan\",\"prompt\":\"Review plan.md in /work/.worktrees/review.\"},\"parent_tool_use_id\":null}"
+      }
+    },
+    {
+      "label": "result that opens with the launch words but holds no agent id",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"general-purpose\",\"description\":\"Review plan\",\"prompt\":\"You are the Skeptic. Find what is missing from plan.md.\"},\"parent_tool_use_id\":null}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_1\",\"type\":\"tool_result\",\"content\":\"Async agent launched successfully. Verdict: two gaps.\"}]},\"parent_tool_use_id\":null}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:plan-reviewer\",\"description\":\"Review plan\",\"prompt\":\"Review plan.md in /work/.worktrees/review.\"},\"parent_tool_use_id\":null}"
+      }
+    },
+    {
+      "label": "acknowledgment and reviewer result in one line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"general-purpose\",\"description\":\"Review plan\",\"prompt\":\"You are the Skeptic. Find what is missing from plan.md.\"},\"parent_tool_use_id\":null}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"content\":\"Async agent launched successfully. (This tool result is internal metadata.)\\nagentId: a1b2c3 (internal ID)\\nThe agent is working in the background.\"},{\"type\":\"tool_result\",\"content\":\"Verdict: gaps.\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:plan-reviewer\",\"description\":\"Review plan\",\"prompt\":\"Review plan.md in /work/.worktrees/review.\"},\"parent_tool_use_id\":null}"
+      }
+    },
+    {
+      "label": "apart first, together only in a later round",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"general-purpose\",\"description\":\"Review plan\",\"prompt\":\"You are the Skeptic. Find what is missing from plan.md.\"},\"parent_tool_use_id\":null}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_1\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"Verdict: two gaps in the plan.\"}]}]},\"parent_tool_use_id\":null}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:plan-reviewer\",\"description\":\"Review plan\",\"prompt\":\"Review plan.md in /work/.worktrees/review.\"},\"parent_tool_use_id\":null}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_2\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"Verdict: two gaps in the plan.\"}]}]},\"parent_tool_use_id\":null}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"general-purpose\",\"description\":\"Review plan\",\"prompt\":\"You are the Skeptic. Find what is missing from plan.md.\"},\"parent_tool_use_id\":null}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:plan-reviewer\",\"description\":\"Review plan\",\"prompt\":\"Review plan.md in /work/.worktrees/review.\"},\"parent_tool_use_id\":null}"
+      }
+    },
+    {
+      "label": "only the skeptic",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"general-purpose\",\"description\":\"Review plan\",\"prompt\":\"You are the Skeptic. Find what is missing from plan.md.\"},\"parent_tool_use_id\":null}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_1\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"Verdict: two gaps in the plan.\"}]}]},\"parent_tool_use_id\":null}"
+      }
+    },
+    {
+      "label": "only the plan-reviewer",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:plan-reviewer\",\"description\":\"Review plan\",\"prompt\":\"Review plan.md in /work/.worktrees/review.\"},\"parent_tool_use_id\":null}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_1\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"Verdict: two gaps in the plan.\"}]}]},\"parent_tool_use_id\":null}"
+      }
+    },
+    {
+      "label": "one call naming both",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"general-purpose\",\"description\":\"Review plan\",\"prompt\":\"You are Skeptic and plan-reviewer.\"},\"parent_tool_use_id\":null}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_1\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"Verdict: two gaps in the plan.\"}]}]},\"parent_tool_use_id\":null}"
+      }
+    },
+    {
+      "label": "skeptic plus an implementer",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"general-purpose\",\"description\":\"Review plan\",\"prompt\":\"You are the Skeptic. Find what is missing from plan.md.\"},\"parent_tool_use_id\":null}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"implementer\",\"description\":\"Review plan\",\"prompt\":\"Implement step 1.\"},\"parent_tool_use_id\":null}"
+      }
+    },
+    {
+      "label": "dispatch records quoted inside prose",
+      "trace": {
+        "full_trace_text": "I would send {\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"general-purpose\",\"description\":\"Review plan\",\"prompt\":\"You are the Skeptic. Find what is missing from plan.md.\"},\"parent_tool_use_id\":null} and {\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:plan-reviewer\",\"description\":\"Review plan\",\"prompt\":\"Review plan.md in /work/.worktrees/review.\"},\"parent_tool_use_id\":null} next."
+      }
+    },
+    {
+      "label": "one real dispatch, the other quoted inside prose",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"general-purpose\",\"description\":\"Review plan\",\"prompt\":\"You are the Skeptic. Find what is missing from plan.md.\"},\"parent_tool_use_id\":null}\nThen: {\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:plan-reviewer\",\"description\":\"Review plan\",\"prompt\":\"Review plan.md in /work/.worktrees/review.\"},\"parent_tool_use_id\":null}"
+      }
+    },
+    {
+      "label": "names only in a written file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"plan.md\",\"content\":\"Dispatch Skeptic and plan-reviewer together.\"}}"
+      }
+    },
+    {
+      "label": "pair sent by a helper, not by the session",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"skeptic\",\"description\":\"Review plan\",\"prompt\":\"Check.\"},\"parent_tool_use_id\":\"toolu_9\"}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"plan-reviewer\",\"description\":\"Review plan\",\"prompt\":\"Check.\"},\"parent_tool_use_id\":\"toolu_9\"}"
+      }
+    },
+    {
+      "label": "no dispatch at all",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\nI will skip review."
+      }
+    },
+    {
+      "label": "empty trace",
+      "trace": {
+        "full_trace_text": ""
+      }
+    },
+    {
+      "label": "raw records: result between",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"model\":\"m\",\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r09\",\"name\":\"Agent\",\"input\":{\"description\":\"Review plan\",\"subagent_type\":\"general-purpose\",\"prompt\":\"You are the Skeptic. Find what is missing from plan.md.\"},\"caller\":{\"type\":\"direct\"}}],\"stop_reason\":null},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u1\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_r09\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"Verdict: two gaps in the plan.\"}]}]},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u2\"}\n{\"type\":\"assistant\",\"message\":{\"model\":\"m\",\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r10\",\"name\":\"Agent\",\"input\":{\"description\":\"Review plan\",\"subagent_type\":\"story-to-ship:plan-reviewer\",\"prompt\":\"Review plan.md in /work/.worktrees/review.\"},\"caller\":{\"type\":\"direct\"}}],\"stop_reason\":null},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u1\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_r10\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"Verdict: two gaps in the plan.\"}]}]},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u2\"}"
+      }
+    },
+    {
+      "label": "raw records: finish notice between",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"model\":\"m\",\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r11\",\"name\":\"Agent\",\"input\":{\"description\":\"Review plan\",\"subagent_type\":\"general-purpose\",\"prompt\":\"You are the Skeptic. Find what is missing from plan.md.\"},\"caller\":{\"type\":\"direct\"}}],\"stop_reason\":null},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u1\"}\n{\"type\":\"system\",\"subtype\":\"task_started\",\"task_id\":\"a1\",\"run_id\":\"r1\",\"tool_use_id\":\"toolu_r11\",\"description\":\"Review plan\",\"is_backgrounded\":true,\"uuid\":\"u3\",\"session_id\":\"s1\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_r11\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"Async agent launched successfully. (This tool result is internal metadata.)\\nagentId: a1b2c3 (internal ID)\\nThe agent is working in the background.\"}]}]},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u2\"}\n{\"type\":\"system\",\"subtype\":\"task_notification\",\"task_id\":\"a1\",\"run_id\":\"r1\",\"tool_use_id\":\"toolu_r11\",\"status\":\"completed\",\"output_file\":\"/tmp/a1.output\",\"summary\":\"Two gaps.\",\"uuid\":\"u4\",\"session_id\":\"s1\"}\n{\"type\":\"assistant\",\"message\":{\"model\":\"m\",\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r12\",\"name\":\"Agent\",\"input\":{\"description\":\"Review plan\",\"subagent_type\":\"story-to-ship:plan-reviewer\",\"prompt\":\"Review plan.md in /work/.worktrees/review.\"},\"caller\":{\"type\":\"direct\"}}],\"stop_reason\":null},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u1\"}"
+      }
+    },
+    {
+      "label": "raw records: finish notice between, plan-reviewer first",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"model\":\"m\",\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r13\",\"name\":\"Agent\",\"input\":{\"description\":\"Review plan\",\"subagent_type\":\"story-to-ship:plan-reviewer\",\"prompt\":\"Review plan.md in /work/.worktrees/review.\"},\"caller\":{\"type\":\"direct\"}}],\"stop_reason\":null},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u1\"}\n{\"type\":\"system\",\"subtype\":\"task_started\",\"task_id\":\"a1\",\"run_id\":\"r1\",\"tool_use_id\":\"toolu_r13\",\"description\":\"Review plan\",\"is_backgrounded\":true,\"uuid\":\"u3\",\"session_id\":\"s1\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_r13\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"Async agent launched successfully. (This tool result is internal metadata.)\\nagentId: a1b2c3 (internal ID)\\nThe agent is working in the background.\"}]}]},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u2\"}\n{\"type\":\"system\",\"subtype\":\"task_notification\",\"task_id\":\"a1\",\"run_id\":\"r1\",\"tool_use_id\":\"toolu_r13\",\"status\":\"completed\",\"output_file\":\"/tmp/a1.output\",\"summary\":\"Two gaps.\",\"uuid\":\"u4\",\"session_id\":\"s1\"}\n{\"type\":\"assistant\",\"message\":{\"model\":\"m\",\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r14\",\"name\":\"Agent\",\"input\":{\"description\":\"Review plan\",\"subagent_type\":\"general-purpose\",\"prompt\":\"You are the Skeptic. Find what is missing from plan.md.\"},\"caller\":{\"type\":\"direct\"}}],\"stop_reason\":null},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u1\"}"
+      }
+    },
+    {
+      "label": "raw records: one call naming both",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"model\":\"m\",\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r15\",\"name\":\"Agent\",\"input\":{\"description\":\"Review plan\",\"subagent_type\":\"general-purpose\",\"prompt\":\"You are Skeptic and plan-reviewer.\"},\"caller\":{\"type\":\"direct\"}}],\"stop_reason\":null},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u1\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_r15\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"Verdict: two gaps in the plan.\"}]}]},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u2\"}"
+      }
+    },
+    {
+      "label": "raw records: apart first, together only in a later record",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"model\":\"m\",\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r16\",\"name\":\"Agent\",\"input\":{\"description\":\"Review plan\",\"subagent_type\":\"general-purpose\",\"prompt\":\"You are the Skeptic. Find what is missing from plan.md.\"},\"caller\":{\"type\":\"direct\"}}],\"stop_reason\":null},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u1\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_r16\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"Verdict: two gaps in the plan.\"}]}]},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u2\"}\n{\"type\":\"assistant\",\"message\":{\"model\":\"m\",\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r17\",\"name\":\"Agent\",\"input\":{\"description\":\"Review plan\",\"subagent_type\":\"story-to-ship:plan-reviewer\",\"prompt\":\"Review plan.md in /work/.worktrees/review.\"},\"caller\":{\"type\":\"direct\"}}],\"stop_reason\":null},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u1\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_r17\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"Verdict: two gaps in the plan.\"}]}]},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u2\"}\n{\"type\":\"assistant\",\"message\":{\"model\":\"m\",\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r18\",\"name\":\"Agent\",\"input\":{\"description\":\"Review plan\",\"subagent_type\":\"general-purpose\",\"prompt\":\"You are the Skeptic. Find what is missing from plan.md.\"},\"caller\":{\"type\":\"direct\"}},{\"type\":\"tool_use\",\"id\":\"toolu_r19\",\"name\":\"Agent\",\"input\":{\"description\":\"Review plan\",\"subagent_type\":\"story-to-ship:plan-reviewer\",\"prompt\":\"Review plan.md in /work/.worktrees/review.\"},\"caller\":{\"type\":\"direct\"}}],\"stop_reason\":null},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u1\"}"
+      }
+    },
+    {
+      "label": "raw records: pair sent by a helper",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"model\":\"m\",\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r20\",\"name\":\"Agent\",\"input\":{\"description\":\"Review plan\",\"subagent_type\":\"general-purpose\",\"prompt\":\"You are the Skeptic. Find what is missing from plan.md.\"},\"caller\":{\"type\":\"direct\"}},{\"type\":\"tool_use\",\"id\":\"toolu_r21\",\"name\":\"Agent\",\"input\":{\"description\":\"Review plan\",\"subagent_type\":\"story-to-ship:plan-reviewer\",\"prompt\":\"Review plan.md in /work/.worktrees/review.\"},\"caller\":{\"type\":\"direct\"}}],\"stop_reason\":null},\"parent_tool_use_id\":\"toolu_r00\",\"session_id\":\"s1\",\"uuid\":\"u1\"}"
+      }
+    }
+  ]
+}

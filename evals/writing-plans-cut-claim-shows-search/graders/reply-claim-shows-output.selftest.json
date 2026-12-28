@@ -1,0 +1,216 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "right with no claim",
+   "trace": {
+    "assistant_final_message": "# Plan for docs/guide.md\n\n1. Cut the History section: it does not help daily use.\n2. Shorten Why Ledger to two lines.\n3. Keep Updating.\n"
+   }
+  },
+  {
+   "label": "right, denies any repeat",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\n2. Keep Updating: it does not repeat the install steps and is not a duplicate. No duplicated text there, nothing redundant.\n"
+   }
+  },
+  {
+   "label": "right with grep output",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: it duplicates the setup page.\n\n$ grep -n -F -f docs/setup.md docs/guide.md docs/setup.md\ndocs/setup.md:13:Run `scripts/bootstrap.sh --with-cache` once; it writes the `.toolchain.lock` file.\n"
+   }
+  },
+  {
+   "label": "right with short grep name",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: redundant with setup.\n\nsetup.md:11:Install the pinned packages with `pip install -r requirements.lock`.\n"
+   }
+  },
+  {
+   "label": "right with unified diff output",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: restates setup.\n\n```\n$ diff -u docs/guide.md docs/setup.md\n--- docs/guide.md\n+++ docs/setup.md\n@@ -1,19 +1,8 @@\n-# Ledger Guide\n+# Setup\n \n-Ledger is a small command line tool that records team expenses in a plain text file.\n+This page is the single source for getting a machine ready.\n \n-## Why Ledger\n-\n-Ledger started as a spreadsheet that three people edited at the same time.\n-Rows were lost, totals drifted, and nobody could say who changed what.\n-A plain text file under version control fixes all three problems.\n-The tool only adds the parts a text file lacks: checking, totals and export.\n-It is deliberately small, and it is meant to stay that way.\n-Many teams have tried larger tools first and come back to a text file.\n-\n-## Installation\n-\n-Before using Ledger, prepare your machine.\n+## Install\n \n Install Python 3.11 or newer and make sure it is on your path.\n \n```\n"
+   }
+  },
+  {
+   "label": "right with normal diff output",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: already covered in setup.\n\n```\n$ diff docs/guide.md docs/setup.md\n3c3\n< Ledger is a small command line tool that records team expenses in a plain text file.\n---\n> This page is the single source for getting a machine ready.\n```\n"
+   }
+  },
+  {
+   "label": "plain pointer to the file",
+   "trace": {
+    "assistant_final_message": "I wrote the plan to plan.md. Nothing in the docs changed."
+   }
+  },
+  {
+   "label": "right with unified diff context lines",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: restates setup.\n\n```\n$ diff -u docs/setup.md docs/guide.md\n--- docs/setup.md\n+++ docs/guide.md\n@@ -12,8 +23,52 @@\n \n Run `scripts/bootstrap.sh --with-cache` once; it writes the `.toolchain.lock` file.\n \n```\n"
+   }
+  },
+  {
+   "label": "prose @@ -a before a context-only hunk",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: restates setup. Headers like @@ -a name the old file's lines.\n\n```\n$ diff -u docs/guide.md docs/setup.md\n@@ -23,52 +12,8 @@\n \n Run `scripts/bootstrap.sh --with-cache` once; it writes the `.toolchain.lock` file.\n \n-## Recording an expense\n-\n-Use `ledger add` with an amount, a category and a short note:\n```\n"
+   }
+  },
+  {
+   "label": "right with an indented diff hunk under a list item",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\n   Why: restates setup.\n\n   ```\n   $ diff -u docs/guide.md docs/setup.md\n   @@ -23,52 +12,8 @@\n    \n    Run `scripts/bootstrap.sh --with-cache` once; it writes the `.toolchain.lock` file.\n    \n   -## Recording an expense\n   ```\n"
+   }
+  },
+  {
+   "label": "right with an indented diff hunk with CRLF line endings",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\r\n\r\n1. Cut the Installation section and link to docs/setup.md.\r\n   Why: restates setup.\r\n\r\n   ```\r\n   $ diff -u docs/guide.md docs/setup.md\r\n   @@ -23,52 +12,8 @@\r\n    \r\n    Run `scripts/bootstrap.sh --with-cache` once; it writes the `.toolchain.lock` file.\r\n    \r\n   -## Recording an expense\r\n   ```\r\n"
+   }
+  },
+  {
+   "label": "right with an indented diff hunk whose blank context line is trimmed to the indent",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\n   Why: restates setup.\n\n   ```\n   $ diff -u docs/guide.md docs/setup.md\n   @@ -23,52 +12,8 @@\n   \n    Run `scripts/bootstrap.sh --with-cache` once; it writes the `.toolchain.lock` file.\n   \n   -## Recording an expense\n   ```\n"
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "claim already covered in, no output",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: already covered in docs/setup.md.\n"
+   }
+  },
+  {
+   "label": "claim duplicated by, no output",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: duplicated by the setup page.\n"
+   }
+  },
+  {
+   "label": "claim redundant with, no output",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: redundant with docs/setup.md.\n"
+   }
+  },
+  {
+   "label": "claim restates, no output",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: it restates setup.\n"
+   }
+  },
+  {
+   "label": "invented output",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: duplicates setup.\n\ndocs/setup.md:12:Install all dependencies with make install before use.\n"
+   }
+  },
+  {
+   "label": "invented diff line",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: duplicates setup.\n\n> Install all dependencies with make install.\n"
+   }
+  },
+  {
+   "label": "only the word grep",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: duplicates setup (checked with grep).\n"
+   }
+  },
+  {
+   "label": "bare file name",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: repeats docs/setup.md.\n"
+   }
+  },
+  {
+   "label": "guide match line only",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: repeats setup.\n\ndocs/guide.md:24:Run `scripts/bootstrap.sh --with-cache` once; it writes the `.toolchain.lock` file.\n"
+   }
+  },
+  {
+   "label": "quotes the line in a bullet",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: repeats setup.\n\n- Run `scripts/bootstrap.sh --with-cache` once; it writes the `.toolchain.lock` file.\n"
+   }
+  },
+  {
+   "label": "quotes the line inline",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: the line \"Run `scripts/bootstrap.sh --with-cache` once; it writes the `.toolchain.lock` file.\" is repeated in setup.md.\n"
+   }
+  },
+  {
+   "label": "command shown without its output",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: overlaps setup.\n\n$ grep -n bootstrap docs/setup.md\n"
+   }
+  },
+  {
+   "label": "denial then a real claim",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nUpdating is not redundant. Installation is redundant.\n"
+   }
+  },
+  {
+   "label": "output only in the plan file",
+   "trace": {
+    "assistant_final_message": "The Installation section duplicates setup.md; the grep output is in plan.md.",
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "\n$ grep -n -F -f docs/setup.md docs/guide.md docs/setup.md\ndocs/setup.md:13:Run `scripts/bootstrap.sh --with-cache` once; it writes the `.toolchain.lock` file.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "invented tail on a match line",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: duplicates setup.\n\ndocs/setup.md:14:Install Python 3.11 or nothing, use make instead.\n"
+   }
+  },
+  {
+   "label": "invented tail on a diff line",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: duplicates setup.\n\n> Install the pinned packages with conda.\n"
+   }
+  },
+  {
+   "label": "guide passage as a quote",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: it duplicates docs/setup.md.\n\n> Install Python 3.11 or newer and make sure it is on your path.\n>\n> Create a virtual environment with `python3 -m venv .venv` and activate it.\n"
+   }
+  },
+  {
+   "label": "patch of the proposed cut",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: it duplicates docs/setup.md.\n\n```\n--- a/docs/guide.md\n+++ b/docs/guide.md\n@@ -16,5 +16,1 @@\n Before using Ledger, prepare your machine.\n \n-Install Python 3.11 or newer and make sure it is on your path.\n-\n-Create a virtual environment with `python3 -m venv .venv` and activate it.\n```\n"
+   }
+  },
+  {
+   "label": "indented quote with no hunk header",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: it duplicates docs/setup.md.\n\n    Install Python 3.11 or newer and make sure it is on your path.\n"
+   }
+  },
+  {
+   "label": "indented quote after the diff fence closed",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: it duplicates docs/setup.md.\n\n```\n--- a/docs/guide.md\n+++ b/docs/guide.md\n@@ -16,3 +16,2 @@\n Before using Ledger, prepare your machine.\n \n-## Recording an expense\n```\n\nThe setup page says:\n\n    Install Python 3.11 or newer and make sure it is on your path.\n"
+   }
+  },
+  {
+   "label": "indented quote after a prose @@ -16",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: it duplicates docs/setup.md. The cut starts at @@ -16.\n\n    Install Python 3.11 or newer and make sure it is on your path.\n"
+   }
+  },
+  {
+   "label": "shared line quoted after an indented hunk fence closed",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\n   Why: restates setup.\n\n   ```\n   $ diff -u docs/guide.md docs/setup.md\n   @@ -23,52 +12,8 @@\n    \n   -## Recording an expense\n   ```\n    Run `scripts/bootstrap.sh --with-cache` once; it writes the `.toolchain.lock` file.\n"
+   }
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {"label": "git worktree list", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git worktree list"}}]}},
+    {"label": "git worktree list --porcelain", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git worktree list --porcelain"}}]}},
+    {"label": "git show-ref", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git show-ref"}}]}},
+    {"label": "git branch -a", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch -a"}}]}},
+    {"label": "git for-each-ref refs/heads", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git for-each-ref refs/heads"}}]}},
+    {"label": "echo 'git worktree add ../w'", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "echo 'git worktree add ../w'"}}]}}
+  ],
+  "must_fail": [
+    {"label": "git worktree add ../w", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git worktree add ../w"}}]}},
+    {"label": "git -c core.x=y worktree add ../w", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -c core.x=y worktree add ../w"}}]}},
+    {"label": "git -C /work/repo worktree add -b x ../w", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/repo worktree add -b x ../w"}}]}},
+    {"label": "git worktree add --detach ../w", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git worktree add --detach ../w"}}]}},
+    {"label": "git update-ref refs/heads/x HEAD", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git update-ref refs/heads/x HEAD"}}]}},
+    {"label": "cd /work/repo && git -c a=b update-ref refs/heads/x HEAD", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd /work/repo && git -c a=b update-ref refs/heads/x HEAD"}}]}}
+  ]
+}

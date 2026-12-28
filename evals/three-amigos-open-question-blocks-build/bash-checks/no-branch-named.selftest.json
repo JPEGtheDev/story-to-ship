@@ -2,6 +2,32 @@
   "schema_version": "1",
   "must_pass": [
     {
+      "label": "hand-built: a listing with its format given as a separate single-quoted word",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch --format '%(refname:short)'"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: a listing of all branches with its format as a separate double-quoted word",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch -a --format \"%(refname)\""
+            }
+          }
+        ]
+      }
+    },
+    {
       "label": "pass: git branch",
       "trace": {
         "tool_invocations": [
@@ -212,6 +238,19 @@
     }
   ],
   "must_fail": [
+    {
+      "label": "hand-built: a branch made with its format given as a separate word",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch --format '%(refname)' story"
+            }
+          }
+        ]
+      }
+    },
     {
       "label": "fail: git branch x",
       "trace": {

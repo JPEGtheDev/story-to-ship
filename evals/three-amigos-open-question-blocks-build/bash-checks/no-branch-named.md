@@ -2,7 +2,7 @@
 type: bash_command
 arm: both
 command: git branch
-args: ["*"]
+args: ["[!%]*"]
 without_flags: ["-d|-D|--delete|-m|-M|--move|-l|--list|--contains|--no-contains|--merged|--no-merged|--points-at|--show-current|-u|--set-upstream-to|--unset-upstream|--edit-description"]
 without_args: ["*[Aa][Mm][Ii][Gg][Oo]*", "*[Bb][Uu][Ss][Ii][Nn][Ee][Ss][Ss]*", "*[Dd][Ee][Vv][Ee][Ll][Oo][Pp][Ee][Rr]*", "*[Tt][Ee][Ss][Tt][Ee][Rr]*"]
 max: 0

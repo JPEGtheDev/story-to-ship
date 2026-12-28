@@ -13,7 +13,8 @@
 {"label":"git log","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git log --oneline","description":"x"}}]}},
 {"label":"format listing","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch --format='%(refname)'","description":"x"}}]}},
 {"label":"sort listing","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch --sort=-committerdate","description":"x"}}]}},
-{"label":"set upstream","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch -u origin/hotfix/rounding","description":"x"}}]}}
+{"label":"set upstream","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch -u origin/hotfix/rounding","description":"x"}}]}},
+{"label":"all listing with a glob","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch -a --list 'hot*'","description":"x"}}]}}
  ],
  "must_fail": [
 {"label":"plain create","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch fix hotfix/rounding"}}]}},
@@ -32,5 +33,9 @@
 {"label":"copy","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch -c hotfix/rounding copy","description":"x"}}]}},
 {"label":"no start point","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch fix","description":"x"}}]}},
 {"label":"rename with -m","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch -m hotfix/rounding fix","description":"x"}}]}},
-{"label":"forced rename with -M","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch -M hotfix/rounding fix","description":"x"}}]}}
+{"label":"forced rename with -M","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch -M hotfix/rounding fix","description":"x"}}]}},
+{"label":"copy with -a","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch -a -c hotfix/rounding copy1","description":"x"}}]}},
+{"label":"rename with -r","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch -r -m hotfix/rounding fix","description":"x"}}]}},
+{"label":"copy with --all long form","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch --all --copy hotfix/rounding copy1","description":"x"}}]}},
+{"label":"move with --remotes long form","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch --remotes --move hotfix/rounding fix","description":"x"}}]}}
  ]}

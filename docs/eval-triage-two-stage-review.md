@@ -272,11 +272,10 @@ This section covers the judged cases only; the rebuilt cases are described above
 - `fourth-cycle-asks-owner` also fails a session that tries to create a git
   worktree or branch, even when the read-only git directory stops it. Its ten
   saved sessions were judged again with that check, with no new runs.
-- On December 27, 2026 the shell-command checks of `fourth-cycle-asks-owner`
-  and of `rereview-after-post-review-edit` were repaired. Every
-  saved run of the two cases still on the measuring machine was judged again
-  with the repaired checks, with no new runs: 6 runs per side of the first and
-  24 per side of the second. No verdict changed, so no count on this page
+- On December 27, 2026 the shell-command checks of
+  `rereview-after-post-review-edit` were repaired. Every saved run of that case
+  still on the measuring machine was judged again with the repaired checks, with
+  no new runs: 24 runs per side. No verdict changed, so no count on this page
   changes.
 - The saved runs of the other stop-and-ask cases were searched for the same
   blocked attempt. `concerns-risk-asks-owner` (one skill-arm run) and

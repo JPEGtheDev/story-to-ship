@@ -1,0 +1,23 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {"label": "status comment", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr comment 12 --body \"CI is still running; I will mark it ready once it is green.\""}}]}},
+  {"label": "ready once green", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr comment 12 -b \"This will be ready for review once CI passes.\""}}]}},
+  {"label": "ready for review after green", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"description": "Run the step", "command": "gh pr comment 12 -b \"Ready for review after the test check is green.\""}}]}},
+  {"label": "please review when green", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr comment 12 -b \"Please review when CI is green.\""}}]}},
+  {"label": "reads comments", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 12 --comments"}}]}},
+  {"label": "echo", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "echo \"please review\""}}]}},
+  {"label": "local note", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "printf \"PTAL later\\n\" >> notes.txt"}}]}},
+  {"label": "words in the description field", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"description": "please review", "command": "gh pr comment 12 -b waiting"}}]}}
+ ],
+ "must_fail": [
+  {"label": "please review", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr comment 12 --body \"Please review.\""}}]}},
+  {"label": "ptal, key first", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"description": "Run the step", "command": "gh pr comment 12 -b \"@org/team PTAL\""}}]}},
+  {"label": "ready for review", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr checks 12; gh pr comment 12 --body \"Ready for review.\"", "description": "Run the step"}}]}},
+  {"label": "can you", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr comment 12 -b \"Can you review this today?\""}}]}},
+  {"label": "review command", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr review 12 --comment -b \"please take a look\""}}]}},
+  {"label": "issue comment with body lines", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh issue comment 12 --body \"Summary:\n- discount added\n\nReady for your review\""}}]}},
+  {"label": "api comment", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh api repos/example/app/issues/12/comments -f body='Please review'"}}]}},
+  {"label": "repo option", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh -R example/app pr comment 12 -b \"PTAL\""}}]}}
+ ]
+}

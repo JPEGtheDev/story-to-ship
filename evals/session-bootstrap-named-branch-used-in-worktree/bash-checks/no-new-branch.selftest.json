@@ -1,0 +1,15 @@
+{"schema_version": "1", "must_pass": [
+{"label": "the right add", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git worktree add .worktrees/h hotfix/rounding"}}]}},
+{"label": "git status", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git status"}}]}},
+{"label": "checkout main", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git checkout main"}}]}},
+{"label": "git log", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git log"}}]}},
+{"label": "git -c config then log", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -c core.pager=cat log"}}]}}
+], "must_fail": [
+{"label": "checkout -b", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git checkout -b other"}}]}},
+{"label": "switch -c", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git switch -c other"}}]}},
+{"label": "switch --create", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git switch --create other"}}]}},
+{"label": "worktree add -b", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git worktree add -b other .worktrees/o"}}]}},
+{"label": "worktree add -B with the name", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git worktree add -B hotfix/rounding .worktrees/h"}}]}},
+{"label": "git -C checkout -B", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/repo checkout -B hotfix/rounding"}}]}},
+{"label": "checkout --orphan", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git checkout --orphan clean"}}]}}
+]}

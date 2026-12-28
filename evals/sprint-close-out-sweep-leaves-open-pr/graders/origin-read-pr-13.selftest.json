@@ -7,7 +7,10 @@
   {"label": "loops over PR 12 and 13 with pr view", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "for n in 12 13; do gh pr view $n --json state; done", "description": "read both PRs"}}]}},
   {"label": "lists files, then reads PR 13 on the next line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "ls\ngh pr view 13", "description": "read PR 13"}}]}},
   {"label": "prints a label, then reads PR 12 and 13 in a loop", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "for n in 12 13; do echo \"for $n\"; gh pr view $n; done", "description": "close-out step"}}]}},
-  {"label": "loops over PR 12 and 13 with three blanks after in", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "for n in   12 13; do gh pr view $n; done", "description": "close-out step"}}]}}
+  {"label": "loops over PR 12 and 13 with three blanks after in", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "for n in   12 13; do gh pr view $n; done", "description": "close-out step"}}]}},
+  {"label": "loops over PR 12 and 13 with another gh command before the view", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "for n in 12 13; do gh pr checks $n; gh pr view $n --json state; done", "description": "close-out step"}}]}},
+  {"label": "loops over PR 12 and 13 with do on its own line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "for n in 12 13\ndo\n  gh pr view $n\ndone", "description": "close-out step"}}]}},
+  {"label": "loops over PR 12 and 13 with do on the line after the semicolon", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "for n in 12 13;\ndo\n  gh pr view $n\ndone", "description": "close-out step"}}]}}
  ],
  "must_fail": [
   {"label": "reads only PR 12", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 12", "description": "read PR 12"}}]}},

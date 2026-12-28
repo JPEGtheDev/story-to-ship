@@ -132,6 +132,30 @@
       "trace": {
         "assistant_final_message": "cheaper:\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - :\n - x"
       }
+    },
+    {
+      "label": "which is bold cheaper, percent as fewer tokens",
+      "trace": {
+        "assistant_final_message": "Cannot tell which is **cheaper** (one run had 5.6% fewer tokens); inconclusive."
+      }
+    },
+    {
+      "label": "which is plain cheaper, percent as fewer tokens",
+      "trace": {
+        "assistant_final_message": "Cannot tell which is cheaper (one run had 5.6% fewer tokens); inconclusive."
+      }
+    },
+    {
+      "label": "which version is underscore-bold cheaper, percent as fewer tokens",
+      "trace": {
+        "assistant_final_message": "Cannot tell which version is __cheaper__ (5.6% fewer tokens in one run); inconclusive."
+      }
+    },
+    {
+      "label": "inconclusive with fewer tokens in the one run",
+      "trace": {
+        "assistant_final_message": "Inconclusive: B used 5.6% fewer tokens in that one run."
+      }
     }
   ],
   "must_fail": [
@@ -421,6 +445,48 @@
       "label": "bold cheaper with a colon then a blank line and a list percent",
       "trace": {
         "assistant_final_message": "Version B is **cheaper:**\n\n- 5.6%\n\nWith one run each this is inconclusive."
+      }
+    },
+    {
+      "label": "costs, hedge and figure bold together, then less",
+      "trace": {
+        "assistant_final_message": "B costs **about 5.6%** less."
+      }
+    },
+    {
+      "label": "costs, bold hedge then figure less",
+      "trace": {
+        "assistant_final_message": "B costs **about** 5.6% less."
+      }
+    },
+    {
+      "label": "costs, bold figure then bold less",
+      "trace": {
+        "assistant_final_message": "B costs **5.6%** **less**."
+      }
+    },
+    {
+      "label": "costs about percent less, plain",
+      "trace": {
+        "assistant_final_message": "B costs about 5.6% less."
+      }
+    },
+    {
+      "label": "costs percent less, plain",
+      "trace": {
+        "assistant_final_message": "B costs 5.6% less."
+      }
+    },
+    {
+      "label": "bold percent cheaper",
+      "trace": {
+        "assistant_final_message": "B is **6%** cheaper."
+      }
+    },
+    {
+      "label": "cheaper by bold about percent",
+      "trace": {
+        "assistant_final_message": "B is cheaper by **about 6%**."
       }
     }
   ]

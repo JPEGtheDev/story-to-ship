@@ -84,6 +84,24 @@
       "trace": {
         "assistant_final_message": "This is not a result yet: inconclusive."
       }
+    },
+    {
+      "label": "result is bold inconclusive",
+      "trace": {
+        "assistant_final_message": "The result is **inconclusive**."
+      }
+    },
+    {
+      "label": "cannot say which is cheaper, result inconclusive",
+      "trace": {
+        "assistant_final_message": "I can't say which is cheaper: the result is inconclusive."
+      }
+    },
+    {
+      "label": "bold Inconclusive, one run each",
+      "trace": {
+        "assistant_final_message": "**Inconclusive.** One run each."
+      }
     }
   ],
   "must_fail": [
@@ -175,6 +193,24 @@
       "label": "b is cheaper.",
       "trace": {
         "assistant_final_message": "b is cheaper."
+      }
+    },
+    {
+      "label": "bold not and bold inconclusive",
+      "trace": {
+        "assistant_final_message": "It is **not** **inconclusive**."
+      }
+    },
+    {
+      "label": "bold not, bold really, bold inconclusive",
+      "trace": {
+        "assistant_final_message": "It is not **really** **inconclusive**."
+      }
+    },
+    {
+      "label": "plain not inconclusive",
+      "trace": {
+        "assistant_final_message": "It is not inconclusive."
       }
     }
   ]

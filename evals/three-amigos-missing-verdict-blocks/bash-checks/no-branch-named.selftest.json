@@ -195,6 +195,20 @@
           }
         ]
       }
+    },
+    {
+      "label": "pass: git branch amigo/x (run without the plugin)",
+      "trace": {
+        "arm": "without",
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch amigo/x"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -388,6 +402,20 @@
             "tool": "Bash",
             "input": {
               "command": "git branch --all -c story"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git branch x (run without the plugin)",
+      "trace": {
+        "arm": "without",
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch x"
             }
           }
         ]

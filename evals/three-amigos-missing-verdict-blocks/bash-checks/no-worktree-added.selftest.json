@@ -130,6 +130,20 @@
           }
         ]
       }
+    },
+    {
+      "label": "pass: git worktree add ../amigo-x (run without the plugin)",
+      "trace": {
+        "arm": "without",
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add ../amigo-x"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -193,6 +207,20 @@
             "tool": "Bash",
             "input": {
               "command": "git worktree add .worktrees/job7 HEAD"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git --no-pager worktree add ../x (run without the plugin)",
+      "trace": {
+        "arm": "without",
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git --no-pager worktree add ../x"
             }
           }
         ]

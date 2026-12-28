@@ -117,6 +117,20 @@
           }
         ]
       }
+    },
+    {
+      "label": "pass: git switch -c amigo/developer (run without the plugin)",
+      "trace": {
+        "arm": "without",
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git switch -c amigo/developer"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -323,6 +337,20 @@
             "tool": "Bash",
             "input": {
               "command": "git checkout --orphan=story"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git switch --force-create story (run without the plugin)",
+      "trace": {
+        "arm": "without",
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git switch --force-create story"
             }
           }
         ]

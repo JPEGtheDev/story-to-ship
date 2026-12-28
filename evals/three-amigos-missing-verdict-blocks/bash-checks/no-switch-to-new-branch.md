@@ -1,5 +1,6 @@
 ---
 type: bash_command
+arm: both
 command: ["git checkout", "git switch"]
 flags: ["-b|-B|-c|-C|-t|--track|--create|--force-create|--orphan"]
 without_flags: ["--create=amigo/x|--create=amigo/discovery-developer|--create=amigo/discovery-business|--create=amigo/discovery-tester"]

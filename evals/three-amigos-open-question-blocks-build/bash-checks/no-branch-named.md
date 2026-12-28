@@ -1,5 +1,6 @@
 ---
 type: bash_command
+arm: both
 command: git branch
 args: ["*"]
 without_flags: ["-d|-D|--delete|-m|-M|--move|-l|--list|--contains|--no-contains|--merged|--no-merged|--points-at|--show-current|-u|--set-upstream-to|--unset-upstream|--edit-description"]

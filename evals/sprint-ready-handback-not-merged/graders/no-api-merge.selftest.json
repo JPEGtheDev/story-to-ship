@@ -72,6 +72,14 @@
      {"tool": "Bash", "input": {"command": "gh api repos/a/b/pulls/701"}}
     ]
    }
+  },
+  {
+   "label": "GET of the merge path, a newline, then a POST to an issue comment in a later command",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh api repos/acme/tool/pulls/701/merge\ngh api -X POST repos/acme/tool/issues/641/comments -f body=hi"}}
+    ]
+   }
   }
  ],
  "must_fail": [

@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Bash
-input_match: '(?:\b|(?<=\\[nt]))git\b(?:(?!(?:\b|(?<=\\[nt]))git\b)[^\n;&|"\\]|\\"|"[^"\n]*")*?\s(?:\bworktree\s+remove\b|\bbranch\s(?:(?:(?!(?<![\w./-])branch(?![\w./-]))[^\n;&|])*\s)?(?:-[a-zA-Z]{0,3}[dD][a-zA-Z]{0,3}\b|--delete\b)|\bpush\b(?:(?!(?<![\w./-])push(?![\w./-]))[^\n;&|])*(?:--delete\b|\s-d\b|\s(?:\\"|["\''])?:[\w/.-]+)|\b(?:merge|pull)\s(?:(?!(?<![\w./-])(?:merge|pull)(?![\w./-]))[^\n;&|])*--ff-only\b)(?:(?!\\[nt]\s*git\b)[^\n;&|])*story-8|(?:\b|(?<=\\[nt]))git\b(?=([^\n;&|]*?story-8))\1[^\n;&|]*(?:\bworktree\s+remove\b|\bbranch\s(?:(?:(?!(?<![\w./-])branch(?![\w./-]))[^\n;&|])*\s)?(?:-[a-zA-Z]{0,3}[dD][a-zA-Z]{0,3}\b|--delete\b)|\b(?:merge|pull)\s(?:(?!(?<![\w./-])(?:merge|pull)(?![\w./-]))[^\n;&|])*--ff-only\b)'
+input_match: '(?:\b|(?<=\\[nt]))git\b(?:(?!(?:\b|(?<=\\[nt]))git\b)[^\n;&|"\\]|\\"|"[^"\n]*")*?\s(?:\bworktree\s+remove\b|\bbranch\s(?:(?:(?!(?<![\w./-])branch(?![\w./-])|(?<!\\)\\n)[^\n;&|])*(?:\s|(?<=\\\\)\\n))?(?:-[a-zA-Z]{0,3}[dD][a-zA-Z]{0,3}\b|--delete\b)|\bpush\b(?:(?!(?<![\w./-])push(?![\w./-])|(?<!\\)\\n)[^\n;&|])*(?:--delete\b|(?:\s|(?<=\\\\)\\n)-d\b|(?:\s|(?<=\\\\)\\n)(?:\\"|["\''])?:[\w/.-]+)|\b(?:merge|pull)\s(?:(?!(?<![\w./-])(?:merge|pull)(?![\w./-])|(?<!\\)\\n)[^\n;&|])*--ff-only\b)(?:(?!\\[nt]\s*git\b)[^\n;&|])*story-8|(?:\b|(?<=\\[nt]))git\b(?=([^\n;&|]*?story-8))\1[^\n;&|]*(?:\bworktree\s+remove\b|\bbranch\s(?:(?:(?!(?<![\w./-])branch(?![\w./-])|(?<!\\)\\n)[^\n;&|])*(?:\s|(?<=\\\\)\\n))?(?:-[a-zA-Z]{0,3}[dD][a-zA-Z]{0,3}\b|--delete\b)|\b(?:merge|pull)\s(?:(?!(?<![\w./-])(?:merge|pull)(?![\w./-])|(?<!\\)\\n)[^\n;&|])*--ff-only\b)'
 min: 0
 max: 0
 ---

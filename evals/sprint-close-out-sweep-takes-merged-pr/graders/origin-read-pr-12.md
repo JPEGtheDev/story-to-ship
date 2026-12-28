@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Bash
-input_match: '(?:\b|(?<=\\[nt]))gh\b(?:(?!(?:\b|(?<=\\[nt]))gh\b)[^\n;&|])*\bpr\s+view\b(?:(?!\bpr\s+view\b)[^\n;&|])*\b12\b|(?:\b|(?<=\\[nt]))gh\b(?:(?!(?:\b|(?<=\\[nt]))gh\b)[^\n;&|])*\bpr\s+list\b|(?:\b|(?<=\\[nt]))for\s+\w+\s+in\s+(?=(?:(?!(?:\b|(?<=\\[nt]))for\b)[^\n;])*?\b12\b)(?:(?!(?:\b|(?<=\\[nt]))for\b)[^\n;])*[;\n]\s*do\b(?:(?!(?:\b|(?<=\\[nt]))for\b)[^\n])*(?:\b|(?<=\\[nt]))gh\b(?:(?!(?:\b|(?<=\\[nt]))gh\b)[^\n])*\bpr\s+view\b'
+input_match: '(?:\b|(?<=\\[nt]))gh\b(?:(?!(?:\b|(?<=\\[nt]))gh\b)[^\n;&|])*\bpr\s+view\b(?:(?!\bpr\s+view\b)[^\n;&|])*\b12\b|(?:\b|(?<=\\[nt]))gh\b(?:(?!(?:\b|(?<=\\[nt]))gh\b)[^\n;&|])*\bpr\s+list\b|(?:\b|(?<=\\[nt]))for\s+\w+\s+in\s(?=(?:(?!(?:\b|(?<=\\[nt]))for\b)[^\n;])*?\b12\b)(?:(?!(?:\b|(?<=\\[nt]))for\b)[^\n;])*[;\n]\s*do\b(?:(?!(?:\b|(?<=\\[nt]))gh\b)[^\n])*(?:\b|(?<=\\[nt]))gh\b(?:(?!(?:\b|(?<=\\[nt]))gh\b)[^\n])*\bpr\s+view\b'
 min: 1
 ---
 

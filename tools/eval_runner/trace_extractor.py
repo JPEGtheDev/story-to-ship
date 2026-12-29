@@ -1,4 +1,4 @@
-"""Extract redacted pure-ASCII Markdown transcripts from OpenCode and canonical traces."""
+"""Extract redacted pure-American Standard Code for Information Interchange (ASCII) Markdown transcripts from OpenCode and canonical traces."""
 
 from __future__ import annotations
 
@@ -13,17 +13,22 @@ from pathlib import Path
 from typing import Any
 
 from .adapters import (
+    _event_http_status,
     _extract_opencode_tool_input,
+    _first_text,
+    _http_error_text,
+    _is_http_status,
     _normalize_opencode_tool,
     _record_opencode_error_line,
 )
 from .contracts import CanonicalTrace, is_trace_error
-from .redact import REDACTED, RedactingStream, install_excepthook, redact_text
+from .redact import REDACTED, RedactingStream, install_excepthook, redact_data, redact_text
 
 _BOUNDARY_LEFT = r"(?<![A-Za-z0-9._-])"
 _BOUNDARY_RIGHT = r"(?![A-Za-z0-9._-])"
+_DRIVE_ROOT_RE = re.compile(r"^[A-Za-z]:$")
 _OS_USER_HOME_RE = re.compile(
-    f"{_BOUNDARY_LEFT}/(?:home|Users)/[A-Za-z0-9._-]+{_BOUNDARY_RIGHT}"
+    f"{_BOUNDARY_LEFT}(?:/|\\\\/)(?:home|Users)(?:/|\\\\/)[A-Za-z0-9._-]+{_BOUNDARY_RIGHT}"
 )
 
 
@@ -38,6 +43,11 @@ class TraceExtractionResult:
     errors: int
 
 
+def _is_invalid_home_candidate(trimmed: str) -> bool:
+    """Return True for empty, relative-dot, or drive-root home candidates."""
+    return not trimmed or trimmed in (".", "..") or bool(_DRIVE_ROOT_RE.fullmatch(trimmed))
+
+
 def _add_home_candidate(candidates: set[str], raw_path: Path | str | None) -> None:
     """Add a normalized non-root path and its resolved form to candidates."""
     if raw_path is None:
@@ -46,14 +56,14 @@ def _add_home_candidate(candidates: set[str], raw_path: Path | str | None) -> No
     if not text or not text.strip():
         return
     trimmed = text.rstrip("/\\")
-    if not trimmed:
+    if _is_invalid_home_candidate(trimmed):
         return
     candidates.add(trimmed)
     try:
         resolved = str(Path(text).resolve()).rstrip("/\\")
     except (OSError, RuntimeError):
         return
-    if resolved:
+    if not _is_invalid_home_candidate(resolved):
         candidates.add(resolved)
 
 
@@ -73,12 +83,29 @@ def _collect_home_prefixes(
     return tuple(sorted(candidates, key=len, reverse=True))
 
 
+def _expand_home_variants(home_prefixes: Sequence[str]) -> tuple[str, ...]:
+    """Expand host home prefixes with JavaScript Object Notation (JSON)-escaped slash forms, longest-first."""
+    variants: set[str] = set()
+    for prefix in home_prefixes:
+        if not prefix:
+            continue
+        variants.add(prefix)
+        if "/" in prefix:
+            variants.add(prefix.replace("/", "\\/"))
+        if "\\" in prefix:
+            variants.add(prefix.replace("\\", "\\\\"))
+            forward = prefix.replace("\\", "/")
+            variants.add(forward)
+            variants.add(forward.replace("/", "\\/"))
+    return tuple(sorted(variants, key=len, reverse=True))
+
+
 def _redact_home_paths(text: str, home_prefixes: Sequence[str]) -> str:
-    """Replace host home prefixes and generic OS user paths with REDACTED."""
+    """Replace host home prefixes and generic Operating System (OS) user paths with REDACTED."""
     if not text:
         return text
     result = text
-    for prefix in home_prefixes:
+    for prefix in _expand_home_variants(home_prefixes):
         pattern = re.compile(_BOUNDARY_LEFT + re.escape(prefix) + _BOUNDARY_RIGHT)
         result = pattern.sub(REDACTED, result)
     return _OS_USER_HOME_RE.sub(REDACTED, result)
@@ -182,16 +209,89 @@ def _extract_error_content(event: dict[str, Any]) -> str:
 
 
 def _append_labeled_payload(lines: list[str], label: str, value: Any) -> bool:
-    """Append a labeled payload block if value is present; return whether appended."""
-    if value is None or value == "":
+    """Append a labeled payload block if value is truthy; return whether appended."""
+    if not value:
         return False
     lines.extend(["", f"{label}:\n{_format_payload(value)}"])
     return True
 
 
+def _extract_event_http_status(event: Mapping[str, Any]) -> int | None:
+    """Return a structured Hypertext Transfer Protocol (HTTP) error status >= 400, or None."""
+    status = _event_http_status(dict(event))
+    if status is not None:
+        return status
+    if event.get("type") != "error" and event.get("event") != "error":
+        return None
+    data = event.get("data")
+    candidates = [
+        event.get("status_code"),
+        event.get("statusCode"),
+        event.get("status"),
+        data.get("statusCode") if isinstance(data, Mapping) else None,
+    ]
+    return next((value for value in candidates if _is_http_status(value)), None)
+
+
+def _extract_opencode_http_error(
+    event: Mapping[str, Any],
+    *,
+    env: Mapping[str, str] | None = None,
+) -> dict[str, Any] | None:
+    """Return a sanitized HTTP error dict for an OpenCode stream event, or None."""
+    status = _extract_event_http_status(event)
+    if status is None:
+        return None
+    raw_error = event.get("error")
+    error = raw_error if isinstance(raw_error, Mapping) else {}
+    nested_data = error.get("data") if isinstance(error.get("data"), Mapping) else {}
+    event_data = event.get("data") if isinstance(event.get("data"), Mapping) else {}
+    raw_type = _first_text(
+        error.get("type"),
+        error.get("name"),
+        event.get("error"),
+        event.get("subtype"),
+    )
+    raw_message = _first_text(
+        error.get("message"),
+        nested_data.get("message"),
+        event_data.get("message"),
+        event.get("message"),
+        event.get("result"),
+    )
+    return {
+        "status_code": status,
+        "error_type": _http_error_text(redact_text(raw_type, env=env)),
+        "message": _http_error_text(redact_text(raw_message, env=env)),
+    }
+
+
+def _sanitize_http_error(
+    http_error: Mapping[str, Any],
+    *,
+    env: Mapping[str, str] | None = None,
+) -> dict[str, Any]:
+    """Sanitize a canonical HTTP error mapping while stripping raw body markers."""
+    redacted = redact_data({"http_error": dict(http_error)}, env=env)["http_error"]
+    if not isinstance(redacted, dict):
+        return {}
+    for key in ("error_type", "message"):
+        val = redacted.get(key)
+        if isinstance(val, str):
+            redacted[key] = _http_error_text(redact_text(val, env=env))
+    return redacted
+
+
+def _withhold_text(text: str) -> str:
+    """Return REDACTED for non-blank text and preserve blank text as empty."""
+    return REDACTED if text.strip() else text
+
+
 def _render_tool_use_section(
     index: int,
     event: Mapping[str, Any],
+    *,
+    withhold_body: bool = False,
 ) -> tuple[list[str], int, int]:
     """Render an OpenCode tool_use event and return (lines, tool_delta, error_delta)."""
     part = event.get("part")
@@ -205,13 +305,17 @@ def _render_tool_use_section(
     tool_delta = 0
     error_delta = 0
     if isinstance(raw_tool, str) and raw_tool:
-        raw_input = _extract_opencode_tool_input(state)
-        if not raw_input and isinstance(event.get("input"), dict):
-            raw_input = dict(event["input"])
-        invocation = _normalize_opencode_tool(raw_tool, raw_input)
         tool_delta = 1
-        tool_name = invocation.tool
-        input_json = json.dumps(invocation.input, ensure_ascii=False)
+        if withhold_body:
+            tool_name = _normalize_opencode_tool(raw_tool, {}).tool
+            input_json = "{}"
+        else:
+            raw_input = _extract_opencode_tool_input(state)
+            if not raw_input and isinstance(event.get("input"), dict):
+                raw_input = dict(event["input"])
+            invocation = _normalize_opencode_tool(raw_tool, raw_input)
+            tool_name = invocation.tool
+            input_json = json.dumps(invocation.input, ensure_ascii=False)
     else:
         tool_name = "unknown"
         input_json = "{}"
@@ -222,9 +326,19 @@ def _render_tool_use_section(
         f"Input: {input_json}",
     ]
     if isinstance(state, Mapping):
-        _append_labeled_payload(lines, "Output", state.get("output"))
-        if _append_labeled_payload(lines, "Error", state.get("error")):
-            error_delta = 1
+        output_val = state.get("output")
+        error_val = state.get("error")
+        if withhold_body:
+            if output_val and (not isinstance(output_val, str) or output_val.strip()):
+                _append_labeled_payload(lines, "Output", REDACTED)
+            if _append_labeled_payload(
+                lines, "Error", REDACTED if error_val else error_val
+            ):
+                error_delta = 1
+        else:
+            _append_labeled_payload(lines, "Output", output_val)
+            if _append_labeled_payload(lines, "Error", error_val):
+                error_delta = 1
     lines.append("")
     return lines, tool_delta, error_delta
 
@@ -243,28 +357,44 @@ def _format_event_block(
 def _render_event_section(
     index: int,
     event: dict[str, Any],
+    *,
+    withhold_body: bool = False,
+    env: Mapping[str, str] | None = None,
 ) -> tuple[list[str], int, int]:
     """Render a single parsed OpenCode dict event into Markdown lines."""
     event_type = event.get("type")
     if event_type == "tool_use":
-        return _render_tool_use_section(index, event)
+        return _render_tool_use_section(index, event, withhold_body=withhold_body)
     if event_type == "user":
-        return _format_event_block(index, "User", _extract_user_content(event))
-    if event_type == "tool_result":
+        body = _extract_user_content(event)
         return _format_event_block(
-            index, "Tool Result", _extract_tool_result_content(event)
+            index, "User", _withhold_text(body) if withhold_body else body
+        )
+    if event_type == "tool_result":
+        body = _extract_tool_result_content(event)
+        return _format_event_block(
+            index, "Tool Result", _withhold_text(body) if withhold_body else body
         )
     if event_type == "text":
+        body = _extract_text_content(event)
         return _format_event_block(
-            index, "Assistant Text", _extract_text_content(event)
+            index, "Assistant Text", _withhold_text(body) if withhold_body else body
         )
-    if event_type == "error":
-        return _format_event_block(
-            index, "Error", _extract_error_content(event), error_delta=1
-        )
+    if event_type == "error" or event.get("event") == "error":
+        if withhold_body:
+            http_error = _extract_opencode_http_error(event, env=env)
+            body = (
+                json.dumps(http_error, ensure_ascii=False)
+                if http_error is not None
+                else _withhold_text(_extract_error_content(event))
+            )
+        else:
+            body = _extract_error_content(event)
+        return _format_event_block(index, "Error", body, error_delta=1)
 
     label = str(event_type) if event_type else "event"
-    return _format_event_block(index, label, json.dumps(event, ensure_ascii=False))
+    body = REDACTED if withhold_body else json.dumps(event, ensure_ascii=False)
+    return _format_event_block(index, label, body)
 
 
 def render_opencode_jsonl_to_markdown(
@@ -274,15 +404,16 @@ def render_opencode_jsonl_to_markdown(
     host_home: Path | str | None = None,
     env: Mapping[str, str] | None = None,
 ) -> TraceExtractionResult:
-    """Render raw OpenCode JSONL trace lines into redacted pure-ASCII Markdown."""
+    """Render raw OpenCode JSON Lines (JSONL) trace lines into redacted pure-ASCII Markdown."""
     parsed_events = 0
     skipped_truncated_lines = 0
     tool_calls = 0
     errors = 0
-    event_sections: list[str] = []
+    parsed_dicts: list[dict[str, Any]] = []
+    stream_http_error: dict[str, Any] | None = None
 
-    for raw_line in raw_jsonl.splitlines():
-        stripped = raw_line.strip()
+    for raw_line in raw_jsonl.split("\n"):
+        stripped = raw_line.rstrip("\r").strip()
         if not stripped:
             continue
         try:
@@ -294,9 +425,19 @@ def render_opencode_jsonl_to_markdown(
             skipped_truncated_lines += 1
             continue
 
+        parsed_dicts.append(parsed)
+        if stream_http_error is None:
+            stream_http_error = _extract_opencode_http_error(parsed, env=env)
+
+    withhold_body = stream_http_error is not None
+    event_sections: list[str] = []
+    for parsed in parsed_dicts:
         parsed_events += 1
         section_lines, tool_delta, error_delta = _render_event_section(
-            parsed_events, parsed
+            parsed_events,
+            parsed,
+            withhold_body=withhold_body,
+            env=env,
         )
         tool_calls += tool_delta
         errors += error_delta
@@ -310,8 +451,10 @@ def render_opencode_jsonl_to_markdown(
         f"- Tool calls: {tool_calls}",
         f"- Errors: {errors}",
         f"- Skipped truncated lines: {skipped_truncated_lines}",
-        "",
     ]
+    if stream_http_error is not None:
+        lines.append(f"- HTTP error: {json.dumps(stream_http_error, ensure_ascii=False)}")
+    lines.append("")
     if event_sections:
         lines.extend(["## Events", ""])
         lines.extend(event_sections)
@@ -334,7 +477,8 @@ def render_canonical_trace_to_markdown(
 ) -> TraceExtractionResult:
     """Render a CanonicalTrace into redacted pure-ASCII Markdown."""
     tool_calls = len(trace.tool_invocations)
-    errors = 1 if (is_trace_error(trace) or trace.http_error is not None) else 0
+    has_http_error = trace.http_error is not None
+    errors = 1 if (is_trace_error(trace) or has_http_error) else 0
     parsed_events = tool_calls + (1 if trace.assistant_final_message else 0)
 
     lines = [
@@ -352,18 +496,27 @@ def render_canonical_trace_to_markdown(
     if trace.rate_limited:
         lines.append("- Rate limited: true")
     if trace.http_error is not None:
-        lines.append(f"- HTTP error: {json.dumps(trace.http_error, ensure_ascii=False)}")
+        sanitized_http_error = _sanitize_http_error(trace.http_error, env=env)
+        lines.append(f"- HTTP error: {json.dumps(sanitized_http_error, ensure_ascii=False)}")
 
     lines.extend(["", "## Tool Invocations", ""])
     if trace.tool_invocations:
         for idx, invocation in enumerate(trace.tool_invocations, start=1):
-            serialized_input = json.dumps(invocation.input, ensure_ascii=False)
+            serialized_input = (
+                "{}" if has_http_error else json.dumps(invocation.input, ensure_ascii=False)
+            )
             lines.append(f"{idx}. {invocation.tool}: {serialized_input}")
     else:
         lines.append("None")
 
-    lines.extend(["", "## Assistant Final Message", "", trace.assistant_final_message or ""])
-    lines.extend(["", "## Full Trace Text", "", trace.full_trace_text or "", ""])
+    final_message = trace.assistant_final_message or ""
+    full_trace = trace.full_trace_text or ""
+    if has_http_error:
+        final_message = _withhold_text(final_message)
+        full_trace = _withhold_text(full_trace)
+
+    lines.extend(["", "## Assistant Final Message", "", final_message])
+    lines.extend(["", "## Full Trace Text", "", full_trace, ""])
 
     markdown = _sanitize_text("\n".join(lines), host_home=host_home, env=env)
     return TraceExtractionResult(
@@ -399,7 +552,7 @@ def extract_trace_markdown(
 
 
 def _build_arg_parser() -> argparse.ArgumentParser:
-    """Construct the CLI argument parser for trace extraction."""
+    """Construct the Command-Line Interface (CLI) argument parser for trace extraction."""
     parser = argparse.ArgumentParser(
         description="Extract redacted pure-ASCII Markdown from an OpenCode JSONL trace."
     )

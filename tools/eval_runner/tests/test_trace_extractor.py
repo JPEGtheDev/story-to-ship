@@ -441,6 +441,341 @@ class TestRenderOpencodeJsonlToMarkdown(unittest.TestCase):
         for leak in forbidden_leaks:
             self.assertNotIn(leak, result.markdown)
 
+    def test_RenderOpencodeJsonlToMarkdown_HttpErrorEvent_WithholdsBodiesWhileKeepingCountsAndSanitizedError(
+        self,
+    ) -> None:
+        # Arrange
+        user_body = "Sensitive user prompt"
+        tool_input_cmd = "cat /etc/passwd"
+        tool_output = "root:x:0:0:root"
+        tool_error = "non-zero exit secret detail"
+        tool_result_body = "Sensitive tool result"
+        assistant_body = "Sensitive assistant reply"
+        raw_error_body = '{"upstream_secret": "do-not-keep"}'
+        raw_jsonl = "\n".join(
+            [
+                json.dumps({"type": "user", "message": {"content": user_body}}),
+                json.dumps(
+                    {
+                        "type": "tool_use",
+                        "part": {
+                            "tool": "bash",
+                            "state": {
+                                "input": {"command": tool_input_cmd},
+                                "output": tool_output,
+                                "error": tool_error,
+                            },
+                        },
+                    }
+                ),
+                json.dumps({"type": "tool_result", "content": tool_result_body}),
+                json.dumps({"type": "text", "part": {"text": assistant_body}}),
+                json.dumps(
+                    {
+                        "type": "error",
+                        "error": {
+                            "type": "api_error",
+                            "statusCode": 502,
+                            "message": f"Bad gateway {raw_error_body}",
+                        },
+                    }
+                ),
+            ]
+        )
+
+        # Act
+        result = render_opencode_jsonl_to_markdown(raw_jsonl, env={})
+
+        # Assert
+        self.assertTrue(result.markdown.isascii())
+        self.assertEqual(result.parsed_events, 5)
+        self.assertEqual(result.tool_calls, 1)
+        self.assertEqual(result.errors, 2)
+        self.assertIn("Tool Use (Bash)", result.markdown)
+        self.assertIn("Input: {}", result.markdown)
+        self.assertIn(REDACTED, result.markdown)
+        self.assertIn("502", result.markdown)
+        self.assertIn("Bad gateway", result.markdown)
+        for leaked in (
+            user_body,
+            tool_input_cmd,
+            tool_output,
+            tool_error,
+            tool_result_body,
+            assistant_body,
+            raw_error_body,
+            "do-not-keep",
+        ):
+            self.assertNotIn(leaked, result.markdown)
+
+    def test_RenderOpencodeJsonlToMarkdown_NonHttpErrorStatusBelow400_KeepsBodies(
+        self,
+    ) -> None:
+        # Arrange
+        assistant_body = "Normal assistant reply"
+        raw_jsonl = "\n".join(
+            [
+                json.dumps({"type": "text", "part": {"text": assistant_body}}),
+                json.dumps(
+                    {
+                        "type": "error",
+                        "error": {
+                            "type": "notice",
+                            "statusCode": 399,
+                            "message": "Non-HTTP-error notice",
+                        },
+                    }
+                ),
+            ]
+        )
+
+        # Act
+        result = render_opencode_jsonl_to_markdown(raw_jsonl, env={})
+
+        # Assert
+        self.assertIn(assistant_body, result.markdown)
+        self.assertNotIn(REDACTED, result.markdown)
+
+    def test_RenderOpencodeJsonlToMarkdown_FalsyToolStateErrorAndOutput_NotCountedAsErrorOrRendered(
+        self,
+    ) -> None:
+        # Arrange
+        falsy_values = (False, {}, [], 0, "", None)
+        events = [
+            {
+                "type": "tool_use",
+                "part": {
+                    "tool": "read",
+                    "state": {
+                        "input": {"filePath": f"f{idx}.txt"},
+                        "output": val,
+                        "error": val,
+                    },
+                },
+            }
+            for idx, val in enumerate(falsy_values)
+        ]
+        raw_jsonl = "\n".join(json.dumps(event) for event in events)
+
+        # Act
+        result = render_opencode_jsonl_to_markdown(raw_jsonl, env={})
+
+        # Assert
+        self.assertEqual(result.parsed_events, len(falsy_values))
+        self.assertEqual(result.tool_calls, len(falsy_values))
+        self.assertEqual(result.errors, 0)
+        self.assertNotIn("Output:", result.markdown)
+        self.assertNotIn("Error:", result.markdown)
+
+    def test_RenderOpencodeJsonlToMarkdown_UnicodeLineSeparatorInsideJson_ParsesAsSingleEvent(
+        self,
+    ) -> None:
+        # Arrange
+        raw_jsonl = json.dumps(
+            {
+                "type": "text",
+                "part": {"text": "alpha\u2028beta\u2029gamma"},
+            },
+            ensure_ascii=False,
+        )
+
+        # Act
+        result = render_opencode_jsonl_to_markdown(raw_jsonl, env={})
+
+        # Assert
+        self.assertTrue(result.markdown.isascii())
+        self.assertEqual(result.parsed_events, 1)
+        self.assertEqual(result.skipped_truncated_lines, 0)
+        self.assertIn("alpha", result.markdown)
+        self.assertIn("gamma", result.markdown)
+
+    def test_RenderOpencodeJsonlToMarkdown_ListUserContent_ExtractsTextAndContentItems(
+        self,
+    ) -> None:
+        # Arrange
+        raw_jsonl = json.dumps(
+            {
+                "type": "user",
+                "message": {
+                    "content": [
+                        {"type": "text", "text": "first-user-chunk"},
+                        "second-user-chunk",
+                        {"content": "third-user-chunk"},
+                    ]
+                },
+            }
+        )
+
+        # Act
+        result = render_opencode_jsonl_to_markdown(raw_jsonl, env={})
+
+        # Assert
+        self.assertEqual(result.parsed_events, 1)
+        self.assertIn("first-user-chunk", result.markdown)
+        self.assertIn("second-user-chunk", result.markdown)
+        self.assertIn("third-user-chunk", result.markdown)
+
+    def test_RenderOpencodeJsonlToMarkdown_PartAndStateToolResult_ExtractsResultPayload(
+        self,
+    ) -> None:
+        # Arrange
+        raw_jsonl = "\n".join(
+            [
+                json.dumps({"type": "tool_result", "part": {"content": "part-content-val"}}),
+                json.dumps(
+                    {
+                        "type": "tool_result",
+                        "part": {"state": {"output": "state-output-val"}},
+                    }
+                ),
+            ]
+        )
+
+        # Act
+        result = render_opencode_jsonl_to_markdown(raw_jsonl, env={})
+
+        # Assert
+        self.assertEqual(result.parsed_events, 2)
+        self.assertIn("part-content-val", result.markdown)
+        self.assertIn("state-output-val", result.markdown)
+
+    def test_RenderOpencodeJsonlToMarkdown_UnknownEventType_RendersEventTypeAndPayload(
+        self,
+    ) -> None:
+        # Arrange
+        raw_jsonl = json.dumps({"type": "step_finish", "reason": "stop"})
+
+        # Act
+        result = render_opencode_jsonl_to_markdown(raw_jsonl, env={})
+
+        # Assert
+        self.assertEqual(result.parsed_events, 1)
+        self.assertIn("### Event 1: step_finish", result.markdown)
+        self.assertIn('"reason": "stop"', result.markdown)
+
+    def test_RenderOpencodeJsonlToMarkdown_ToolUseWithoutToolName_RendersUnknownWithoutCountingToolCall(
+        self,
+    ) -> None:
+        # Arrange
+        raw_jsonl = json.dumps(
+            {
+                "type": "tool_use",
+                "part": {"tool": "", "state": {"input": {"command": "echo hi"}}},
+            }
+        )
+
+        # Act
+        result = render_opencode_jsonl_to_markdown(raw_jsonl, env={})
+
+        # Assert
+        self.assertEqual(result.parsed_events, 1)
+        self.assertEqual(result.tool_calls, 0)
+        self.assertIn("Tool Use (unknown)", result.markdown)
+        self.assertIn("Input: {}", result.markdown)
+
+    def test_RenderOpencodeJsonlToMarkdown_DotHostHome_DoesNotCorruptOutput(
+        self,
+    ) -> None:
+        # Arrange
+        raw_jsonl = json.dumps(
+            {"type": "text", "part": {"text": "Check ./src/app.py and version 1.2."}}
+        )
+
+        # Act
+        result = render_opencode_jsonl_to_markdown(raw_jsonl, host_home=".", env={})
+
+        # Assert
+        self.assertIn("./src/app.py", result.markdown)
+        self.assertIn("version 1.2.", result.markdown)
+        self.assertNotIn(REDACTED, result.markdown)
+
+    def test_RenderOpencodeJsonlToMarkdown_WindowsDriveRootHostHome_DoesNotCorruptOutput(
+        self,
+    ) -> None:
+        # Arrange
+        raw_jsonl = json.dumps(
+            {"type": "text", "part": {"text": "Label C: and config D:\\data"}}
+        )
+
+        # Act
+        result = render_opencode_jsonl_to_markdown(raw_jsonl, host_home="C:\\", env={})
+
+        # Assert
+        self.assertIn("Label C:", result.markdown)
+        self.assertNotIn(REDACTED, result.markdown)
+
+    def test_RenderOpencodeJsonlToMarkdown_TopLevelDataStatusCodeAndUnknownEvent_WithholdsAllBodies(
+        self,
+    ) -> None:
+        # Arrange
+        unknown_secret = "unknown-event-secret-body"
+        raw_jsonl = "\n".join(
+            [
+                json.dumps({"type": "step_finish", "secret_note": unknown_secret}),
+                json.dumps(
+                    {
+                        "type": "error",
+                        "data": {"statusCode": 503, "message": "Service down"},
+                    }
+                ),
+            ]
+        )
+
+        # Act
+        result = render_opencode_jsonl_to_markdown(raw_jsonl, env={})
+
+        # Assert
+        self.assertEqual(result.parsed_events, 2)
+        self.assertEqual(result.errors, 1)
+        self.assertIn("### Event 1: step_finish", result.markdown)
+        self.assertIn("503", result.markdown)
+        self.assertIn(REDACTED, result.markdown)
+        self.assertNotIn(unknown_secret, result.markdown)
+
+    def test_RenderOpencodeJsonlToMarkdown_JsonEscapedUnixHomePath_RedactsEscapedForm(
+        self,
+    ) -> None:
+        # Arrange
+        unix_home = "/home/alice"
+        raw_jsonl = json.dumps(
+            {
+                "type": "text",
+                "part": {"text": r"escaped \/home\/alice\/repo\/a.py"},
+            }
+        )
+
+        # Act
+        result = render_opencode_jsonl_to_markdown(
+            raw_jsonl, host_home=unix_home, env={}
+        )
+
+        # Assert
+        self.assertNotIn(r"\/home\/alice", result.markdown)
+        self.assertIn("a.py", result.markdown)
+        self.assertIn(REDACTED, result.markdown)
+
+    def test_RenderOpencodeJsonlToMarkdown_JsonEscapedWindowsHomePath_RedactsEscapedForm(
+        self,
+    ) -> None:
+        # Arrange
+        win_home = "C:\\Users\\alice"
+        raw_jsonl = json.dumps(
+            {
+                "type": "text",
+                "part": {"text": r"escaped C:\\Users\\alice\\repo\\b.py"},
+            }
+        )
+
+        # Act
+        result = render_opencode_jsonl_to_markdown(
+            raw_jsonl, host_home=win_home, env={}
+        )
+
+        # Assert
+        self.assertNotIn(r"C:\\Users\\alice", result.markdown)
+        self.assertIn("b.py", result.markdown)
+        self.assertIn(REDACTED, result.markdown)
+
 
 class TestRenderCanonicalTraceToMarkdown(unittest.TestCase):
     """Tests for render_canonical_trace_to_markdown."""
@@ -488,11 +823,127 @@ class TestRenderCanonicalTraceToMarkdown(unittest.TestCase):
         self.assertNotIn(env_secret, result.markdown)
         self.assertNotIn(host_home, result.markdown)
 
+    def test_RenderCanonicalTraceToMarkdown_WithHttpError_WithholdsBodiesAndSanitizesHttpError(
+        self,
+    ) -> None:
+        # Arrange
+        tool_secret = "secret-command-arg"
+        final_secret = "secret-final-message"
+        trace_secret = "secret-full-trace"
+        raw_body = '{"secret":"upstream"}'
+        extra_body = "raw-html-body"
+        trace = CanonicalTrace(
+            case_id="case-http-err",
+            harness="opencode",
+            arm="with",
+            exit_status=1,
+            tool_invocations=(
+                ToolInvocation(tool="Bash", input={"command": tool_secret}),
+            ),
+            assistant_final_message=final_secret,
+            full_trace_text=trace_secret,
+            http_error={
+                "status_code": 502,
+                "error_type": "api_error",
+                "message": f"Bad gateway {raw_body}",
+                "body": extra_body,
+            },
+        )
+
+        # Act
+        result = render_canonical_trace_to_markdown(trace, env={})
+
+        # Assert
+        self.assertTrue(result.markdown.isascii())
+        self.assertEqual(result.errors, 1)
+        self.assertEqual(result.tool_calls, 1)
+        self.assertIn("1. Bash: {}", result.markdown)
+        self.assertIn("502", result.markdown)
+        self.assertIn("Bad gateway", result.markdown)
+        self.assertIn(REDACTED, result.markdown)
+        for leaked in (tool_secret, final_secret, trace_secret, raw_body, extra_body):
+            self.assertNotIn(leaked, result.markdown)
+
+    def test_RenderCanonicalTraceToMarkdown_WithHttpErrorAndBlankBodies_KeepsBlanksBlank(
+        self,
+    ) -> None:
+        # Arrange
+        trace = CanonicalTrace(
+            case_id="case-http-blank",
+            harness="opencode",
+            arm="without",
+            exit_status=1,
+            tool_invocations=(),
+            assistant_final_message="",
+            full_trace_text="   ",
+            http_error={
+                "status_code": 503,
+                "error_type": "ServiceError",
+                "message": "Unavailable",
+            },
+        )
+
+        # Act
+        result = render_canonical_trace_to_markdown(trace, env={})
+
+        # Assert
+        self.assertEqual(result.errors, 1)
+        self.assertEqual(result.tool_calls, 0)
+        self.assertNotIn(REDACTED, result.markdown)
+        self.assertIn("503", result.markdown)
+
+    def test_RenderCanonicalTraceToMarkdown_TimedOutRateLimitedAndEmptyInvocations_RendersFlagsAndNone(
+        self,
+    ) -> None:
+        # Arrange
+        trace = CanonicalTrace(
+            case_id="case-flags",
+            harness="claude",
+            arm="with",
+            exit_status=1,
+            tool_invocations=(),
+            assistant_final_message="",
+            full_trace_text="",
+            rate_limited=True,
+            timed_out=True,
+        )
+
+        # Act
+        result = render_canonical_trace_to_markdown(trace, env={})
+
+        # Assert
+        self.assertEqual(result.errors, 1)
+        self.assertEqual(result.tool_calls, 0)
+        self.assertEqual(result.parsed_events, 0)
+        self.assertIn("- Timed out: true", result.markdown)
+        self.assertIn("- Rate limited: true", result.markdown)
+        self.assertIn("## Tool Invocations\n\nNone", result.markdown)
+
 
 class TestExtractTraceMarkdownAndCli(unittest.TestCase):
     """Tests for extract_trace_markdown and CLI main(argv)."""
 
-    def test_ExtractTraceMarkdown_ReadsJsonlAndCreatesParentDirsForOutputPath(
+    def test_ExtractTraceMarkdown_WithoutOutputPath_ReturnsRedactedMarkdownResult(
+        self,
+    ) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            jsonl_path = Path(tmp_dir) / "session.jsonl"
+            assistant_text = "Extracted from file"
+            jsonl_path.write_text(
+                json.dumps({"type": "text", "part": {"text": assistant_text}}) + "\n",
+                encoding="utf-8",
+            )
+
+            # Act
+            result = extract_trace_markdown(jsonl_path, env={})
+
+        # Assert
+        self.assertTrue(result.markdown)
+        self.assertEqual(result.parsed_events, 1)
+        self.assertIn(assistant_text, result.markdown)
+
+    def test_ExtractTraceMarkdown_WithNestedOutputPath_CreatesParentDirsAndWritesMarkdown(
         self,
     ) -> None:
         # Arrange
@@ -500,31 +951,54 @@ class TestExtractTraceMarkdownAndCli(unittest.TestCase):
             tmp_root = Path(tmp_dir)
             jsonl_path = tmp_root / "session.jsonl"
             output_path = tmp_root / "nested" / "dir" / "trace.md"
-            assistant_text = "Extracted from file"
+            assistant_text = "Extracted to disk"
             jsonl_path.write_text(
                 json.dumps({"type": "text", "part": {"text": assistant_text}}) + "\n",
                 encoding="utf-8",
             )
-            expected_parsed_events = 1
 
             # Act
-            in_memory_result = extract_trace_markdown(jsonl_path, env={})
-            written_result = extract_trace_markdown(
+            result = extract_trace_markdown(
                 jsonl_path,
                 output_path=output_path,
                 env={},
             )
 
             # Assert
-            self.assertTrue(in_memory_result.markdown)
-            self.assertEqual(in_memory_result.parsed_events, expected_parsed_events)
-            self.assertIn(assistant_text, in_memory_result.markdown)
             self.assertTrue(output_path.exists())
             written_text = output_path.read_text(encoding="utf-8")
-            self.assertEqual(written_text, written_result.markdown)
+            self.assertEqual(written_text, result.markdown)
             self.assertIn(assistant_text, written_text)
 
-    def test_Main_StdoutAndOutputFlagModes_WritesExpectedMarkdownAndReportsSkippedLines(
+    def test_Main_WithoutOutputFlag_WritesMarkdownToStdout(
+        self,
+    ) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            jsonl_path = Path(tmp_dir) / "session.jsonl"
+            assistant_text = "CLI stdout response"
+            jsonl_path.write_text(
+                json.dumps({"type": "text", "part": {"text": assistant_text}}) + "\n",
+                encoding="utf-8",
+            )
+            stdout_buf = io.StringIO()
+            stderr_buf = io.StringIO()
+
+            # Act
+            with contextlib.redirect_stdout(stdout_buf), contextlib.redirect_stderr(
+                stderr_buf
+            ):
+                exit_code = main([str(jsonl_path)])
+
+        # Assert
+        self.assertEqual(exit_code, 0)
+        stdout_markdown = stdout_buf.getvalue()
+        self.assertTrue(stdout_markdown)
+        self.assertTrue(stdout_markdown.isascii())
+        self.assertIn(assistant_text, stdout_markdown)
+        self.assertEqual(stderr_buf.getvalue(), "")
+
+    def test_Main_WithOutputFlag_WritesMarkdownFileAndPrintsSummary(
         self,
     ) -> None:
         # Arrange
@@ -532,7 +1006,7 @@ class TestExtractTraceMarkdownAndCli(unittest.TestCase):
             tmp_root = Path(tmp_dir)
             jsonl_path = tmp_root / "session.jsonl"
             output_path = tmp_root / "out" / "report.md"
-            assistant_text = "CLI rendered response"
+            assistant_text = "CLI file response"
             jsonl_path.write_text(
                 "\n".join(
                     [
@@ -542,36 +1016,78 @@ class TestExtractTraceMarkdownAndCli(unittest.TestCase):
                 ),
                 encoding="utf-8",
             )
-            stdout_only_buf = io.StringIO()
-            stderr_only_buf = io.StringIO()
-            stdout_file_buf = io.StringIO()
-            stderr_file_buf = io.StringIO()
-            expected_exit_code = 0
+            stdout_buf = io.StringIO()
+            stderr_buf = io.StringIO()
             skipped_status_re = re.compile(r"skipped[^\n]*\b1\b", re.IGNORECASE)
 
             # Act
-            with contextlib.redirect_stdout(stdout_only_buf), contextlib.redirect_stderr(
-                stderr_only_buf
+            with contextlib.redirect_stdout(stdout_buf), contextlib.redirect_stderr(
+                stderr_buf
             ):
-                exit_stdout = main([str(jsonl_path)])
-
-            with contextlib.redirect_stdout(stdout_file_buf), contextlib.redirect_stderr(
-                stderr_file_buf
-            ):
-                exit_file = main([str(jsonl_path), "--output", str(output_path)])
+                exit_code = main([str(jsonl_path), "--output", str(output_path)])
 
             # Assert
-            self.assertEqual(exit_stdout, expected_exit_code)
-            stdout_markdown = stdout_only_buf.getvalue()
-            self.assertTrue(stdout_markdown)
-            self.assertTrue(stdout_markdown.isascii())
-            self.assertIn(assistant_text, stdout_markdown)
-            self.assertEqual(exit_file, expected_exit_code)
+            self.assertEqual(exit_code, 0)
             self.assertTrue(output_path.exists())
             written_markdown = output_path.read_text(encoding="utf-8")
             self.assertIn(assistant_text, written_markdown)
-            cli_status = stdout_file_buf.getvalue() + stderr_file_buf.getvalue()
+            cli_status = stdout_buf.getvalue() + stderr_buf.getvalue()
             self.assertRegex(cli_status, skipped_status_re)
+
+    def test_Main_WithHostHomeFlag_RedactsHostHomeFromStdout(self) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            jsonl_path = Path(tmp_dir) / "session.jsonl"
+            custom_home = "/opt/custom/sandbox-home"
+            jsonl_path.write_text(
+                json.dumps(
+                    {
+                        "type": "text",
+                        "part": {"text": f"Edited {custom_home}/repo/app.py"},
+                    }
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            stdout_buf = io.StringIO()
+            stderr_buf = io.StringIO()
+
+            # Act
+            with contextlib.redirect_stdout(stdout_buf), contextlib.redirect_stderr(
+                stderr_buf
+            ):
+                exit_code = main([str(jsonl_path), "--host-home", custom_home])
+
+        # Assert
+        self.assertEqual(exit_code, 0)
+        stdout_markdown = stdout_buf.getvalue()
+        self.assertIn(REDACTED, stdout_markdown)
+        self.assertIn("repo/app.py", stdout_markdown)
+        self.assertNotIn(custom_home, stdout_markdown)
+
+    def test_Main_MissingInputWithSecretAndHostHomeInPath_RedactsStderr(
+        self,
+    ) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            custom_home = tmp_dir
+            api_token = "sk-ant-" + "MissingPath99" * 3
+            missing_path = Path(tmp_dir) / f"missing-{api_token}.jsonl"
+            stdout_buf = io.StringIO()
+            stderr_buf = io.StringIO()
+
+            # Act
+            with contextlib.redirect_stdout(stdout_buf), contextlib.redirect_stderr(
+                stderr_buf
+            ):
+                exit_code = main([str(missing_path), "--host-home", custom_home])
+
+        # Assert
+        self.assertEqual(exit_code, 2)
+        stderr_text = stderr_buf.getvalue()
+        self.assertIn(REDACTED, stderr_text)
+        self.assertNotIn(api_token, stderr_text)
+        self.assertNotIn(custom_home, stderr_text)
 
     def test_Main_MissingInputFile_ReturnsExitCodeTwo(self) -> None:
         # Arrange

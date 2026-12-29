@@ -40,6 +40,10 @@ COUNT_KINDS = (
 UNKNOWN_TIER = "unknown"
 DEFAULT_REVIEW_WINDOW = 20
 DEFAULT_REVIEW_FLOOR = 0.25
+REVIEW_DIMENSIONS = (
+    ("model_tier", "by_model_tier"),
+    ("skill", "by_skill"),
+)
 
 
 def add_parser(subparsers) -> argparse.ArgumentParser:
@@ -59,6 +63,8 @@ def _validate_args(args: argparse.Namespace) -> None:
         raise InputError("--window must be >= 1")
     if not math.isfinite(args.floor) or not (0.0 <= args.floor <= 1.0):
         raise InputError("--floor must be between 0.0 and 1.0")
+    if args.floor == 0.0:
+        args.floor = 0.0
 
 
 def _dedupe(events: list[dict]) -> list[dict]:
@@ -296,11 +302,7 @@ def _group_review_events(
     return tier_groups, skill_groups
 
 
-def _calibration_alerts(
-    by_model_tier: dict[str, dict],
-    by_skill: dict[str, dict],
-    floor: float,
-) -> list[dict]:
+def _calibration_alerts(reviews: dict, floor: float) -> list[dict]:
     return [
         {
             "dimension": dimension,
@@ -310,11 +312,8 @@ def _calibration_alerts(
             "accept_rate": stats["accept_rate"],
             "floor": floor,
         }
-        for dimension, groups in (
-            ("model_tier", by_model_tier),
-            ("skill", by_skill),
-        )
-        for name, stats in groups.items()
+        for dimension, key in REVIEW_DIMENSIONS
+        for name, stats in reviews[key].items()
         if stats["alert"]
     ]
 
@@ -327,17 +326,14 @@ def _summarize_reviews(
     if not ordered:
         return None
     tier_groups, skill_groups = _group_review_events(ordered)
-    by_model_tier = _render_review_groups(tier_groups, window, floor)
-    by_skill = _render_review_groups(skill_groups, window, floor)
-    return {
+    reviews: dict = {
         "window": window,
         "floor": floor,
-        "by_model_tier": by_model_tier,
-        "by_skill": by_skill,
-        "calibration_alerts": _calibration_alerts(
-            by_model_tier, by_skill, floor
-        ),
+        "by_model_tier": _render_review_groups(tier_groups, window, floor),
+        "by_skill": _render_review_groups(skill_groups, window, floor),
     }
+    reviews["calibration_alerts"] = _calibration_alerts(reviews, floor)
+    return reviews
 
 
 def _bool_text(value: bool) -> str:
@@ -360,11 +356,8 @@ def _calibration_alert_lines(alerts: list[dict]) -> list[str]:
 
 def _review_text(reviews: dict) -> list[str]:
     lines = [f"reviews: window={reviews['window']} floor={reviews['floor']}"]
-    for dimension, groups in (
-        ("model_tier", reviews["by_model_tier"]),
-        ("skill", reviews["by_skill"]),
-    ):
-        for name, stats in groups.items():
+    for dimension, key in REVIEW_DIMENSIONS:
+        for name, stats in reviews[key].items():
             lines.append(
                 f"review {dimension} {error_text(name)} "
                 f"total={stats['total_count']} "

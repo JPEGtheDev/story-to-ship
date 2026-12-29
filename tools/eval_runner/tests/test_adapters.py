@@ -16,6 +16,7 @@ from unittest import mock
 
 import tools.eval_runner.adapters as adapters_mod
 from tools.eval_runner.adapters import (
+    OPENCODE_STRIP_ENV_VARS,
     AdapterError,
     AgyAdapter,
     ClaudeAdapter,
@@ -24,7 +25,10 @@ from tools.eval_runner.adapters import (
     OpenCodeAdapter,
     RunOptions,
     UnsupportedAdapterError,
+    build_opencode_xdg_env,
+    exclude_paths_from_git,
     get_adapter,
+    is_http_status,
     is_rate_limited,
     list_adapters,
     register_adapter,
@@ -40,7 +44,7 @@ from tools.eval_runner.contracts import (
     ToolInvocation,
 )
 from tools.eval_runner.graders import evaluate_grader
-from tools.eval_runner.scaffold import StagedWorkspace
+from tools.eval_runner.scaffold import StagedWorkspace, remove_tree
 
 
 class FakeHarnessAdapter(HarnessAdapter):
@@ -4224,6 +4228,104 @@ class TestOpenCodeAdapter(_AdapterFixtureMixin, unittest.TestCase):
         self.assertEqual(trace.timed_out, expected_timed_out)
         self.assertEqual(trace.exit_status, expected_exit_status)
         self.assertEqual(trace.rate_limited, expected_rate_limited)
+
+    def test_OpenCodeAdapter_RunWithRawAllowEnvConfigFalse_ExplicitStagesConfigAndNoneIgnoresEnv(
+        self,
+    ) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        repo_root = self._make_repo_root(root)
+        env_config = root / "env-opencode.json"
+        env_config.write_text('{"source": "env"}\n', encoding="utf-8")
+        explicit_config = root / "explicit-opencode.json"
+        expected_explicit_text = '{"source": "explicit"}\n'
+        explicit_config.write_text(expected_explicit_text, encoding="utf-8")
+        expected_stdout_lines = self._golden_opencode_lines()
+        expected_stderr = "opencode stderr line\n"
+        cli_path = self._make_python_cli(
+            root / "bin" / "opencode",
+            expected_stdout_lines,
+            stderr_text=expected_stderr,
+        )
+        adapter = OpenCodeAdapter()
+
+        # Act & Assert: explicit opencode_config still stages opencode.json when allow_env_config=False
+        with self.subTest(case="explicit_opencode_config_with_allow_env_config_false"):
+            staged_explicit = self._make_staged_workspace(root / "explicit-run")
+            options_explicit = RunOptions(
+                repo_root=repo_root,
+                timeout_seconds=60,
+                binary_path=str(cli_path),
+                opencode_config=str(explicit_config),
+            )
+            with mock.patch.dict(os.environ, {"EVAL_OPENCODE_CONFIG": str(env_config)}):
+                trace, stdout_text, stderr_text = adapter.run_with_raw(
+                    self._make_case(),
+                    staged_explicit,
+                    "with",
+                    options_explicit,
+                    allow_env_config=False,
+                )
+            self.assertEqual(
+                (staged_explicit.workspace_dir / "opencode.json").read_text(encoding="utf-8"),
+                expected_explicit_text,
+            )
+            self.assertEqual(trace.exit_status, 0)
+            self.assertEqual(stdout_text.splitlines(), expected_stdout_lines)
+            self.assertEqual(stderr_text, expected_stderr)
+
+        # Act & Assert: opencode_config=None ignores EVAL_OPENCODE_CONFIG when allow_env_config=False
+        with self.subTest(case="none_opencode_config_with_allow_env_config_false"):
+            staged_none = self._make_staged_workspace(root / "none-run")
+            options_none = RunOptions(
+                repo_root=repo_root,
+                timeout_seconds=60,
+                binary_path=str(cli_path),
+                opencode_config=None,
+            )
+            with mock.patch.dict(os.environ, {"EVAL_OPENCODE_CONFIG": str(env_config)}):
+                trace, stdout_text, stderr_text = adapter.run_with_raw(
+                    self._make_case(),
+                    staged_none,
+                    "with",
+                    options_none,
+                    allow_env_config=False,
+                )
+            self.assertFalse((staged_none.workspace_dir / "opencode.json").exists())
+            self.assertEqual(trace.exit_status, 0)
+            self.assertEqual(stdout_text.splitlines(), expected_stdout_lines)
+            self.assertEqual(stderr_text, expected_stderr)
+
+    def test_PublicIsolationHelpers_ExportedFromAdaptersAndScaffold_MatchExpectedBehavior(
+        self,
+    ) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        workspace_dir = root / "workspace"
+        (workspace_dir / ".git").mkdir(parents=True)
+        home_dir = root / "home"
+        home_dir.mkdir()
+        prune_dir = root / "to-remove"
+        prune_dir.mkdir()
+        (prune_dir / "note.txt").write_text("temp", encoding="utf-8")
+
+        # Act
+        exclude_paths_from_git(workspace_dir, (".opencode/", "opencode.json"))
+        xdg_env = build_opencode_xdg_env(home_dir)
+        remove_tree(prune_dir)
+
+        # Assert
+        self.assertEqual(OPENCODE_STRIP_ENV_VARS, adapters_mod._OPENCODE_STRIP_ENV_VARS)
+        self.assertTrue(is_http_status(429))
+        self.assertFalse(is_http_status(True))
+        self.assertEqual(
+            (workspace_dir / ".git" / "info" / "exclude").read_text(encoding="utf-8").splitlines(),
+            [".opencode/", "opencode.json"],
+        )
+        self.assertTrue(Path(xdg_env["XDG_CONFIG_HOME"]).is_dir())
+        self.assertFalse(prune_dir.exists())
+        self.assertNotIn("raw_output", adapters_mod._execute_harness.__code__.co_varnames)
+        self.assertTrue(callable(adapters_mod._execute_harness_with_raw))
 
 
 class TestRateLimitDetection(unittest.TestCase):

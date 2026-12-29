@@ -1699,6 +1699,105 @@ class TestSkillTransferMainCli(unittest.TestCase):
             self.assertNotIn(_SECRET_TOKEN, stderr)
             self.assertNotIn("tok-", stderr)
 
+    def test_Main_MissingPromptFileWithSecret_RedactsSecretAndCoercesAsciiOnStderr(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            # Arrange
+            root = Path(tmp)
+            _starter_dir, reference_dir = _make_reference_workspace(root)
+            skill_path = _make_clean_skill(root)
+            missing_prompt = root / f"missing-{_SECRET_TOKEN}-\u00e9.txt"
+            argv = [
+                "--skill-path",
+                str(skill_path),
+                "--prompt-file",
+                str(missing_prompt),
+                "--reference-dir",
+                str(reference_dir),
+                "--check-cmd",
+                "true",
+            ]
+
+            # Act
+            with mock.patch.dict(
+                os.environ,
+                {"MY_TEST_API_TOKEN": _SECRET_TOKEN},
+                clear=False,
+            ):
+                exit_code, _stdout, stderr = _invoke_main_capturing(argv)
+
+            # Assert
+            self.assertEqual(exit_code, 2)
+            self.assertIn("prompt file does not exist", stderr)
+            self.assertIn(REDACTED, stderr)
+            self.assertNotIn(_SECRET_TOKEN, stderr)
+            self.assertNotIn("tok-", stderr)
+            self.assertEqual(stderr, stderr.encode("ascii").decode("ascii"))
+            self.assertIn("?", stderr)
+
+    def test_Main_NoneStreams_HandlesErrorAndSummaryWithoutCrashing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            # Arrange
+            root = Path(tmp)
+            host_home = root / "host-home"
+            host_home.mkdir(parents=True, exist_ok=True)
+            starter_dir, reference_dir = _make_reference_workspace(root)
+            skill_name = "target-skill"
+            skill_path = _make_clean_skill(root, skill_name=skill_name)
+            fake_opencode = _make_fake_opencode_binary(
+                root / "bin" / "opencode",
+                expected_skill_name=skill_name,
+                host_home=host_home,
+            )
+            check_cmd = (
+                f'"{sys.executable}" -c '
+                '"from pathlib import Path; import sys; '
+                f"p = Path({_SOLUTION_FILENAME!r}); "
+                f"sys.exit(0 if p.is_file() and p.read_text(encoding='utf-8') == {_SOLUTION_CONTENT!r} else 1)\""
+            )
+            error_argv = [
+                "--skill-path",
+                str(skill_path),
+                "--prompt-file",
+                str(root / "missing-prompt.txt"),
+                "--reference-dir",
+                str(reference_dir),
+                "--check-cmd",
+                "true",
+            ]
+            pass_argv = [
+                "--skill-path",
+                str(skill_path),
+                "--prompt",
+                "Produce answer.txt with 42.",
+                "--reference-dir",
+                str(reference_dir),
+                "--starter-dir",
+                str(starter_dir),
+                "--check-cmd",
+                check_cmd,
+                "--binary-path",
+                str(fake_opencode),
+                "--trials",
+                "1",
+                "--base-tmp",
+                str(root / "tmp"),
+            ]
+
+            # Act
+            with (
+                mock.patch.object(sys, "stderr", None),
+                mock.patch.object(sys, "stdout", None),
+            ):
+                error_code = main(error_argv)
+                with mock.patch.dict(os.environ, {"HOME": str(host_home)}, clear=False):
+                    pass_code = main(pass_argv)
+
+            # Assert
+            self.assertEqual(error_code, 2)
+            self.assertEqual(pass_code, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

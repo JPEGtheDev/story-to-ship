@@ -909,6 +909,8 @@ def _build_arg_parser() -> argparse.ArgumentParser:
 
 def _write_redacted_ascii(stream: Any, text: str) -> None:
     """Redact text before coercing to pure ASCII and writing to stream."""
+    if stream is None:
+        return
     stream.write(_to_ascii(redact_text(text)))
 
 

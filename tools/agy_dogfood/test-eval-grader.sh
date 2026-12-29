@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Unit and fixture tests for tools/agy_dogfood/grade_translation.py.
 # Run: bash tools/agy_dogfood/test-eval-grader.sh  (exit 0 all pass, 1 any fail)
+# The test functions are invoked indirectly through run_case, so shellcheck reports them as unreachable (SC2317).
+# shellcheck disable=SC2317
 set -uo pipefail
 
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE

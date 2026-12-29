@@ -28,7 +28,8 @@ what the runner writes and prints.
 | Runner error lines, notices and argument parser output | Free text |
 | `eval_audit` output | Free text |
 | `grader_selftest` output | Free text |
-| `trace_extractor` output (Markdown transcripts, summaries, errors, and argument parser output) | Free text, plus host home directory paths |
+| `trace_extractor` output (Markdown transcripts, summaries, and errors) | Free text, plus host home directory paths |
+| `trace_extractor` argument parser output | Free text |
 | `skill_transfer` output (summaries, errors, argument parser output, and JSON report) | Free text on streams and errors; free text on every JSON string and key |
 | Uncaught tracebacks, chained exceptions included | Free text |
 | Error for a process supervisor that ends without a result | Free text |
@@ -55,9 +56,9 @@ type, and message.
 
 `skill_transfer` writes trial Markdown transcripts through `trace_extractor`,
 applies the free-text rule to every string and dictionary key in its
-`--output-json` report, and passes command-line interface standard output and
-error lines through the free-text redaction rule (`redact_text`) before
-pure-ASCII conversion.
+`--output-json` report, passes command-line interface summaries and error lines
+through the free-text redaction rule (`redact_text`) before pure-ASCII
+conversion, and wraps argument-parser output in `RedactingStream`.
 
 ## Structured data
 

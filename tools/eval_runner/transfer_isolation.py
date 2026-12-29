@@ -11,28 +11,35 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .adapters import (
-    _OPENCODE_STRIP_ENV_VARS,
-    _build_opencode_xdg_env,
-    _exclude_paths_from_git,
+    OPENCODE_STRIP_ENV_VARS,
+    build_opencode_xdg_env,
+    exclude_paths_from_git,
     resolve_opencode_config_path,
 )
 from .contracts import CanonicalTrace, ToolInvocation, build_isolated_child_env
-from .scaffold import StagedWorkspace, _remove_tree
+from .scaffold import StagedWorkspace, remove_tree
 
 _DEFAULT_SKILL_NAME = "candidate-skill"
 _TRIAL_DIR_PREFIX = "transfer-trial-"
-_STRIP_ENV_VARS: tuple[str, ...] = (
-    *_OPENCODE_STRIP_ENV_VARS,
+EXTRA_STRIP_ENV_VARS: tuple[str, ...] = (
     "EVAL_OPENCODE_CONFIG",
     "XDG_CONFIG_DIRS",
     "XDG_DATA_DIRS",
     "CLAUDE_CONFIG_DIR",
+)
+STRIP_ENV_VARS: tuple[str, ...] = (*OPENCODE_STRIP_ENV_VARS, *EXTRA_STRIP_ENV_VARS)
+_EXPECTED_XDG_SUBDIRS: tuple[tuple[str, str], ...] = (
+    ("XDG_DATA_HOME", "data"),
+    ("XDG_STATE_HOME", "state"),
+    ("XDG_CACHE_HOME", "cache"),
+    ("STS_STATE_DIR", "sts-state"),
 )
 _WORKSPACE_STRIP_REL_PATHS: tuple[str, ...] = (
     ".agents",
     ".claude",
     ".opencode",
     "opencode.json",
+    "opencode/plugin.ts",
 )
 _HOME_FORBIDDEN_REL_PATHS: tuple[str, ...] = (
     ".agents",
@@ -51,7 +58,7 @@ _MULTI_DOT_RE = re.compile(r"\.{2,}")
 _MULTI_DASH_RE = re.compile(r"-{2,}")
 _FORBIDDEN_TRACE_PATH_RE = re.compile(
     r"(?:^|[/\s\"'=:<(,])"
-    r"(?:\.claude/skills|\.agents/skills|\.config/opencode|opencode/plugin\.ts)"
+    r"(?:\.claude/skills|\.agents/skills|\.config/opencode|\.opencode/plugins|opencode/plugin\.ts)"
     r"(?=$|[/\s\"':;|&),])"
 )
 _SKILL_MD_TOKEN_RE = re.compile(r"[^\s\"';|&<>()]+/SKILL\.md$|^SKILL\.md$")
@@ -83,10 +90,14 @@ def _extract_frontmatter_skill_name(skill_path: Path) -> str | None:
         return None
     if not lines or lines[0].strip() != "---":
         return None
-    for line in lines[1:]:
-        if line.strip() == "---":
-            break
-        match = _FRONTMATTER_NAME_RE.match(line.strip())
+    closing_idx = next(
+        (idx for idx in range(1, len(lines)) if lines[idx].strip() == "---"),
+        None,
+    )
+    if closing_idx is None:
+        return None
+    for line in lines[1:closing_idx]:
+        match = _FRONTMATTER_NAME_RE.match(line.rstrip("\r\n"))
         if match is None:
             continue
         raw_value = match.group(1).strip()
@@ -123,13 +134,13 @@ def _remove_path_if_present(target: Path) -> None:
     if target.is_symlink() or target.is_file():
         target.unlink()
     elif os.path.lexists(target):
-        _remove_tree(target)
+        remove_tree(target)
 
 
 def _exclude_from_git_if_repo(workspace_dir: Path, patterns: tuple[str, ...]) -> None:
     """Add patterns to .git/info/exclude when workspace_dir is a git checkout."""
     if (workspace_dir / ".git").is_dir():
-        _exclude_paths_from_git(workspace_dir, patterns)
+        exclude_paths_from_git(workspace_dir, patterns)
 
 
 def _create_trial_run_root(base_tmp: Path | None) -> Path:
@@ -168,8 +179,7 @@ def _stage_opencode_config(workspace_dir: Path, opencode_config: str | None) -> 
     if opencode_config is None:
         return False
     config_src = resolve_opencode_config_path(opencode_config)
-    if config_src is None:
-        return False
+    assert config_src is not None
     config_dst = workspace_dir / "opencode.json"
     if config_src.resolve() != config_dst.resolve():
         shutil.copy2(config_src, config_dst)
@@ -180,7 +190,7 @@ def _stage_opencode_config(workspace_dir: Path, opencode_config: str | None) -> 
 def _build_clean_trial_env(home_dir: Path, xdg_env: dict[str, str]) -> dict[str, str]:
     """Build an isolated child environment with host OpenCode and agent variables stripped."""
     env = build_isolated_child_env(home_dir)
-    for key in _STRIP_ENV_VARS:
+    for key in STRIP_ENV_VARS:
         env.pop(key, None)
     env.update(xdg_env)
     return env
@@ -206,7 +216,7 @@ def stage_clean_opencode_trial(
 
         _prepare_trial_workspace(workspace_dir, starter_dir)
         bin_dir.mkdir(parents=True, exist_ok=True)
-        xdg_env = _build_opencode_xdg_env(home_dir)
+        xdg_env = build_opencode_xdg_env(home_dir)
         candidate_skill_name, candidate_skill_path = _stage_candidate_skill(
             workspace_dir, src_skill
         )
@@ -227,7 +237,7 @@ def stage_clean_opencode_trial(
             opencode_config_staged=opencode_config_staged,
         )
     except Exception:
-        _remove_tree(run_root)
+        remove_tree(run_root)
         raise
 
 
@@ -272,7 +282,12 @@ def _collect_env_violations(trial: CleanRoomTrialEnv) -> list[str]:
         violations.append("trial env HOME does not match staged home_dir")
     if trial.env.get("XDG_CONFIG_HOME") != str(trial.xdg_config_home):
         violations.append("trial env XDG_CONFIG_HOME does not match xdg_config_home")
-    for var in _STRIP_ENV_VARS:
+    xdg_root = trial.staged.home_dir / ".xdg"
+    for var, subdir in _EXPECTED_XDG_SUBDIRS:
+        expected_dir = str(xdg_root / subdir)
+        if trial.env.get(var) != expected_dir:
+            violations.append(f"trial env {var} does not match {expected_dir}")
+    for var in STRIP_ENV_VARS:
         if var in trial.env:
             violations.append(f"stripped env var present in trial env: {var}")
     return violations

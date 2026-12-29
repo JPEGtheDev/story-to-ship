@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import re
@@ -907,8 +908,8 @@ def _build_arg_parser() -> argparse.ArgumentParser:
 
 
 def _write_redacted_ascii(stream: Any, text: str) -> None:
-    """Redact text before coercing to pure ASCII and writing via RedactingStream."""
-    RedactingStream(stream).write(_to_ascii(redact_text(text)))
+    """Redact text before coercing to pure ASCII and writing to stream."""
+    stream.write(_to_ascii(redact_text(text)))
 
 
 def _write_cli_error(message: str) -> None:
@@ -961,7 +962,10 @@ def _write_output_json(output_path: Path, report: TransferReport) -> None:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """CLI entry point for skill transfer verification."""
-    args = _build_arg_parser().parse_args(argv)
+    out = RedactingStream(sys.stdout) if sys.stdout is not None else sys.stdout
+    err = RedactingStream(sys.stderr) if sys.stderr is not None else sys.stderr
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        args = _build_arg_parser().parse_args(argv)
     try:
         config = _build_config_from_args(args)
     except (ValueError, FileNotFoundError, NotADirectoryError, OSError, UnicodeDecodeError) as exc:

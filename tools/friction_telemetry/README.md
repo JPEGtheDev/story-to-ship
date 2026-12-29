@@ -297,11 +297,15 @@ original-path entry from `-z` output and check the destination path.
   status is scoped to that subdirectory (`-- .`), while reported paths
   remain relative to the git top-level directory.
 - `--allowed PATH`: repeatable allowed file or directory path. Relative
-  paths resolve relative to `--repo`, and absolute paths resolve by real
-  path; in both cases, the resolved path must stay inside the git
-  top-level directory. Matching uses segment boundaries: `--allowed src`
-  matches `src` and `src/file.py`, not `src_extra/file.py` (`.` allows
-  the whole repository).
+  `--allowed` paths are normalized lexically relative to `--repo`
+  (symlink components in a relative `--allowed` path are not
+  dereferenced), while absolute `--allowed` paths resolve by real path;
+  in both cases, the normalized path must stay inside the git top-level
+  directory. Matching uses segment boundaries: `--allowed src` matches
+  `src` and `src/file.py`, not `src_extra/file.py` (`.` allows the
+  inspected `--repo` directory -- the whole repository when `--repo` is
+  the git top-level, or that subdirectory when `--repo` points inside
+  one).
 - `--stray-limit N`: non-negative integer threshold before an alert
   fires (default `5`). An alert fires when `stray_count > stray_limit`.
 - `--json`: emit a single canonical JSON object instead of text.

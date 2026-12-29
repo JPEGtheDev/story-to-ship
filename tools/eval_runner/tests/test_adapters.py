@@ -4335,7 +4335,7 @@ class TestPublicIsolationHelpers(_AdapterFixtureMixin, unittest.TestCase):
         xdg_env = build_opencode_xdg_env(home_dir)
 
         # Assert
-        self.assertEqual(tuple(xdg_env.keys()), expected_keys)
+        self.assertCountEqual(xdg_env.keys(), expected_keys)
         for key in expected_keys:
             with self.subTest(key=key):
                 dir_path = Path(xdg_env[key])

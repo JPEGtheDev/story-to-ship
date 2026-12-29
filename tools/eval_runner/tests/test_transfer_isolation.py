@@ -13,6 +13,8 @@ from tools.eval_runner.adapters import OPENCODE_STRIP_ENV_VARS
 from tools.eval_runner.contracts import CanonicalTrace, ToolInvocation
 from tools.eval_runner.scaffold import StagedWorkspace
 from tools.eval_runner.transfer_isolation import (
+    EXTRA_STRIP_ENV_VARS,
+    STRIP_ENV_VARS,
     CleanRoomTrialEnv,
     detect_host_skill_leakage,
     resolve_candidate_skill_name,
@@ -385,16 +387,50 @@ class TestStageCleanOpencodeTrial(unittest.TestCase):
     def test_StageCleanOpencodeTrial_SharedStripEnvExports_CombineOpencodeAndExtraVars(
         self,
     ) -> None:
-        from tools.eval_runner import transfer_isolation
+        expected_extra_vars = (
+            "EVAL_OPENCODE_CONFIG",
+            "XDG_CONFIG_DIRS",
+            "XDG_DATA_DIRS",
+            "CLAUDE_CONFIG_DIR",
+        )
+        self.assertEqual(EXTRA_STRIP_ENV_VARS, expected_extra_vars)
+        self.assertEqual(
+            STRIP_ENV_VARS,
+            (*OPENCODE_STRIP_ENV_VARS, *EXTRA_STRIP_ENV_VARS),
+        )
 
-        self.assertEqual(
-            transfer_isolation.EXTRA_STRIP_ENV_VARS,
-            ("EVAL_OPENCODE_CONFIG", "XDG_CONFIG_DIRS", "XDG_DATA_DIRS", "CLAUDE_CONFIG_DIR"),
-        )
-        self.assertEqual(
-            transfer_isolation.STRIP_ENV_VARS,
-            (*OPENCODE_STRIP_ENV_VARS, *transfer_isolation.EXTRA_STRIP_ENV_VARS),
-        )
+    def test_StageCleanOpencodeTrial_SymlinkedOpencodeDir_PreservesHostPluginAndFailsIsolation(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            # Arrange
+            root = Path(tmp)
+            host_opencode_dir = root / "host_opencode"
+            host_plugin_content = "export const host = true;\n"
+            host_plugin = _write_file(host_opencode_dir / "plugin.ts", host_plugin_content)
+            starter_dir = root / "starter"
+            starter_dir.mkdir(parents=True, exist_ok=True)
+            (starter_dir / "opencode").symlink_to(host_opencode_dir)
+
+            candidate_skill = _write_file(
+                root / "candidate" / "SKILL.md",
+                "---\nname: symlink-test-skill\n---\nInstructions.\n",
+            )
+            base_tmp = root / "staging"
+            base_tmp.mkdir(parents=True, exist_ok=True)
+            expected_violation = "forbidden state in workspace_dir: opencode/plugin.ts"
+
+            # Act
+            trial = stage_clean_opencode_trial(
+                candidate_skill,
+                starter_dir=starter_dir,
+                base_tmp=base_tmp,
+            )
+
+            # Assert
+            self.assertTrue(host_plugin.exists())
+            self.assertEqual(host_plugin.read_text(encoding="utf-8"), host_plugin_content)
+            self.assertIn(expected_violation, verify_clean_room_isolation(trial))
 
     def test_StageCleanOpencodeTrial_ExplicitOpencodeConfig_StagesConfigAndPassesVerification(
         self,

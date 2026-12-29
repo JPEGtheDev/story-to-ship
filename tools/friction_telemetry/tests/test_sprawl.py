@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 TESTS_DIR = os.path.dirname(os.path.abspath(__file__))
 TOOL_DIR = os.path.dirname(TESTS_DIR)
@@ -62,6 +63,18 @@ class SprawlTests(unittest.TestCase):
             timeout=30,
         )
         return result.stdout
+
+    def _fake_git_status_run(self, status_stdout: bytes):
+        real_run = subprocess.run
+
+        def fake_run(cmd, *args, **kwargs):
+            if "status" in cmd and "--porcelain" in cmd:
+                return subprocess.CompletedProcess(
+                    cmd, 0, stdout=status_stdout, stderr=b""
+                )
+            return real_run(cmd, *args, **kwargs)
+
+        return fake_run
 
     def _write_file(self, root: str, rel_path: str, content: str = "x\n") -> str:
         path = os.path.join(root, rel_path)
@@ -831,44 +844,88 @@ class SprawlTests(unittest.TestCase):
         self.assertEqual(u_err, expected_err)
         self.assertEqual(json.loads(u_out), expected_unborn)
 
-    def test_ParsePorcelainZ_CopyRecord_ExtractsDestinationPath(self) -> None:
+    def test_Sprawl_CopyRecord_ExtractsDestinationPath(self) -> None:
         # Arrange
+        repo = self._init_repo("copy_rec_repo", commit_files={"old.txt": "x\n"})
         sprawl_mod = self._sprawl_module()
-        raw = b"C  new.txt\x00old.txt\x00"
-        expected_paths = ["new.txt"]
+        fake_run = self._fake_git_status_run(b"C  new.txt\x00old.txt\x00")
+        expected_code = 0
+        expected_err = ""
+        expected_strays = ["new.txt"]
 
         # Act
-        paths = sprawl_mod._parse_porcelain_z(raw)
+        with unittest.mock.patch.object(
+            sprawl_mod.subprocess, "run", side_effect=fake_run
+        ):
+            code, out, err = self._run_sprawl(["--repo", repo, "--json"])
 
         # Assert
-        self.assertEqual(paths, expected_paths)
+        self.assertEqual(code, expected_code, err)
+        self.assertEqual(err, expected_err)
+        self.assertEqual(json.loads(out)["stray_files"], expected_strays)
 
-    def test_ParsePorcelainZ_TruncatedCopyRecord_RaisesInputError(self) -> None:
+    def test_Sprawl_TruncatedCopyRecord_RaisesInputError(self) -> None:
         # Arrange
+        repo = self._init_repo("trunc_copy_repo")
         sprawl_mod = self._sprawl_module()
         schema_mod = self._load_module("ft_schema")
-        raw = b"C  new.txt\x00"
+        fake_run = self._fake_git_status_run(b"C  new.txt\x00")
         expected_fragment = "truncated rename/copy"
 
         # Act
-        with self.assertRaises(schema_mod.InputError) as ctx:
-            sprawl_mod._parse_porcelain_z(raw)
+        with unittest.mock.patch.object(
+            sprawl_mod.subprocess, "run", side_effect=fake_run
+        ):
+            with self.assertRaises(schema_mod.InputError) as ctx:
+                sprawl_mod.count_sprawl(repo, [], 5)
 
         # Assert
         self.assertIn(expected_fragment, str(ctx.exception))
 
-    def test_ParsePorcelainZ_MalformedHeader_RaisesInputError(self) -> None:
+    def test_Sprawl_MalformedStatusHeader_RaisesInputError(self) -> None:
         # Arrange
+        repo = self._init_repo("bad_header_repo")
         sprawl_mod = self._sprawl_module()
         schema_mod = self._load_module("ft_schema")
-        raw = b"MMxbad.txt\x00"
+        fake_run = self._fake_git_status_run(b"MMxbad.txt\x00")
         expected_fragment = "unexpected git status"
 
         # Act
-        with self.assertRaises(schema_mod.InputError) as ctx:
-            sprawl_mod._parse_porcelain_z(raw)
+        with unittest.mock.patch.object(
+            sprawl_mod.subprocess, "run", side_effect=fake_run
+        ):
+            with self.assertRaises(schema_mod.InputError) as ctx:
+                sprawl_mod.count_sprawl(repo, [], 5)
 
         # Assert
+        self.assertIn(expected_fragment, str(ctx.exception))
+
+    def test_Sprawl_NulByteAllowedPath_ExitsTwoAndRaisesInputError(self) -> None:
+        # Arrange
+        repo = self._init_repo("nul_allowed_repo")
+        sprawl_mod = self._sprawl_module()
+        schema_mod = self._load_module("ft_schema")
+        bad_allowed = "/bad\x00path"
+        expected_code = 2
+        expected_out = ""
+        expected_err_prefix = "friction-telemetry: error:"
+        expected_fragment = "invalid allowed path"
+        expected_traceback = "Traceback"
+
+        # Act
+        code, out, err = self._run_sprawl(
+            ["--repo", repo, "--allowed", bad_allowed]
+        )
+        with self.assertRaises(schema_mod.InputError) as ctx:
+            sprawl_mod.count_sprawl(repo, [bad_allowed], 5)
+
+        # Assert
+        self.assertEqual(code, expected_code, err)
+        self.assertEqual(out, expected_out)
+        self.assertIn(expected_err_prefix, err)
+        self.assertIn(expected_fragment, err)
+        self.assertTrue(err.isascii())
+        self.assertNotIn(expected_traceback, err)
         self.assertIn(expected_fragment, str(ctx.exception))
 
     def test_Sprawl_AddParserAndRunSeam_ExecutesSubcommand(self) -> None:
@@ -894,6 +951,32 @@ class SprawlTests(unittest.TestCase):
         self.assertEqual(
             json.loads(out.getvalue())["stray_count"], expected_count
         )
+
+    def test_Sprawl_MtimeBumpOnly_DoesNotModifyGitIndex(self) -> None:
+        # Arrange
+        repo = self._init_repo(
+            "index_ro_repo", commit_files={"tracked.txt": "ok\n"}
+        )
+        tracked = os.path.join(repo, "tracked.txt")
+        st = os.stat(tracked)
+        os.utime(tracked, (st.st_atime, st.st_mtime + 10))
+        index_path = os.path.join(repo, ".git", "index")
+        with open(index_path, "rb") as handle:
+            index_before = handle.read()
+        expected_code = 0
+        expected_err = ""
+        expected_stray_count = 0
+
+        # Act
+        code, out, err = self._run_sprawl(["--repo", repo, "--json"])
+        with open(index_path, "rb") as handle:
+            index_after = handle.read()
+
+        # Assert
+        self.assertEqual(code, expected_code, err)
+        self.assertEqual(err, expected_err)
+        self.assertEqual(json.loads(out)["stray_count"], expected_stray_count)
+        self.assertEqual(index_after, index_before)
 
 
 if __name__ == "__main__":

@@ -30,7 +30,7 @@ def _run_git(repo_path: str, args: list[str]) -> bytes:
     """Run a read-only git command in repo_path and return raw stdout bytes."""
     try:
         proc = subprocess.run(
-            ["git", "-C", repo_path, *args],
+            ["git", "--no-optional-locks", "-C", repo_path, *args],
             capture_output=True,
             check=False,
         )

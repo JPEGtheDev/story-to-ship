@@ -388,11 +388,10 @@ class ValidateEventTests(FrictionTelemetryTestCase):
                 event = valid_event()
                 event["kind"] = "review"
                 event.update(fields)
-                expected = expected_problems
                 # Act
                 problems = schema.validate_event(event)
                 # Assert
-                self.assertEqual(problems, expected)
+                self.assertEqual(problems, expected_problems)
 
 
 class ValidateClaimTests(FrictionTelemetryTestCase):

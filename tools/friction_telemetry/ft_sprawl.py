@@ -83,16 +83,15 @@ def _normalize_one_allowed(
     """Validate and normalize one allowed path relative to git toplevel."""
     if not isinstance(raw, str) or not raw.strip():
         raise InputError("allowed path must not be empty")
-    posix_raw = raw.replace("\\", "/")
-    if os.path.isabs(raw) or posix_raw.startswith("/"):
+    if os.path.isabs(raw):
         return _normalize_abs_allowed(raw, toplevel_bytes)
 
-    rel_norm = posixpath.normpath(posix_raw)
-    if _escapes_root(rel_norm):
-        raise InputError(f"allowed path escapes repository: {raw}")
+    rel_raw = raw if os.sep == "/" else raw.replace(os.sep, "/")
+    rel_norm = posixpath.normpath(rel_raw)
     if repo_prefix == ".":
-        return rel_norm
-    combined = posixpath.normpath(posixpath.join(repo_prefix, rel_norm))
+        combined = rel_norm
+    else:
+        combined = posixpath.normpath(posixpath.join(repo_prefix, rel_norm))
     if _escapes_root(combined):
         raise InputError(f"allowed path escapes repository: {raw}")
     return combined

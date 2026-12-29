@@ -102,37 +102,266 @@ class SprawlTests(unittest.TestCase):
             )
         return repo
 
-    def _check_invalid_cli_flags_and_paths(self) -> None:
-        valid_repo = self._init_repo("invalid_repo")
+    def test_Sprawl_NegativeStrayLimit_ExitsTwo(self) -> None:
+        # Arrange
+        repo = self._init_repo("neg_limit_repo")
+        expected_code = 2
+        expected_out = ""
+        expected_err_prefix = "friction-telemetry: error:"
+        expected_traceback = "Traceback"
+
+        # Act
+        code, out, err = self._run_sprawl(
+            ["--repo", repo, "--stray-limit", "-1"]
+        )
+
+        # Assert
+        self.assertEqual(code, expected_code, err)
+        self.assertEqual(out, expected_out)
+        self.assertIn(expected_err_prefix, err)
+        self.assertTrue(err.isascii())
+        self.assertNotIn(expected_traceback, err)
+
+    def test_Sprawl_NonIntStrayLimit_ExitsTwo(self) -> None:
+        # Arrange
+        repo = self._init_repo("nonint_limit_repo")
+        expected_code = 2
+        expected_out = ""
+        expected_err_prefix = "friction-telemetry: error:"
+        expected_traceback = "Traceback"
+
+        # Act
+        code, out, err = self._run_sprawl(
+            ["--repo", repo, "--stray-limit", "abc"]
+        )
+
+        # Assert
+        self.assertEqual(code, expected_code, err)
+        self.assertEqual(out, expected_out)
+        self.assertIn(expected_err_prefix, err)
+        self.assertTrue(err.isascii())
+        self.assertNotIn(expected_traceback, err)
+
+    def test_CountSprawl_BoolStrayLimit_RaisesInputError(self) -> None:
+        # Arrange
+        repo = self._init_repo("bool_limit_repo")
+        sprawl_mod = self._sprawl_module()
+        schema_mod = self._load_module("ft_schema")
+        expected_fragment = "stray_limit"
+
+        # Act
+        with self.assertRaises(schema_mod.InputError) as ctx:
+            sprawl_mod.count_sprawl(repo, [], True)
+
+        # Assert
+        self.assertIn(expected_fragment, str(ctx.exception))
+
+    def test_Sprawl_EmptyAllowedPath_ExitsTwo(self) -> None:
+        # Arrange
+        repo = self._init_repo("empty_allowed_repo")
+        expected_code = 2
+        expected_out = ""
+        expected_err_prefix = "friction-telemetry: error:"
+        expected_traceback = "Traceback"
+
+        # Act
+        code, out, err = self._run_sprawl(
+            ["--repo", repo, "--allowed", ""]
+        )
+
+        # Assert
+        self.assertEqual(code, expected_code, err)
+        self.assertEqual(out, expected_out)
+        self.assertIn(expected_err_prefix, err)
+        self.assertTrue(err.isascii())
+        self.assertNotIn(expected_traceback, err)
+
+    def test_Sprawl_WhitespaceAllowedPath_ExitsTwo(self) -> None:
+        # Arrange
+        repo = self._init_repo("ws_allowed_repo")
+        expected_code = 2
+        expected_out = ""
+        expected_err_prefix = "friction-telemetry: error:"
+        expected_traceback = "Traceback"
+
+        # Act
+        code, out, err = self._run_sprawl(
+            ["--repo", repo, "--allowed", "  "]
+        )
+
+        # Assert
+        self.assertEqual(code, expected_code, err)
+        self.assertEqual(out, expected_out)
+        self.assertIn(expected_err_prefix, err)
+        self.assertTrue(err.isascii())
+        self.assertNotIn(expected_traceback, err)
+
+    def test_Sprawl_EscapingAllowedPath_ExitsTwo(self) -> None:
+        # Arrange
+        repo = self._init_repo("esc_allowed_repo")
+        expected_code = 2
+        expected_out = ""
+        expected_err_prefix = "friction-telemetry: error:"
+        expected_traceback = "Traceback"
+
+        # Act
+        code, out, err = self._run_sprawl(
+            ["--repo", repo, "--allowed", "../outside"]
+        )
+
+        # Assert
+        self.assertEqual(code, expected_code, err)
+        self.assertEqual(out, expected_out)
+        self.assertIn(expected_err_prefix, err)
+        self.assertTrue(err.isascii())
+        self.assertNotIn(expected_traceback, err)
+
+    def test_Sprawl_MissingRepo_ExitsTwo(self) -> None:
+        # Arrange
         missing_dir = os.path.join(self._tmp_root, "does_not_exist")
+        expected_code = 2
+        expected_out = ""
+        expected_err_prefix = "friction-telemetry: error:"
+        expected_traceback = "Traceback"
+
+        # Act
+        code, out, err = self._run_sprawl(["--repo", missing_dir])
+
+        # Assert
+        self.assertEqual(code, expected_code, err)
+        self.assertEqual(out, expected_out)
+        self.assertIn(expected_err_prefix, err)
+        self.assertTrue(err.isascii())
+        self.assertNotIn(expected_traceback, err)
+
+    def test_Sprawl_NonGitRepo_ExitsTwo(self) -> None:
+        # Arrange
         non_git_dir = os.path.join(self._tmp_root, "plain_dir")
         os.makedirs(non_git_dir, exist_ok=True)
-        cases = (
-            ("negative_stray_limit", ["--repo", valid_repo, "--stray-limit", "-1"]),
-            ("empty_allowed", ["--repo", valid_repo, "--allowed", ""]),
-            ("whitespace_allowed", ["--repo", valid_repo, "--allowed", "  "]),
-            ("escaping_allowed", ["--repo", valid_repo, "--allowed", "../outside"]),
-            ("missing_repo", ["--repo", missing_dir]),
-            ("non_git_repo", ["--repo", non_git_dir]),
-        )
-        for label, argv in cases:
-            with self.subTest(invalid=label):
-                # Arrange
-                expected_code = 2
-                expected_err_prefix = "friction-telemetry: error:"
-                # Act
-                code, out, err = self._run_sprawl(argv)
-                # Assert
-                self.assertEqual(code, expected_code, err)
-                self.assertEqual(out, "")
-                self.assertIn(expected_err_prefix, err)
-                self.assertTrue(err.isascii())
-                self.assertNotIn("Traceback", err)
+        expected_code = 2
+        expected_out = ""
+        expected_err_prefix = "friction-telemetry: error:"
+        expected_traceback = "Traceback"
 
-    def _check_default_repo_and_stray_limit(self) -> None:
+        # Act
+        code, out, err = self._run_sprawl(["--repo", non_git_dir])
+
+        # Assert
+        self.assertEqual(code, expected_code, err)
+        self.assertEqual(out, expected_out)
+        self.assertIn(expected_err_prefix, err)
+        self.assertTrue(err.isascii())
+        self.assertNotIn(expected_traceback, err)
+
+    def test_Sprawl_RegularFileRepo_ExitsTwo(self) -> None:
+        # Arrange
+        file_repo = self._write_file(self._tmp_root, "not_a_dir.txt", "hi\n")
+        expected_code = 2
+        expected_out = ""
+        expected_err_prefix = "friction-telemetry: error:"
+        expected_traceback = "Traceback"
+
+        # Act
+        code, out, err = self._run_sprawl(["--repo", file_repo])
+
+        # Assert
+        self.assertEqual(code, expected_code, err)
+        self.assertEqual(out, expected_out)
+        self.assertIn(expected_err_prefix, err)
+        self.assertTrue(err.isascii())
+        self.assertNotIn(expected_traceback, err)
+
+    def test_Sprawl_EmptyRepoPath_ExitsTwo(self) -> None:
+        # Arrange
+        expected_code = 2
+        expected_out = ""
+        expected_err_prefix = "friction-telemetry: error:"
+        expected_traceback = "Traceback"
+
+        # Act
+        code, out, err = self._run_sprawl(["--repo", ""])
+
+        # Assert
+        self.assertEqual(code, expected_code, err)
+        self.assertEqual(out, expected_out)
+        self.assertIn(expected_err_prefix, err)
+        self.assertTrue(err.isascii())
+        self.assertNotIn(expected_traceback, err)
+
+    def test_Sprawl_AbsAllowedOutsideRepo_ExitsTwo(self) -> None:
+        # Arrange
+        repo = self._init_repo("abs_out_repo")
+        outside_dir = os.path.join(self._tmp_root, "outside_dir")
+        os.makedirs(outside_dir, exist_ok=True)
+        expected_code = 2
+        expected_out = ""
+        expected_err_prefix = "friction-telemetry: error:"
+        expected_traceback = "Traceback"
+
+        # Act
+        code, out, err = self._run_sprawl(
+            ["--repo", repo, "--allowed", outside_dir]
+        )
+
+        # Assert
+        self.assertEqual(code, expected_code, err)
+        self.assertEqual(out, expected_out)
+        self.assertIn(expected_err_prefix, err)
+        self.assertTrue(err.isascii())
+        self.assertNotIn(expected_traceback, err)
+
+    def test_Sprawl_AbsAllowedSymlinkOutsideRepo_ExitsTwo(self) -> None:
+        # Arrange
+        repo = self._init_repo("abs_symlink_repo")
+        outside_dir = os.path.join(self._tmp_root, "symlink_target")
+        os.makedirs(outside_dir, exist_ok=True)
+        link_path = os.path.join(repo, "escape_link")
+        os.symlink(outside_dir, link_path)
+        expected_code = 2
+        expected_out = ""
+        expected_err_prefix = "friction-telemetry: error:"
+        expected_traceback = "Traceback"
+
+        # Act
+        code, out, err = self._run_sprawl(
+            ["--repo", repo, "--allowed", link_path]
+        )
+
+        # Assert
+        self.assertEqual(code, expected_code, err)
+        self.assertEqual(out, expected_out)
+        self.assertIn(expected_err_prefix, err)
+        self.assertTrue(err.isascii())
+        self.assertNotIn(expected_traceback, err)
+
+    def test_Sprawl_SubdirRepoEscapingRelativeAllowed_ExitsTwo(self) -> None:
+        # Arrange
+        repo = self._init_repo("subdir_esc_repo", commit_files={"base.txt": "ok\n"})
+        subdir = os.path.join(repo, "sub")
+        os.makedirs(subdir, exist_ok=True)
+        expected_code = 2
+        expected_out = ""
+        expected_err_prefix = "friction-telemetry: error:"
+        expected_traceback = "Traceback"
+
+        # Act
+        code, out, err = self._run_sprawl(
+            ["--repo", subdir, "--allowed", "../../outside"]
+        )
+
+        # Assert
+        self.assertEqual(code, expected_code, err)
+        self.assertEqual(out, expected_out)
+        self.assertIn(expected_err_prefix, err)
+        self.assertTrue(err.isascii())
+        self.assertNotIn(expected_traceback, err)
+
+    def test_Sprawl_DefaultRepoAndStrayLimit_UsesCwdAndLimitFive(self) -> None:
         # Arrange
         repo = self._init_repo("default_repo", commit_files={"base.txt": "ok\n"})
         self._write_file(repo, "stray.txt")
+        expected_code = 0
+        expected_err = ""
         expected = {
             "repo": os.path.realpath(repo),
             "stray_limit": 5,
@@ -142,18 +371,20 @@ class SprawlTests(unittest.TestCase):
             "stray_files": ["stray.txt"],
         }
         saved_cwd = os.getcwd()
+
         # Act
         try:
             os.chdir(repo)
             code, out, err = self._run_sprawl(["--json"])
         finally:
             os.chdir(saved_cwd)
+
         # Assert
-        self.assertEqual(code, 0, err)
-        self.assertEqual(err, "")
+        self.assertEqual(code, expected_code, err)
+        self.assertEqual(err, expected_err)
         self.assertEqual(json.loads(out), expected)
 
-    def _check_untracked_subdir_alerts(self) -> None:
+    def test_Sprawl_UntrackedSubdirExceedingLimit_CountsFilesAndAlerts(self) -> None:
         # Arrange
         repo = self._init_repo("subdir_six", commit_files={"base.txt": "ok\n"})
         nested = [
@@ -167,6 +398,8 @@ class SprawlTests(unittest.TestCase):
         for rel_path in nested:
             self._write_file(repo, rel_path)
         self._write_file(repo, "allowed_dir/kept.txt")
+        expected_code = 0
+        expected_err = ""
         expected_files = sorted(nested)
         expected_dict = {
             "repo": os.path.realpath(repo),
@@ -181,6 +414,7 @@ class SprawlTests(unittest.TestCase):
             *[f"stray_file {p}" for p in expected_files],
             "sprawl_alert stray_count=6 exceeds stray_limit=5",
         ]
+
         # Act
         sprawl_mod = self._sprawl_module()
         direct = sprawl_mod.count_sprawl(repo, ["allowed_dir"], 5)
@@ -190,48 +424,92 @@ class SprawlTests(unittest.TestCase):
         text_code, text_out, text_err = self._run_sprawl(
             ["--repo", repo, "--allowed", "allowed_dir"]
         )
+
         # Assert
         self.assertEqual(direct, expected_dict)
-        self.assertEqual(json_code, 0, json_err)
-        self.assertEqual(json_err, "")
+        self.assertEqual(json_code, expected_code, json_err)
+        self.assertEqual(json_err, expected_err)
         self.assertEqual(json.loads(json_out), expected_dict)
-        self.assertEqual(text_code, 0, text_err)
-        self.assertEqual(text_err, "")
+        self.assertEqual(text_code, expected_code, text_err)
+        self.assertEqual(text_err, expected_err)
         self.assertEqual(text_out.splitlines(), expected_text_lines)
 
-    def _check_equal_limit_does_not_alert(self) -> None:
+    def test_Sprawl_StrayCountEqualToLimit_DoesNotAlert(self) -> None:
         # Arrange
         repo = self._init_repo("equal_limit", commit_files={"base.txt": "ok\n"})
         files = [f"s{i}.txt" for i in range(1, 6)]
         for rel_path in files:
             self._write_file(repo, rel_path)
         limit = 5
+        expected_code = 0
+        expected_err = ""
         expected_alert = False
         expected_text_lines = [
             "sprawl stray_count=5 stray_limit=5 alert=false",
             *[f"stray_file {p}" for p in sorted(files)],
         ]
+
         # Act
         sprawl_mod = self._sprawl_module()
         direct = sprawl_mod.count_sprawl(repo, [], limit)
         text_code, text_out, text_err = self._run_sprawl(
             ["--repo", repo, "--stray-limit", str(limit)]
         )
+
         # Assert
         self.assertEqual(direct["stray_count"], limit)
         self.assertEqual(direct["stray_limit"], limit)
         self.assertIs(direct["alert"], expected_alert)
-        self.assertEqual(text_code, 0, text_err)
-        self.assertEqual(text_err, "")
+        self.assertEqual(text_code, expected_code, text_err)
+        self.assertEqual(text_err, expected_err)
         self.assertEqual(text_out.splitlines(), expected_text_lines)
 
-    def _check_segment_boundary_and_dot_allowed(self) -> None:
+    def test_Sprawl_ZeroStrayLimitWithStray_AlertsOnOneStray(self) -> None:
+        # Arrange
+        repo = self._init_repo("zero_limit", commit_files={"base.txt": "ok\n"})
+        self._write_file(repo, "stray.txt")
+        expected_code = 0
+        expected_err = ""
+        expected_lines = [
+            "sprawl stray_count=1 stray_limit=0 alert=true",
+            "stray_file stray.txt",
+            "sprawl_alert stray_count=1 exceeds stray_limit=0",
+        ]
+
+        # Act
+        code, out, err = self._run_sprawl(
+            ["--repo", repo, "--stray-limit", "0"]
+        )
+
+        # Assert
+        self.assertEqual(code, expected_code, err)
+        self.assertEqual(err, expected_err)
+        self.assertEqual(out.splitlines(), expected_lines)
+
+    def test_Sprawl_ZeroStraysTextOutput_OmitsStrayFileAndAlertLines(self) -> None:
+        # Arrange
+        repo = self._init_repo("clean_repo", commit_files={"base.txt": "ok\n"})
+        expected_code = 0
+        expected_err = ""
+        expected_lines = ["sprawl stray_count=0 stray_limit=5 alert=false"]
+
+        # Act
+        code, out, err = self._run_sprawl(["--repo", repo])
+
+        # Assert
+        self.assertEqual(code, expected_code, err)
+        self.assertEqual(err, expected_err)
+        self.assertEqual(out.splitlines(), expected_lines)
+
+    def test_Sprawl_SegmentBoundaryAllowed_DoesNotMatchSiblingPrefix(self) -> None:
         # Arrange
         repo = self._init_repo("segment_norm", commit_files={"base.txt": "ok\n"})
         self._write_file(repo, "tools/ok.py")
         self._write_file(repo, "tools_extra/file.py")
         self._write_file(repo, "docs/guide.md")
         self._write_file(repo, "other/note.md")
+        expected_code = 0
+        expected_err = ""
         expected_boundary = {
             "repo": os.path.realpath(repo),
             "stray_limit": 5,
@@ -240,16 +518,9 @@ class SprawlTests(unittest.TestCase):
             "allowed_paths": ["docs", "tools"],
             "stray_files": ["other/note.md", "tools_extra/file.py"],
         }
-        expected_dot = {
-            "repo": os.path.realpath(repo),
-            "stray_limit": 5,
-            "stray_count": 0,
-            "alert": False,
-            "allowed_paths": ["."],
-            "stray_files": [],
-        }
+
         # Act
-        code_b, out_b, err_b = self._run_sprawl(
+        code, out, err = self._run_sprawl(
             [
                 "--repo",
                 repo,
@@ -262,18 +533,39 @@ class SprawlTests(unittest.TestCase):
                 "--json",
             ]
         )
-        code_d, out_d, err_d = self._run_sprawl(
+
+        # Assert
+        self.assertEqual(code, expected_code, err)
+        self.assertEqual(err, expected_err)
+        self.assertEqual(json.loads(out), expected_boundary)
+
+    def test_Sprawl_DotAllowed_AllowsEntireRepository(self) -> None:
+        # Arrange
+        repo = self._init_repo("dot_allowed", commit_files={"base.txt": "ok\n"})
+        self._write_file(repo, "tools/ok.py")
+        self._write_file(repo, "other/note.md")
+        expected_code = 0
+        expected_err = ""
+        expected_dot = {
+            "repo": os.path.realpath(repo),
+            "stray_limit": 5,
+            "stray_count": 0,
+            "alert": False,
+            "allowed_paths": ["."],
+            "stray_files": [],
+        }
+
+        # Act
+        code, out, err = self._run_sprawl(
             ["--repo", repo, "--allowed", ".", "--json"]
         )
-        # Assert
-        self.assertEqual(code_b, 0, err_b)
-        self.assertEqual(err_b, "")
-        self.assertEqual(json.loads(out_b), expected_boundary)
-        self.assertEqual(code_d, 0, err_d)
-        self.assertEqual(err_d, "")
-        self.assertEqual(json.loads(out_d), expected_dot)
 
-    def _check_subdir_repo_scoping(self) -> None:
+        # Assert
+        self.assertEqual(code, expected_code, err)
+        self.assertEqual(err, expected_err)
+        self.assertEqual(json.loads(out), expected_dot)
+
+    def test_Sprawl_SubdirRepo_ScopesStatusAndResolvesAllowed(self) -> None:
         # Arrange
         repo = self._init_repo("scoped_repo", commit_files={"base.txt": "ok\n"})
         self._write_file(repo, "outside.txt")
@@ -282,6 +574,8 @@ class SprawlTests(unittest.TestCase):
         self._write_file(repo, "sub/nested/b.py")
         subdir = os.path.join(repo, "sub")
         toplevel = os.path.realpath(repo)
+        expected_code = 0
+        expected_err = ""
         expected_none = {
             "repo": toplevel,
             "stray_limit": 5,
@@ -306,6 +600,7 @@ class SprawlTests(unittest.TestCase):
             "allowed_paths": ["sub"],
             "stray_files": [],
         }
+
         # Act
         code_n, out_n, err_n = self._run_sprawl(["--repo", subdir, "--json"])
         code_f, out_f, err_f = self._run_sprawl(
@@ -314,15 +609,112 @@ class SprawlTests(unittest.TestCase):
         code_d, out_d, err_d = self._run_sprawl(
             ["--repo", subdir, "--allowed", ".", "--json"]
         )
+
         # Assert
-        self.assertEqual(code_n, 0, err_n)
+        self.assertEqual(code_n, expected_code, err_n)
+        self.assertEqual(err_n, expected_err)
         self.assertEqual(json.loads(out_n), expected_none)
-        self.assertEqual(code_f, 0, err_f)
+        self.assertEqual(code_f, expected_code, err_f)
+        self.assertEqual(err_f, expected_err)
         self.assertEqual(json.loads(out_f), expected_file)
-        self.assertEqual(code_d, 0, err_d)
+        self.assertEqual(code_d, expected_code, err_d)
+        self.assertEqual(err_d, expected_err)
         self.assertEqual(json.loads(out_d), expected_dot)
 
-    def _check_porcelain_edge_cases_and_non_mutating(self) -> None:
+    def test_Sprawl_SubdirRepoRelativeParentAllowed_ResolvesInsideToplevel(
+        self,
+    ) -> None:
+        # Arrange
+        repo = self._init_repo("parent_rel_repo", commit_files={"base.txt": "ok\n"})
+        self._write_file(repo, "sub/a.py")
+        self._write_file(repo, "sibling/s.py")
+        subdir = os.path.join(repo, "sub")
+        expected_code = 0
+        expected_err = ""
+        expected_json = {
+            "repo": os.path.realpath(repo),
+            "stray_limit": 5,
+            "stray_count": 1,
+            "alert": False,
+            "allowed_paths": ["sibling"],
+            "stray_files": ["sub/a.py"],
+        }
+
+        # Act
+        code, out, err = self._run_sprawl(
+            ["--repo", subdir, "--allowed", "../sibling", "--json"]
+        )
+
+        # Assert
+        self.assertEqual(code, expected_code, err)
+        self.assertEqual(err, expected_err)
+        self.assertEqual(json.loads(out), expected_json)
+
+    def test_Sprawl_AbsAllowedInsideRepo_ResolvesRelativeToToplevel(self) -> None:
+        # Arrange
+        repo = self._init_repo("abs_in_repo", commit_files={"base.txt": "ok\n"})
+        self._write_file(repo, "allowed_dir/kept.txt")
+        self._write_file(repo, "stray.txt")
+        abs_allowed = os.path.join(repo, "allowed_dir")
+        expected_code = 0
+        expected_err = ""
+        expected_json = {
+            "repo": os.path.realpath(repo),
+            "stray_limit": 5,
+            "stray_count": 1,
+            "alert": False,
+            "allowed_paths": ["allowed_dir"],
+            "stray_files": ["stray.txt"],
+        }
+
+        # Act
+        code, out, err = self._run_sprawl(
+            ["--repo", repo, "--allowed", abs_allowed, "--json"]
+        )
+
+        # Assert
+        self.assertEqual(code, expected_code, err)
+        self.assertEqual(err, expected_err)
+        self.assertEqual(json.loads(out), expected_json)
+
+    def test_Sprawl_BackslashAllowedOutsideCwd_MatchesLiteralRelativeFile(
+        self,
+    ) -> None:
+        # Arrange
+        repo = self._init_repo("bs_repo", commit_files={"base.txt": "ok\n"})
+        self._write_file(repo, "\\foo.txt")
+        self._write_file(repo, "stray.txt")
+        outside_cwd = os.path.join(self._tmp_root, "outside_cwd")
+        os.makedirs(outside_cwd, exist_ok=True)
+        expected_code = 0
+        expected_err = ""
+        expected_json = {
+            "repo": os.path.realpath(repo),
+            "stray_limit": 5,
+            "stray_count": 1,
+            "alert": False,
+            "allowed_paths": ["\\foo.txt"],
+            "stray_files": ["stray.txt"],
+        }
+        saved_cwd = os.getcwd()
+
+        # Act
+        try:
+            os.chdir(outside_cwd)
+            code, out, err = self._run_sprawl(
+                ["--repo", repo, "--allowed", "\\foo.txt", "--json"]
+            )
+        finally:
+            os.chdir(saved_cwd)
+
+        # Assert
+        self.assertEqual(code, expected_code, err)
+        self.assertEqual(err, expected_err)
+        self.assertEqual(json.loads(out), expected_json)
+
+    def test_Sprawl_PorcelainEdgeCases_ParsesPathsAndLeavesRepoUnchanged(
+        self,
+    ) -> None:
         # Arrange
         multiline = "line1\nline2\nline3\nline4\nline5\n"
         repo = self._init_repo(
@@ -351,6 +743,8 @@ class SprawlTests(unittest.TestCase):
         status_before = self._git(
             repo, "status", "--porcelain=v1", "-z", "-uall"
         )
+        expected_code = 0
+        expected_err = ""
         expected_strays = sorted(
             [
                 " lead.txt",
@@ -370,18 +764,7 @@ class SprawlTests(unittest.TestCase):
             "stray_files": expected_strays,
         }
         expected_escaped_line = f"stray_file {NON_ASCII_CONTROL_ESCAPED}"
-        unborn_repo = self._init_repo("unborn_repo")
-        self._write_file(unborn_repo, "unborn.txt")
-        self._write_file(unborn_repo, "staged_new.txt")
-        self._git(unborn_repo, "add", "staged_new.txt")
-        expected_unborn = {
-            "repo": os.path.realpath(unborn_repo),
-            "stray_limit": 5,
-            "stray_count": 2,
-            "alert": False,
-            "allowed_paths": [],
-            "stray_files": ["staged_new.txt", "unborn.txt"],
-        }
+
         # Act
         j_code, j_out, j_err = self._run_sprawl(
             [
@@ -408,32 +791,96 @@ class SprawlTests(unittest.TestCase):
         status_after = self._git(
             repo, "status", "--porcelain=v1", "-z", "-uall"
         )
-        u_code, u_out, u_err = self._run_sprawl(
-            ["--repo", unborn_repo, "--json"]
-        )
+
         # Assert
-        self.assertEqual(j_code, 0, j_err)
-        self.assertEqual(j_err, "")
+        self.assertEqual(j_code, expected_code, j_err)
+        self.assertEqual(j_err, expected_err)
         self.assertTrue(j_out.isascii())
         self.assertEqual(json.loads(j_out), expected_json)
-        self.assertEqual(t_code, 0, t_err)
-        self.assertEqual(t_err, "")
+        self.assertEqual(t_code, expected_code, t_err)
+        self.assertEqual(t_err, expected_err)
         self.assertTrue(t_out.isascii())
         self.assertIn(expected_escaped_line, t_out.splitlines())
         self.assertEqual(head_after, head_before)
         self.assertEqual(status_after, status_before)
-        self.assertEqual(u_code, 0, u_err)
-        self.assertEqual(u_err, "")
+
+    def test_Sprawl_UnbornRepo_CountsStagedAndUntrackedFiles(self) -> None:
+        # Arrange
+        unborn_repo = self._init_repo("unborn_repo")
+        self._write_file(unborn_repo, "unborn.txt")
+        self._write_file(unborn_repo, "staged_new.txt")
+        self._git(unborn_repo, "add", "staged_new.txt")
+        expected_code = 0
+        expected_err = ""
+        expected_unborn = {
+            "repo": os.path.realpath(unborn_repo),
+            "stray_limit": 5,
+            "stray_count": 2,
+            "alert": False,
+            "allowed_paths": [],
+            "stray_files": ["staged_new.txt", "unborn.txt"],
+        }
+
+        # Act
+        u_code, u_out, u_err = self._run_sprawl(
+            ["--repo", unborn_repo, "--json"]
+        )
+
+        # Assert
+        self.assertEqual(u_code, expected_code, u_err)
+        self.assertEqual(u_err, expected_err)
         self.assertEqual(json.loads(u_out), expected_unborn)
 
-    def _check_parser_and_run_seam(self) -> None:
+    def test_ParsePorcelainZ_CopyRecord_ExtractsDestinationPath(self) -> None:
+        # Arrange
+        sprawl_mod = self._sprawl_module()
+        raw = b"C  new.txt\x00old.txt\x00"
+        expected_paths = ["new.txt"]
+
+        # Act
+        paths = sprawl_mod._parse_porcelain_z(raw)
+
+        # Assert
+        self.assertEqual(paths, expected_paths)
+
+    def test_ParsePorcelainZ_TruncatedCopyRecord_RaisesInputError(self) -> None:
+        # Arrange
+        sprawl_mod = self._sprawl_module()
+        schema_mod = self._load_module("ft_schema")
+        raw = b"C  new.txt\x00"
+        expected_fragment = "truncated rename/copy"
+
+        # Act
+        with self.assertRaises(schema_mod.InputError) as ctx:
+            sprawl_mod._parse_porcelain_z(raw)
+
+        # Assert
+        self.assertIn(expected_fragment, str(ctx.exception))
+
+    def test_ParsePorcelainZ_MalformedHeader_RaisesInputError(self) -> None:
+        # Arrange
+        sprawl_mod = self._sprawl_module()
+        schema_mod = self._load_module("ft_schema")
+        raw = b"MMxbad.txt\x00"
+        expected_fragment = "unexpected git status"
+
+        # Act
+        with self.assertRaises(schema_mod.InputError) as ctx:
+            sprawl_mod._parse_porcelain_z(raw)
+
+        # Assert
+        self.assertIn(expected_fragment, str(ctx.exception))
+
+    def test_Sprawl_AddParserAndRunSeam_ExecutesSubcommand(self) -> None:
         # Arrange
         repo = self._init_repo("seam_repo", commit_files={"base.txt": "ok\n"})
         self._write_file(repo, "extra.txt")
         sprawl_mod = self._sprawl_module()
         parser = argparse.ArgumentParser(prog="friction-telemetry")
         subparsers = parser.add_subparsers(dest="command", required=True)
+        expected_code = 0
         expected_count = 1
+
         # Act
         sub = sprawl_mod.add_parser(subparsers)
         sub.set_defaults(handler=sprawl_mod.run)
@@ -441,41 +888,12 @@ class SprawlTests(unittest.TestCase):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             code = args.handler(args)
-        # Assert
-        self.assertEqual(code, 0)
-        self.assertEqual(json.loads(out.getvalue())["stray_count"], expected_count)
 
-    def test_Sprawl_CliAndCountSprawl_EnforcesContractAndCountsStrays(
-        self,
-    ) -> None:
-        cases = (
-            ("invalid_cli_flags_and_paths", self._check_invalid_cli_flags_and_paths),
-            ("default_repo_and_stray_limit", self._check_default_repo_and_stray_limit),
-            (
-                "untracked_subdir_counts_individual_files_and_alerts",
-                self._check_untracked_subdir_alerts,
-            ),
-            (
-                "stray_count_equal_to_limit_does_not_alert",
-                self._check_equal_limit_does_not_alert,
-            ),
-            (
-                "segment_boundary_normalization_and_dot_allowed",
-                self._check_segment_boundary_and_dot_allowed,
-            ),
-            (
-                "subdir_repo_scopes_status_and_resolves_allowed",
-                self._check_subdir_repo_scoping,
-            ),
-            (
-                "porcelain_edge_cases_and_non_mutating",
-                self._check_porcelain_edge_cases_and_non_mutating,
-            ),
-            ("seam_add_parser_and_run_entry_points", self._check_parser_and_run_seam),
+        # Assert
+        self.assertEqual(code, expected_code)
+        self.assertEqual(
+            json.loads(out.getvalue())["stray_count"], expected_count
         )
-        for case_name, check in cases:
-            with self.subTest(case=case_name):
-                check()
 
 
 if __name__ == "__main__":

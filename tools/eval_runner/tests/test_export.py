@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Any
 from unittest import mock
 
 from tools.eval_runner.checkpoint import CHECKPOINT_FILENAME, CheckpointStore
@@ -30,7 +31,7 @@ from tools.eval_runner.export import (
     export_checkpoint,
     main,
 )
-from tools.eval_runner.redact import redact_data
+from tools.eval_runner.redact import REDACTED, redact_data
 from tools.eval_runner.report import REPORT_FILENAME
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -121,31 +122,31 @@ class _ExportFixtureMixin:
             schema_version=SCHEMA_VERSION,
         )
 
-    def _make_clean_pass(self, **overrides: object) -> CheckpointRecord:
-        return self._make_record(**overrides)  # type: ignore[arg-type]
+    def _make_clean_pass(self, **overrides: Any) -> CheckpointRecord:
+        return self._make_record(**overrides)
 
-    def _make_graders_failed(self, **overrides: object) -> CheckpointRecord:
-        settings: dict[str, object] = {
+    def _make_graders_failed(self, **overrides: Any) -> CheckpointRecord:
+        settings: dict[str, Any] = {
             "final_message": "grader check failed",
             "score": 0.0,
             "passed": False,
             "grader_passes": (False,),
         }
         settings.update(overrides)
-        return self._make_record(**settings)  # type: ignore[arg-type]
+        return self._make_record(**settings)
 
-    def _make_partial_clean(self, **overrides: object) -> CheckpointRecord:
-        settings: dict[str, object] = {
+    def _make_partial_clean(self, **overrides: Any) -> CheckpointRecord:
+        settings: dict[str, Any] = {
             "final_message": "partial pass",
             "score": 0.5,
             "passed": False,
             "grader_passes": (True, False),
         }
         settings.update(overrides)
-        return self._make_record(**settings)  # type: ignore[arg-type]
+        return self._make_record(**settings)
 
-    def _make_unscored_clean(self, **overrides: object) -> CheckpointRecord:
-        settings: dict[str, object] = {
+    def _make_unscored_clean(self, **overrides: Any) -> CheckpointRecord:
+        settings: dict[str, Any] = {
             "final_message": "unscored run",
             "score": None,
             "passed": None,
@@ -153,7 +154,7 @@ class _ExportFixtureMixin:
             "grader_passes": (),
         }
         settings.update(overrides)
-        return self._make_record(**settings)  # type: ignore[arg-type]
+        return self._make_record(**settings)
 
     def _write_checkpoint_records(
         self,
@@ -242,6 +243,7 @@ class _ExportFixtureMixin:
             [sys.executable, str(script_path), *args],
             capture_output=True,
             text=True,
+            timeout=30,
             check=False,
         )
 
@@ -683,6 +685,8 @@ class TestExportRefusesBlockedRuns(_ExportFixtureMixin, unittest.TestCase):
             )
             expected_exit = EXIT_REFUSED
             expected_count = "3"
+            expected_field_name = "runs_not_executed"
+            expected_phrase = "not executed"
 
             # Act
             exit_code, _stdout_text, stderr_text = self._run_cli(
@@ -693,8 +697,101 @@ class TestExportRefusesBlockedRuns(_ExportFixtureMixin, unittest.TestCase):
             self.assertEqual(exit_code, expected_exit)
             self.assertIn(expected_count, stderr_text)
             self.assertTrue(
-                "runs_not_executed" in stderr_text or "not executed" in stderr_text.lower()
+                expected_field_name in stderr_text
+                or expected_phrase in stderr_text.lower()
             )
+            self.assertFalse(out_path.exists())
+
+    def test_ExportMain_TimedOutUnscoredRecord_RefusesWithExitOneAndNamesRun(
+        self,
+    ) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            cp_dir = root / "cp"
+            out_path = root / "out.json"
+            records = [
+                self._make_clean_pass(run_index=0),
+                self._make_unscored_clean(
+                    run_index=1,
+                    exit_status=-1,
+                    timed_out=True,
+                ),
+            ]
+            self._write_checkpoint_records(cp_dir, records)
+            expected_exit = EXIT_REFUSED
+            expected_run_label = "case-a/claude/with#1"
+
+            # Act
+            exit_code, _stdout_text, stderr_text = self._run_cli(
+                ["--checkpoint-dir", str(cp_dir), "--output", str(out_path), "--arm", "with"]
+            )
+
+            # Assert
+            self.assertEqual(exit_code, expected_exit)
+            self.assertIn(expected_run_label, stderr_text)
+            self.assertFalse(out_path.exists())
+
+    def test_ExportMain_NonZeroExitUnscoredRecord_RefusesWithExitOneAndNamesRun(
+        self,
+    ) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            cp_dir = root / "cp"
+            out_path = root / "out.json"
+            records = [
+                self._make_clean_pass(run_index=0),
+                self._make_unscored_clean(
+                    run_index=1,
+                    exit_status=2,
+                ),
+            ]
+            self._write_checkpoint_records(cp_dir, records)
+            expected_exit = EXIT_REFUSED
+            expected_run_label = "case-a/claude/with#1"
+
+            # Act
+            exit_code, _stdout_text, stderr_text = self._run_cli(
+                ["--checkpoint-dir", str(cp_dir), "--output", str(out_path), "--arm", "with"]
+            )
+
+            # Assert
+            self.assertEqual(exit_code, expected_exit)
+            self.assertIn(expected_run_label, stderr_text)
+            self.assertFalse(out_path.exists())
+
+    def test_ExportMain_FinishedRecordSupersededByUncompletedStart_RefusesWithExitOne(
+        self,
+    ) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            cp_dir = root / "cp"
+            out_path = root / "out.json"
+            store = CheckpointStore(cp_dir)
+            store.append(self._make_clean_pass(run_index=0))
+            store.append(self._make_clean_pass(run_index=1))
+            store.append_started(
+                RunKey(
+                    case_id="case-a",
+                    harness="claude",
+                    arm="with",
+                    run_index=1,
+                    judge="none",
+                )
+            )
+            expected_exit = EXIT_REFUSED
+            expected_run_label = "case-a/claude/with#1"
+
+            # Act
+            exit_code, _stdout_text, stderr_text = self._run_cli(
+                ["--checkpoint-dir", str(cp_dir), "--output", str(out_path), "--arm", "with"]
+            )
+
+            # Assert
+            self.assertEqual(exit_code, expected_exit)
+            self.assertIn(expected_run_label, stderr_text)
             self.assertFalse(out_path.exists())
 
 
@@ -844,10 +941,10 @@ class TestExportResumeAndDropBlocked(_ExportFixtureMixin, unittest.TestCase):
             )
             expected_exit = EXIT_OK
             expected_passed = [True, False]
-            expected_dropped_count = "6"
+            expected_dropped_phrase = "dropped 6"
 
             # Act
-            exit_code, stdout_text, stderr_text = self._run_cli(
+            exit_code, _stdout_text, stderr_text = self._run_cli(
                 [
                     "--checkpoint-dir",
                     str(cp_dir),
@@ -866,9 +963,7 @@ class TestExportResumeAndDropBlocked(_ExportFixtureMixin, unittest.TestCase):
                 [item["passed"] for item in by_case["case-a"]],
                 expected_passed,
             )
-            combined = f"{stdout_text}\n{stderr_text}"
-            self.assertIn("dropped", combined.lower())
-            self.assertIn(expected_dropped_count, combined)
+            self.assertIn(expected_dropped_phrase, stderr_text.lower())
 
     def test_ExportMain_DropBlockedZeroCleanRunsRemain_ExitsNonZeroWithoutWritingOutput(
         self,
@@ -903,6 +998,96 @@ class TestExportResumeAndDropBlocked(_ExportFixtureMixin, unittest.TestCase):
             self.assertTrue(stderr_text.strip())
             self.assertFalse(out_path.exists())
 
+    def test_ExportMain_DropBlockedSupersededByUncompletedStart_DropsRunAndExportsClean(
+        self,
+    ) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            cp_dir = root / "cp"
+            out_path = root / "out.json"
+            store = CheckpointStore(cp_dir)
+            store.append(self._make_clean_pass(run_index=0))
+            store.append(self._make_clean_pass(run_index=1))
+            store.append_started(
+                RunKey(
+                    case_id="case-a",
+                    harness="claude",
+                    arm="with",
+                    run_index=1,
+                    judge="none",
+                )
+            )
+            expected_exit = EXIT_OK
+            expected_passed = [True]
+            expected_dropped_phrase = "dropped 1"
+
+            # Act
+            exit_code, _stdout_text, stderr_text = self._run_cli(
+                [
+                    "--checkpoint-dir",
+                    str(cp_dir),
+                    "--output",
+                    str(out_path),
+                    "--arm",
+                    "with",
+                    "--drop-blocked",
+                ]
+            )
+
+            # Assert
+            self.assertEqual(exit_code, expected_exit, stderr_text)
+            by_case = self._case_records(self._read_ascii_json(out_path))
+            self.assertEqual(
+                [item["passed"] for item in by_case["case-a"]],
+                expected_passed,
+            )
+            self.assertIn(expected_dropped_phrase, stderr_text.lower())
+
+    def test_ExportMain_DropBlockedWithRunsNotExecutedAndZeroDroppedRuns_EmitsWarning(
+        self,
+    ) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            cp_dir = root / "cp"
+            out_path = root / "out.json"
+            self._write_checkpoint_records(cp_dir, [self._make_clean_pass(run_index=0)])
+            report_doc = {
+                "schema_version": SCHEMA_VERSION,
+                "timestamp": DEFAULT_TIMESTAMP,
+                "threshold": 1.0,
+                "meets_threshold": False,
+                "total_runs": 1,
+                "cases": {},
+                "summary": {"runs_not_executed": 4},
+                "skipped_cases": [],
+            }
+            (cp_dir / REPORT_FILENAME).write_text(
+                json.dumps(report_doc, ensure_ascii=True),
+                encoding="ascii",
+            )
+            expected_exit = EXIT_OK
+            expected_warning = "runs_not_executed=4"
+
+            # Act
+            exit_code, _stdout_text, stderr_text = self._run_cli(
+                [
+                    "--checkpoint-dir",
+                    str(cp_dir),
+                    "--output",
+                    str(out_path),
+                    "--arm",
+                    "with",
+                    "--drop-blocked",
+                ]
+            )
+
+            # Assert
+            self.assertEqual(exit_code, expected_exit, stderr_text)
+            self.assertIn(expected_warning, stderr_text)
+            self.assertTrue(out_path.is_file())
+
 
 class TestExportHarnessSelection(_ExportFixtureMixin, unittest.TestCase):
     """Verify multi-harness guard, single-harness auto-selection, and unknown harness."""
@@ -921,6 +1106,8 @@ class TestExportHarnessSelection(_ExportFixtureMixin, unittest.TestCase):
             ]
             self._write_checkpoint_records(cp_dir, records)
             expected_failure_codes = (EXIT_REFUSED, EXIT_ERROR)
+            expected_flag = "--harness"
+            expected_harnesses = ("claude", "opencode")
 
             # Act
             exit_code, _stdout_text, stderr_text = self._run_cli(
@@ -929,9 +1116,9 @@ class TestExportHarnessSelection(_ExportFixtureMixin, unittest.TestCase):
 
             # Assert
             self.assertIn(exit_code, expected_failure_codes)
-            self.assertIn("--harness", stderr_text)
-            self.assertIn("claude", stderr_text)
-            self.assertIn("opencode", stderr_text)
+            self.assertIn(expected_flag, stderr_text)
+            for expected_harness in expected_harnesses:
+                self.assertIn(expected_harness, stderr_text)
             self.assertFalse(out_path.exists())
 
     def test_ExportMain_SingleHarnessWithoutFlag_AutoSelectsHarnessAndExitsZero(
@@ -1014,6 +1201,12 @@ class TestExportUnscoredAndRedactionAndErrors(_ExportFixtureMixin, unittest.Test
             )
             expected_exit = EXIT_OK
             expected_grouping_line = "case-a: separating"
+            expected_record_count = 3
+            expected_unscored_count = 1
+            expected_unscored_passed = False
+            expected_unscored_scored = False
+            expected_warning_keyword = "--target verdict"
+            unexpected_grouping_text = "error, no verdict"
 
             # Act
             exit_code, _stdout_text, stderr_text = self._run_cli(
@@ -1022,20 +1215,21 @@ class TestExportUnscoredAndRedactionAndErrors(_ExportFixtureMixin, unittest.Test
 
             # Assert
             self.assertEqual(exit_code, expected_exit, stderr_text)
+            self.assertIn(expected_warning_keyword, stderr_text)
             by_case = self._case_records(self._read_ascii_json(out_path))
             case_records = by_case["case-a"]
-            self.assertEqual(len(case_records), 3)
+            self.assertEqual(len(case_records), expected_record_count)
             unscored_items = [item for item in case_records if item.get("scored") is False]
-            self.assertEqual(len(unscored_items), 1)
-            self.assertIs(unscored_items[0]["passed"], False)
-            self.assertIs(unscored_items[0]["scored"], False)
+            self.assertEqual(len(unscored_items), expected_unscored_count)
+            self.assertIs(unscored_items[0]["passed"], expected_unscored_passed)
+            self.assertIs(unscored_items[0]["scored"], expected_unscored_scored)
 
             grouping_proc = self._run_script(
                 EVAL_GROUPING_SCRIPT,
                 [f"no-skill={ref_path}", f"cand={out_path}"],
             )
             self.assertEqual(grouping_proc.returncode, expected_exit, grouping_proc.stderr)
-            self.assertNotIn("error, no verdict", grouping_proc.stdout)
+            self.assertNotIn(unexpected_grouping_text, grouping_proc.stdout)
             self.assertIn(expected_grouping_line, grouping_proc.stdout)
 
     def test_ExportMain_TraceAndCaseContainSecrets_RedactsFromOutputAndStreams(
@@ -1152,6 +1346,7 @@ class TestExportUnscoredAndRedactionAndErrors(_ExportFixtureMixin, unittest.Test
             cp_dir.mkdir()
             (cp_dir / CHECKPOINT_FILENAME).write_text("", encoding="ascii")
             out_path = root / "out.json"
+            expected_keyword = "empty"
 
             # Act
             exit_code, _stdout_text, stderr_text = self._run_cli(
@@ -1160,7 +1355,7 @@ class TestExportUnscoredAndRedactionAndErrors(_ExportFixtureMixin, unittest.Test
 
             # Assert
             self.assertNotEqual(exit_code, EXIT_OK)
-            self.assertTrue(stderr_text.strip())
+            self.assertIn(expected_keyword, stderr_text.lower())
             self.assertFalse(out_path.exists())
 
     def test_ExportMain_CorruptCheckpointFile_ExitsNonZeroWithAsciiError(self) -> None:
@@ -1359,6 +1554,7 @@ class TestExportUnscoredAndRedactionAndErrors(_ExportFixtureMixin, unittest.Test
                 ],
                 cwd=REPO_ROOT,
                 capture_output=True,
+                timeout=30,
                 check=False,
             )
 
@@ -1371,6 +1567,251 @@ class TestExportUnscoredAndRedactionAndErrors(_ExportFixtureMixin, unittest.Test
                 proc.stderr.decode("ascii"),
             )
             self.assertTrue(out_path.is_file())
+
+    def test_ExportMain_TargetVerdictWithUnscoredCleanRun_RefusesWithExitOneAndNamesRun(
+        self,
+    ) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            cp_dir = root / "cp"
+            out_path = root / "out.json"
+            records = [
+                self._make_clean_pass(case_id="case-a", run_index=0),
+                self._make_unscored_clean(case_id="case-a", run_index=1),
+            ]
+            self._write_checkpoint_records(cp_dir, records)
+            expected_exit = EXIT_REFUSED
+            expected_run_label = "case-a/claude/with#1"
+            expected_reason = "eval_verdict.py"
+
+            # Act
+            exit_code, _stdout_text, stderr_text = self._run_cli(
+                [
+                    "--checkpoint-dir",
+                    str(cp_dir),
+                    "--output",
+                    str(out_path),
+                    "--arm",
+                    "with",
+                    "--target",
+                    "verdict",
+                ]
+            )
+
+            # Assert
+            self.assertEqual(exit_code, expected_exit)
+            self.assertIn(expected_run_label, stderr_text)
+            self.assertIn(expected_reason, stderr_text)
+            self.assertFalse(out_path.exists())
+
+    def test_ExportMain_TargetGroupingWithUnscoredCleanRun_ExportsWithoutVerdictWarning(
+        self,
+    ) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            cp_dir = root / "cp"
+            out_path = root / "out.json"
+            records = [
+                self._make_clean_pass(case_id="case-a", run_index=0),
+                self._make_unscored_clean(case_id="case-a", run_index=1),
+            ]
+            self._write_checkpoint_records(cp_dir, records)
+            expected_exit = EXIT_OK
+            unexpected_warning = "--target verdict"
+
+            # Act
+            exit_code, _stdout_text, stderr_text = self._run_cli(
+                [
+                    "--checkpoint-dir",
+                    str(cp_dir),
+                    "--output",
+                    str(out_path),
+                    "--arm",
+                    "with",
+                    "--target",
+                    "grouping",
+                ]
+            )
+
+            # Assert
+            self.assertEqual(exit_code, expected_exit, stderr_text)
+            self.assertNotIn(unexpected_warning, stderr_text)
+            self.assertTrue(out_path.is_file())
+
+    def test_ExportMain_NonUtf8CheckpointLine_ExitsNonZeroNamingLine(self) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            cp_dir = root / "cp"
+            cp_dir.mkdir()
+            (cp_dir / CHECKPOINT_FILENAME).write_bytes(b"\xff\xfe\n")
+            out_path = root / "out.json"
+            expected_exit = EXIT_ERROR
+            expected_fragment = "line 1"
+
+            # Act
+            exit_code, _stdout_text, stderr_text = self._run_cli(
+                ["--checkpoint-dir", str(cp_dir), "--output", str(out_path), "--arm", "with"]
+            )
+
+            # Assert
+            self.assertEqual(exit_code, expected_exit)
+            self.assertIn(expected_fragment, stderr_text)
+            self.assertFalse(out_path.exists())
+
+    def test_ExportMain_MissingCheckpointDirectory_ExitsNonZero(self) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            cp_dir = root / "missing-dir"
+            out_path = root / "out.json"
+            expected_exit = EXIT_ERROR
+            expected_keyword = "missing checkpoint directory"
+
+            # Act
+            exit_code, _stdout_text, stderr_text = self._run_cli(
+                ["--checkpoint-dir", str(cp_dir), "--output", str(out_path), "--arm", "with"]
+            )
+
+            # Assert
+            self.assertEqual(exit_code, expected_exit)
+            self.assertIn(expected_keyword, stderr_text.lower())
+            self.assertFalse(out_path.exists())
+
+    def test_ExportMain_NonDictAggregateReport_ExitsNonZero(self) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            cp_dir = root / "cp"
+            out_path = root / "out.json"
+            self._write_checkpoint_records(cp_dir, [self._make_clean_pass(run_index=0)])
+            (cp_dir / REPORT_FILENAME).write_text("[]\n", encoding="ascii")
+            expected_exit = EXIT_ERROR
+            expected_filename = REPORT_FILENAME
+
+            # Act
+            exit_code, _stdout_text, stderr_text = self._run_cli(
+                ["--checkpoint-dir", str(cp_dir), "--output", str(out_path), "--arm", "with"]
+            )
+
+            # Assert
+            self.assertEqual(exit_code, expected_exit)
+            self.assertIn(expected_filename, stderr_text)
+            self.assertFalse(out_path.exists())
+
+    def test_ExportMain_NonDictAggregateReportSummary_ExitsNonZero(self) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            cp_dir = root / "cp"
+            out_path = root / "out.json"
+            self._write_checkpoint_records(cp_dir, [self._make_clean_pass(run_index=0)])
+            (cp_dir / REPORT_FILENAME).write_text(
+                json.dumps({"summary": "bad"}, ensure_ascii=True),
+                encoding="ascii",
+            )
+            expected_exit = EXIT_ERROR
+            expected_keyword = "summary"
+
+            # Act
+            exit_code, _stdout_text, stderr_text = self._run_cli(
+                ["--checkpoint-dir", str(cp_dir), "--output", str(out_path), "--arm", "with"]
+            )
+
+            # Assert
+            self.assertEqual(exit_code, expected_exit)
+            self.assertIn(expected_keyword, stderr_text)
+            self.assertFalse(out_path.exists())
+
+    def test_ExportMain_BoolRunsNotExecutedInReport_IgnoredCleanly(self) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            cp_dir = root / "cp"
+            out_path = root / "out.json"
+            self._write_checkpoint_records(cp_dir, [self._make_clean_pass(run_index=0)])
+            (cp_dir / REPORT_FILENAME).write_text(
+                json.dumps({"summary": {"runs_not_executed": True}}, ensure_ascii=True),
+                encoding="ascii",
+            )
+            expected_exit = EXIT_OK
+
+            # Act
+            exit_code, _stdout_text, stderr_text = self._run_cli(
+                ["--checkpoint-dir", str(cp_dir), "--output", str(out_path), "--arm", "with"]
+            )
+
+            # Assert
+            self.assertEqual(exit_code, expected_exit, stderr_text)
+            self.assertTrue(out_path.is_file())
+
+    def test_ExportMain_NonBoolPassedOnScoredRecord_RefusesWithExitOne(self) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            cp_dir = root / "cp"
+            out_path = root / "out.json"
+            raw_record = self._make_clean_pass(run_index=0, passed=None).to_dict()
+            self._append_raw_checkpoint_line(cp_dir, raw_record, redact=False)
+            expected_exit = EXIT_REFUSED
+            expected_keyword = "non-boolean passed"
+
+            # Act
+            exit_code, _stdout_text, stderr_text = self._run_cli(
+                ["--checkpoint-dir", str(cp_dir), "--output", str(out_path), "--arm", "with"]
+            )
+
+            # Assert
+            self.assertEqual(exit_code, expected_exit)
+            self.assertIn(expected_keyword, stderr_text)
+            self.assertFalse(out_path.exists())
+
+    def test_ExportMain_UncaughtErrorWithSecret_ExcepthookPrintsRedactedTraceback(
+        self,
+    ) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            entry_stub = (
+                "import argparse, os, runpy, sys\n"
+                "sys.path.insert(0, sys.argv[1])\n"
+                "def _fail(self, *args, **kwargs):\n"
+                "    raise RuntimeError('boom ' + os.environ['MY_API_TOKEN'])\n"
+                "argparse.ArgumentParser.parse_args = _fail\n"
+                "runpy.run_module(sys.argv[2], run_name='__main__')\n"
+            )
+            env = {
+                "PATH": "/usr/bin:/bin",
+                "HOME": str(root),
+                ENV_SECRET_NAME: ENV_SECRET_VALUE,
+            }
+            expected_error = "RuntimeError"
+            expected_redacted = REDACTED
+
+            # Act
+            completed = subprocess.run(
+                [
+                    sys.executable,
+                    "-B",
+                    "-c",
+                    entry_stub,
+                    str(REPO_ROOT),
+                    "tools.eval_runner.export",
+                ],
+                env=env,
+                cwd=root,
+                capture_output=True,
+                text=True,
+                timeout=30,
+                check=False,
+            )
+
+            # Assert
+            self.assertIn(expected_error, completed.stderr)
+            self.assertIn(expected_redacted, completed.stderr)
+            self.assertNotIn(ENV_SECRET_VALUE, completed.stderr)
 
 
 class TestExportCheckpointApi(_ExportFixtureMixin, unittest.TestCase):
@@ -1426,6 +1867,56 @@ class TestExportCheckpointApi(_ExportFixtureMixin, unittest.TestCase):
             with self.assertRaises(ExportError) as ctx:
                 export_checkpoint(cp_dir, out_path, arm="with")
             self.assertIn(expected_run_label, str(ctx.exception))
+
+    def test_ExportCheckpoint_InvalidArm_RaisesExportError(self) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            cp_dir = root / "cp"
+            out_path = root / "out.json"
+            self._write_checkpoint_records(cp_dir, [self._make_clean_pass(run_index=0)])
+            expected_keyword = "invalid arm"
+
+            # Act & Assert
+            with self.assertRaises(ExportError) as ctx:
+                export_checkpoint(cp_dir, out_path, arm="both")
+            self.assertIn(expected_keyword, str(ctx.exception))
+
+    def test_ExportCheckpoint_InvalidTarget_RaisesExportError(self) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            cp_dir = root / "cp"
+            out_path = root / "out.json"
+            self._write_checkpoint_records(cp_dir, [self._make_clean_pass(run_index=0)])
+            expected_keyword = "invalid target"
+
+            # Act & Assert
+            with self.assertRaises(ExportError) as ctx:
+                export_checkpoint(cp_dir, out_path, arm="with", target="unknown")
+            self.assertIn(expected_keyword, str(ctx.exception))
+
+    def test_ExportCheckpoint_UnsafeHarnessWithDirectoryOutput_RaisesExportError(
+        self,
+    ) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            cp_dir = root / "cp"
+            out_dir = root / "out"
+            out_dir.mkdir()
+            unsafe_harness = "../evil"
+            self._write_checkpoint_records(
+                cp_dir,
+                [self._make_clean_pass(harness=unsafe_harness, run_index=0)],
+            )
+            expected_keyword = "invalid harness"
+
+            # Act & Assert
+            with self.assertRaises(ExportError) as ctx:
+                export_checkpoint(cp_dir, out_dir, arm="with")
+            self.assertIn(expected_keyword, str(ctx.exception))
+            self.assertEqual(list(out_dir.iterdir()), [])
 
 
 if __name__ == "__main__":

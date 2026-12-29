@@ -26,12 +26,16 @@ what the runner writes and prints.
 | `aggregate-report.json` | Structured data |
 | Exported run JSON | Structured data |
 | `manifest.json` | Structured data |
+| `export` and `verify` CLI output, errors and notices | Free text with ASCII replacement |
 | Printed table | Free text |
 | Runner error lines, notices and argument parser output | Free text |
 | `eval_audit` output | Free text |
 | `grader_selftest` output | Free text |
 | Uncaught tracebacks, chained exceptions included | Free text |
 | Error for a process supervisor that ends without a result | Free text |
+
+Manifest sealing refuses artifact filenames that contain secrets instead of
+redacting inside `manifest.json`.
 
 The traceback hook is installed when the runner, `export`, `eval_audit` or
 `grader_selftest` runs as a program. If the hook cannot redact a traceback, it

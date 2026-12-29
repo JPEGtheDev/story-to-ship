@@ -22,6 +22,7 @@ from tools.eval_runner.redact import (
     redact_data,
     redact_strings,
     redact_text,
+    sanitize_ascii,
 )
 
 ONE_MIB = 1024 * 1024
@@ -627,6 +628,28 @@ class SecretWhitespaceEdgeTests(unittest.TestCase):
 
         # Assert
         self.assertEqual(redacted, '{"field": "[REDACTED]"}')
+
+
+class SanitizeAsciiTests(unittest.TestCase):
+    """Behavior of sanitize_ascii on non-ASCII text and non-ASCII secrets."""
+
+    def test_SanitizeAscii_NonAsciiInputAndNonAsciiSecret_ReplacesNonAsciiAndRedactsSecret(
+        self,
+    ) -> None:
+        """Non-ASCII secrets are redacted and remaining non-ASCII chars are replaced."""
+        # Arrange
+        non_ascii_secret = "S\u00e9c7ret-T\u00f6k\u00e9n"
+        env = {"MY_API_TOKEN": non_ascii_secret}
+        raw_text = f"caf\u00e9 \u2603 {non_ascii_secret} ok"
+
+        # Act
+        result = sanitize_ascii(raw_text, env=env)
+
+        # Assert
+        self.assertTrue(result.isascii())
+        result.encode("ascii")
+        self.assertEqual(result, "caf? ? [REDACTED] ok")
+        self.assertNotIn(non_ascii_secret, result)
 
 
 if __name__ == "__main__":

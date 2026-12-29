@@ -11,6 +11,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Any
 from unittest import mock
 
 from tools.eval_runner.checkpoint import CheckpointStore
@@ -44,7 +45,6 @@ DEFAULT_TIMESTAMP = "2026-12-29T06:00:00Z"
 SECRET_PATTERN = "sk-ant-testsecret1234567890"
 ENV_SECRET_NAME = "MY_API_TOKEN"
 ENV_SECRET_VALUE = "my_super_secret_token_987654"
-STUB_NOT_IMPLEMENTED = "not implemented"
 
 
 class _ManifestFixtureMixin:
@@ -291,6 +291,7 @@ class TestSealAndVerifyCli(_ManifestFixtureMixin, unittest.TestCase):
                 ],
                 cwd=REPO_ROOT,
                 capture_output=True,
+                timeout=30,
                 check=False,
             )
 
@@ -359,14 +360,14 @@ class TestManifestTamperDetection(_ManifestFixtureMixin, unittest.TestCase):
             manifest_path = self._seal_or_fail(out_dir)
             doc = self._read_ascii_json(manifest_path)
             entries = doc["entries"]
-            assert isinstance(entries, list)
+            self.assertIsInstance(entries, list)
             entries[0]["sha256"] = self._flip_hex_char(str(entries[0]["sha256"]))
             manifest_path.write_text(
                 json.dumps(doc, indent=2, sort_keys=True, ensure_ascii=True) + "\n",
                 encoding="ascii",
             )
             expected_ok_exit = EXIT_OK
-            stub_message = STUB_NOT_IMPLEMENTED
+            expected_reason = "manifest_sha256 mismatch"
 
             # Act
             ok, message = verify_directory(out_dir)
@@ -376,9 +377,9 @@ class TestManifestTamperDetection(_ManifestFixtureMixin, unittest.TestCase):
 
             # Assert
             self.assertFalse(ok)
-            self.assertNotEqual(message, stub_message)
+            self.assertIn(expected_reason, message)
             self.assertNotEqual(exit_code, expected_ok_exit)
-            self.assertTrue(stderr_text.strip())
+            self.assertIn(expected_reason, stderr_text)
 
     def test_Verify_OneByteModifiedInManifestSha256_ExitsNonZero(self) -> None:
         # Arrange
@@ -394,7 +395,7 @@ class TestManifestTamperDetection(_ManifestFixtureMixin, unittest.TestCase):
                 encoding="ascii",
             )
             expected_ok_exit = EXIT_OK
-            stub_message = STUB_NOT_IMPLEMENTED
+            expected_reason = "manifest_sha256 mismatch"
 
             # Act
             ok, message = verify_directory(out_dir)
@@ -404,9 +405,9 @@ class TestManifestTamperDetection(_ManifestFixtureMixin, unittest.TestCase):
 
             # Assert
             self.assertFalse(ok)
-            self.assertNotEqual(message, stub_message)
+            self.assertIn(expected_reason, message)
             self.assertNotEqual(exit_code, expected_ok_exit)
-            self.assertTrue(stderr_text.strip())
+            self.assertIn(expected_reason, stderr_text)
 
     def test_Verify_OneWhitespaceByteModifiedInManifest_ExitsNonZero(self) -> None:
         # Arrange
@@ -416,13 +417,11 @@ class TestManifestTamperDetection(_ManifestFixtureMixin, unittest.TestCase):
             self._write_export_json(out_dir / "export-a.json")
             manifest_path = self._seal_or_fail(out_dir)
             raw = manifest_path.read_bytes()
-            if b": " in raw:
-                tampered_raw = raw.replace(b": ", b":\t", 1)
-            else:
-                tampered_raw = raw.replace(b"{", b"{ ", 1)
+            tampered_raw = raw.replace(b": ", b":\t", 1)
+            self.assertNotEqual(tampered_raw, raw)
             manifest_path.write_bytes(tampered_raw)
             expected_ok_exit = EXIT_OK
-            stub_message = STUB_NOT_IMPLEMENTED
+            expected_reason = "canonical formatting"
 
             # Act
             ok, message = verify_directory(out_dir)
@@ -432,9 +431,9 @@ class TestManifestTamperDetection(_ManifestFixtureMixin, unittest.TestCase):
 
             # Assert
             self.assertFalse(ok)
-            self.assertNotEqual(message, stub_message)
+            self.assertIn(expected_reason, message)
             self.assertNotEqual(exit_code, expected_ok_exit)
-            self.assertTrue(stderr_text.strip())
+            self.assertIn(expected_reason, stderr_text)
 
     def test_Verify_ModifiedEntryFileNameInManifest_ExitsNonZero(self) -> None:
         # Arrange
@@ -445,14 +444,14 @@ class TestManifestTamperDetection(_ManifestFixtureMixin, unittest.TestCase):
             manifest_path = self._seal_or_fail(out_dir)
             doc = self._read_ascii_json(manifest_path)
             entries = doc["entries"]
-            assert isinstance(entries, list)
+            self.assertIsInstance(entries, list)
             entries[0]["file"] = "renamed-a.json"
             manifest_path.write_text(
                 json.dumps(doc, indent=2, sort_keys=True, ensure_ascii=True) + "\n",
                 encoding="ascii",
             )
             expected_ok_exit = EXIT_OK
-            stub_message = STUB_NOT_IMPLEMENTED
+            expected_reason = "manifest_sha256 mismatch"
 
             # Act
             ok, message = verify_directory(out_dir)
@@ -462,9 +461,9 @@ class TestManifestTamperDetection(_ManifestFixtureMixin, unittest.TestCase):
 
             # Assert
             self.assertFalse(ok)
-            self.assertNotEqual(message, stub_message)
+            self.assertIn(expected_reason, message)
             self.assertNotEqual(exit_code, expected_ok_exit)
-            self.assertTrue(stderr_text.strip())
+            self.assertIn(expected_reason, stderr_text)
 
     def test_Verify_ModifiedAlgorithmInManifest_ExitsNonZero(self) -> None:
         # Arrange
@@ -480,7 +479,7 @@ class TestManifestTamperDetection(_ManifestFixtureMixin, unittest.TestCase):
                 encoding="ascii",
             )
             expected_ok_exit = EXIT_OK
-            stub_message = STUB_NOT_IMPLEMENTED
+            expected_reason = "unsupported algorithm"
 
             # Act
             ok, message = verify_directory(out_dir)
@@ -490,9 +489,9 @@ class TestManifestTamperDetection(_ManifestFixtureMixin, unittest.TestCase):
 
             # Assert
             self.assertFalse(ok)
-            self.assertNotEqual(message, stub_message)
+            self.assertIn(expected_reason, message)
             self.assertNotEqual(exit_code, expected_ok_exit)
-            self.assertTrue(stderr_text.strip())
+            self.assertIn(expected_reason, stderr_text)
 
 
 class TestManifestStructuralAndFilesystemErrors(
@@ -617,12 +616,13 @@ class TestManifestStructuralAndFilesystemErrors(
             self._write_export_json(out_dir / "export-a.json")
             unexpected_name = "notes.txt"
             (out_dir / unexpected_name).write_text("stray file\n", encoding="ascii")
-            stub_message = STUB_NOT_IMPLEMENTED
+            expected_reason = "unexpected non-json file"
 
             # Act & Assert
             with self.assertRaises(ManifestError) as ctx:
                 seal_directory(out_dir)
-            self.assertNotEqual(str(ctx.exception), stub_message)
+            self.assertIn(expected_reason, str(ctx.exception))
+            self.assertIn(unexpected_name, str(ctx.exception))
             self.assertFalse((out_dir / MANIFEST_FILENAME).exists())
 
     def test_Verify_CorruptNonJsonManifest_ExitsNonZeroNamingManifest(self) -> None:
@@ -633,7 +633,8 @@ class TestManifestStructuralAndFilesystemErrors(
             self._write_export_json(out_dir / "export-a.json")
             (out_dir / MANIFEST_FILENAME).write_text("{corrupt-json", encoding="ascii")
             expected_ok_exit = EXIT_OK
-            stub_message = STUB_NOT_IMPLEMENTED
+            expected_filename = MANIFEST_FILENAME
+            expected_reason = "corrupt"
 
             # Act
             ok, message = verify_directory(out_dir)
@@ -643,9 +644,11 @@ class TestManifestStructuralAndFilesystemErrors(
 
             # Assert
             self.assertFalse(ok)
-            self.assertNotEqual(message, stub_message)
+            self.assertIn(expected_filename, message)
+            self.assertIn(expected_reason, message.lower())
             self.assertNotEqual(exit_code, expected_ok_exit)
-            self.assertTrue(stderr_text.strip())
+            self.assertIn(expected_filename, stderr_text)
+            self.assertIn(expected_reason, stderr_text.lower())
 
     def test_Verify_ExtraTopLevelKeyInManifest_ExitsNonZero(self) -> None:
         # Arrange
@@ -661,7 +664,7 @@ class TestManifestStructuralAndFilesystemErrors(
                 encoding="ascii",
             )
             expected_ok_exit = EXIT_OK
-            stub_message = STUB_NOT_IMPLEMENTED
+            expected_reason = "top-level keys"
 
             # Act
             ok, message = verify_directory(out_dir)
@@ -671,9 +674,9 @@ class TestManifestStructuralAndFilesystemErrors(
 
             # Assert
             self.assertFalse(ok)
-            self.assertNotEqual(message, stub_message)
+            self.assertIn(expected_reason, message)
             self.assertNotEqual(exit_code, expected_ok_exit)
-            self.assertTrue(stderr_text.strip())
+            self.assertIn(expected_reason, stderr_text)
 
     def test_Verify_ExtraEntryKeyInManifest_ExitsNonZero(self) -> None:
         # Arrange
@@ -684,14 +687,14 @@ class TestManifestStructuralAndFilesystemErrors(
             manifest_path = self._seal_or_fail(out_dir)
             doc = self._read_ascii_json(manifest_path)
             entries = doc["entries"]
-            assert isinstance(entries, list)
+            self.assertIsInstance(entries, list)
             entries[0]["unexpected_entry_key"] = "tamper"
             manifest_path.write_text(
                 json.dumps(doc, indent=2, sort_keys=True, ensure_ascii=True) + "\n",
                 encoding="ascii",
             )
             expected_ok_exit = EXIT_OK
-            stub_message = STUB_NOT_IMPLEMENTED
+            expected_reason = "exact keys"
 
             # Act
             ok, message = verify_directory(out_dir)
@@ -701,9 +704,9 @@ class TestManifestStructuralAndFilesystemErrors(
 
             # Assert
             self.assertFalse(ok)
-            self.assertNotEqual(message, stub_message)
+            self.assertIn(expected_reason, message)
             self.assertNotEqual(exit_code, expected_ok_exit)
-            self.assertTrue(stderr_text.strip())
+            self.assertIn(expected_reason, stderr_text)
 
     def test_SealDirectory_PathTraversalFilename_RaisesManifestError(self) -> None:
         # Arrange
@@ -713,12 +716,12 @@ class TestManifestStructuralAndFilesystemErrors(
             self._write_export_json(out_dir / "export-a.json")
             self._write_export_json(root / "evil.json")
             invalid_name = "../evil.json"
-            stub_message = STUB_NOT_IMPLEMENTED
+            expected_reason = "invalid artifact filename"
 
             # Act & Assert
             with self.assertRaises(ManifestError) as ctx:
                 seal_directory(out_dir, filenames=[invalid_name])
-            self.assertNotEqual(str(ctx.exception), stub_message)
+            self.assertIn(expected_reason, str(ctx.exception))
             self.assertFalse((out_dir / MANIFEST_FILENAME).exists())
 
     def test_SealDirectory_SubdirectoryFilename_RaisesManifestError(self) -> None:
@@ -728,12 +731,12 @@ class TestManifestStructuralAndFilesystemErrors(
             out_dir = root / "out"
             self._write_export_json(out_dir / "sub" / "a.json")
             invalid_name = "sub/a.json"
-            stub_message = STUB_NOT_IMPLEMENTED
+            expected_reason = "unexpected non-file entry"
 
             # Act & Assert
             with self.assertRaises(ManifestError) as ctx:
                 seal_directory(out_dir, filenames=[invalid_name])
-            self.assertNotEqual(str(ctx.exception), stub_message)
+            self.assertIn(expected_reason, str(ctx.exception))
             self.assertFalse((out_dir / MANIFEST_FILENAME).exists())
 
     def test_SealDirectory_DuplicateFilename_RaisesManifestError(self) -> None:
@@ -743,12 +746,12 @@ class TestManifestStructuralAndFilesystemErrors(
             out_dir = root / "out"
             self._write_export_json(out_dir / "export-a.json")
             duplicate_names = ["export-a.json", "export-a.json"]
-            stub_message = STUB_NOT_IMPLEMENTED
+            expected_reason = "duplicate filename"
 
             # Act & Assert
             with self.assertRaises(ManifestError) as ctx:
                 seal_directory(out_dir, filenames=duplicate_names)
-            self.assertNotEqual(str(ctx.exception), stub_message)
+            self.assertIn(expected_reason, str(ctx.exception))
             self.assertFalse((out_dir / MANIFEST_FILENAME).exists())
 
     def test_SealDirectory_SymlinkArtifact_RaisesManifestError(self) -> None:
@@ -760,15 +763,15 @@ class TestManifestStructuralAndFilesystemErrors(
             target_file = root / "outside.json"
             self._write_export_json(target_file)
             (out_dir / "link.json").symlink_to(target_file)
-            stub_message = STUB_NOT_IMPLEMENTED
+            expected_reason = "symlink"
 
             # Act & Assert
             with self.assertRaises(ManifestError) as ctx:
                 seal_directory(out_dir)
-            self.assertNotEqual(str(ctx.exception), stub_message)
+            self.assertIn(expected_reason, str(ctx.exception))
             self.assertFalse((out_dir / MANIFEST_FILENAME).exists())
 
-    def test_VerifyDirectory_ManifestWithPathTraversal_ReturnsFalse(self) -> None:
+    def test_VerifyDirectory_ManifestWithPathTraversal_RejectsManifest(self) -> None:
         # Arrange
         with tempfile.TemporaryDirectory() as tmpdir:
             root = Path(tmpdir)
@@ -778,22 +781,22 @@ class TestManifestStructuralAndFilesystemErrors(
             manifest_path = self._seal_or_fail(out_dir)
             doc = self._read_ascii_json(manifest_path)
             entries = doc["entries"]
-            assert isinstance(entries, list)
+            self.assertIsInstance(entries, list)
             entries[0]["file"] = "../evil.json"
             manifest_path.write_text(
                 json.dumps(doc, indent=2, sort_keys=True, ensure_ascii=True) + "\n",
                 encoding="ascii",
             )
-            stub_message = STUB_NOT_IMPLEMENTED
+            expected_reason = "invalid artifact filename"
 
             # Act
             ok, message = verify_directory(out_dir)
 
             # Assert
             self.assertFalse(ok)
-            self.assertNotEqual(message, stub_message)
+            self.assertIn(expected_reason, message)
 
-    def test_VerifyDirectory_ManifestWithSubdirectoryPath_ReturnsFalse(self) -> None:
+    def test_VerifyDirectory_ManifestWithSubdirectoryPath_RejectsManifest(self) -> None:
         # Arrange
         with tempfile.TemporaryDirectory() as tmpdir:
             root = Path(tmpdir)
@@ -802,22 +805,22 @@ class TestManifestStructuralAndFilesystemErrors(
             manifest_path = self._seal_or_fail(out_dir)
             doc = self._read_ascii_json(manifest_path)
             entries = doc["entries"]
-            assert isinstance(entries, list)
+            self.assertIsInstance(entries, list)
             entries[0]["file"] = "sub/export-a.json"
             manifest_path.write_text(
                 json.dumps(doc, indent=2, sort_keys=True, ensure_ascii=True) + "\n",
                 encoding="ascii",
             )
-            stub_message = STUB_NOT_IMPLEMENTED
+            expected_reason = "invalid artifact filename"
 
             # Act
             ok, message = verify_directory(out_dir)
 
             # Assert
             self.assertFalse(ok)
-            self.assertNotEqual(message, stub_message)
+            self.assertIn(expected_reason, message)
 
-    def test_VerifyDirectory_ManifestWithDuplicateEntries_ReturnsFalse(self) -> None:
+    def test_VerifyDirectory_ManifestWithDuplicateEntries_RejectsManifest(self) -> None:
         # Arrange
         with tempfile.TemporaryDirectory() as tmpdir:
             root = Path(tmpdir)
@@ -826,22 +829,22 @@ class TestManifestStructuralAndFilesystemErrors(
             manifest_path = self._seal_or_fail(out_dir)
             doc = self._read_ascii_json(manifest_path)
             entries = doc["entries"]
-            assert isinstance(entries, list)
+            self.assertIsInstance(entries, list)
             entries.append(dict(entries[0]))
             manifest_path.write_text(
                 json.dumps(doc, indent=2, sort_keys=True, ensure_ascii=True) + "\n",
                 encoding="ascii",
             )
-            stub_message = STUB_NOT_IMPLEMENTED
+            expected_reason = "duplicate entry"
 
             # Act
             ok, message = verify_directory(out_dir)
 
             # Assert
             self.assertFalse(ok)
-            self.assertNotEqual(message, stub_message)
+            self.assertIn(expected_reason, message)
 
-    def test_VerifyDirectory_SymlinkExportedFile_ReturnsFalse(self) -> None:
+    def test_VerifyDirectory_SymlinkExportedFile_RejectsManifest(self) -> None:
         # Arrange
         with tempfile.TemporaryDirectory() as tmpdir:
             root = Path(tmpdir)
@@ -853,14 +856,144 @@ class TestManifestStructuralAndFilesystemErrors(
             self._seal_or_fail(out_dir)
             exported_file.unlink()
             exported_file.symlink_to(target_file)
-            stub_message = STUB_NOT_IMPLEMENTED
+            expected_reason = "symlink"
 
             # Act
             ok, message = verify_directory(out_dir)
 
             # Assert
             self.assertFalse(ok)
-            self.assertNotEqual(message, stub_message)
+            self.assertIn(expected_reason, message)
+
+    def test_SealDirectory_MissingAndSymlinkDirectory_RaisesManifestError(self) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            missing_dir = root / "missing"
+            real_dir = root / "real"
+            self._write_export_json(real_dir / "export-a.json")
+            link_dir = root / "link"
+            link_dir.symlink_to(real_dir)
+            expected_missing_reason = "does not exist"
+            expected_symlink_reason = "must not be a symlink"
+
+            # Act & Assert
+            with self.assertRaises(ManifestError) as missing_ctx:
+                seal_directory(missing_dir)
+            self.assertIn(expected_missing_reason, str(missing_ctx.exception))
+
+            with self.assertRaises(ManifestError) as symlink_ctx:
+                seal_directory(link_dir)
+            self.assertIn(expected_symlink_reason, str(symlink_ctx.exception))
+
+            ok_missing, msg_missing = verify_directory(missing_dir)
+            self.assertFalse(ok_missing)
+            self.assertIn(expected_missing_reason, msg_missing)
+
+            ok_link, msg_link = verify_directory(link_dir)
+            self.assertFalse(ok_link)
+            self.assertIn(expected_symlink_reason, msg_link)
+
+    def test_SealAndVerify_SymlinkManifestJson_Rejected(self) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            out_dir = root / "out"
+            self._write_export_json(out_dir / "export-a.json")
+            outside_manifest = root / "outside-manifest.json"
+            outside_manifest.write_text("{}\n", encoding="ascii")
+            (out_dir / MANIFEST_FILENAME).symlink_to(outside_manifest)
+            expected_reason = "symlink"
+
+            # Act & Assert
+            with self.assertRaises(ManifestError) as seal_ctx:
+                seal_directory(out_dir)
+            self.assertIn(expected_reason, str(seal_ctx.exception))
+
+            ok, msg = verify_directory(out_dir)
+            self.assertFalse(ok)
+            self.assertIn(expected_reason, msg)
+
+    def test_SealDirectory_ExplicitFilenamesEdgeCases_RaiseManifestError(self) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            empty_dir = root / "empty"
+            empty_dir.mkdir()
+            out_dir = root / "out"
+            self._write_export_json(out_dir / "a.json")
+            self._write_export_json(out_dir / "b.json")
+            cases: list[tuple[str, Path, Any, str]] = [
+                ("empty dir", empty_dir, None, "no .json files"),
+                ("missing file", out_dir, ["missing.json"], "missing artifact"),
+                ("unsealed extra", out_dir, ["a.json"], "unsealed file"),
+                ("str filenames", out_dir, "a.json", "sequence of filenames"),
+                ("subdir name", out_dir, ["sub/a.json"], "invalid artifact filename"),
+                ("empty list", out_dir, [], "at least one filename"),
+                ("manifest listed", out_dir, [MANIFEST_FILENAME], MANIFEST_FILENAME),
+            ]
+
+            for label, target_dir, filenames, expected_reason in cases:
+                with self.subTest(case=label):
+                    # Act & Assert
+                    with self.assertRaises(ManifestError) as ctx:
+                        seal_directory(target_dir, filenames=filenames)
+                    self.assertIn(expected_reason, str(ctx.exception))
+
+    def test_VerifyDirectory_ParseAndSchemaEdgeCases_RejectsManifest(self) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            cases = [
+                ("NaN constant", '{"algorithm": "sha256", "entries": [], "manifest_sha256": NaN}', "corrupt"),
+                ("Infinity constant", '{"algorithm": "sha256", "entries": [], "manifest_sha256": Infinity}', "corrupt"),
+                ("non-object JSON", "[]\n", "top-level value must be a JSON object"),
+                (
+                    "empty entries",
+                    json.dumps(
+                        {
+                            "algorithm": "sha256",
+                            "entries": [],
+                            "manifest_sha256": "0" * 64,
+                        }
+                    ),
+                    "non-empty list",
+                ),
+                (
+                    "invalid manifest_sha256",
+                    json.dumps(
+                        {
+                            "algorithm": "sha256",
+                            "entries": [{"file": "export-a.json", "sha256": "0" * 64}],
+                            "manifest_sha256": "not-hex",
+                        }
+                    ),
+                    "invalid manifest_sha256",
+                ),
+                (
+                    "invalid entry sha256",
+                    json.dumps(
+                        {
+                            "algorithm": "sha256",
+                            "entries": [{"file": "export-a.json", "sha256": "Z" * 64}],
+                            "manifest_sha256": "0" * 64,
+                        }
+                    ),
+                    "invalid sha256",
+                ),
+            ]
+            for idx, (label, raw_manifest, expected_reason) in enumerate(cases):
+                with self.subTest(case=label):
+                    case_dir = root / f"case-{idx}"
+                    self._write_export_json(case_dir / "export-a.json")
+                    (case_dir / MANIFEST_FILENAME).write_text(raw_manifest, encoding="ascii")
+
+                    # Act
+                    ok, message = verify_directory(case_dir)
+
+                    # Assert
+                    self.assertFalse(ok)
+                    self.assertIn(expected_reason, message)
 
 
 class TestManifestRedactionAndAtomicity(_ManifestFixtureMixin, unittest.TestCase):
@@ -875,12 +1008,12 @@ class TestManifestRedactionAndAtomicity(_ManifestFixtureMixin, unittest.TestCase
             out_dir = root / "out"
             secret_file = out_dir / f"{SECRET_PATTERN}.json"
             self._write_export_json(secret_file)
-            stub_message = STUB_NOT_IMPLEMENTED
+            expected_reason = "refusing filename containing secret"
 
             # Act & Assert
             with self.assertRaises(ManifestError) as ctx:
                 seal_directory(out_dir)
-            self.assertNotEqual(str(ctx.exception), stub_message)
+            self.assertIn(expected_reason, str(ctx.exception))
             self.assertNotIn(SECRET_PATTERN, str(ctx.exception))
             self.assertFalse((out_dir / MANIFEST_FILENAME).exists())
 
@@ -894,7 +1027,7 @@ class TestManifestRedactionAndAtomicity(_ManifestFixtureMixin, unittest.TestCase
             out_dir = root / "out"
             out_file = out_dir / f"{ENV_SECRET_VALUE}.json"
             self._write_checkpoint(cp_dir, [self._make_clean_record()])
-            expected_ok_exit = EXIT_OK
+            expected_exit = EXIT_REFUSED
 
             # Act
             with mock.patch.dict(os.environ, {ENV_SECRET_NAME: ENV_SECRET_VALUE}):
@@ -912,17 +1045,12 @@ class TestManifestRedactionAndAtomicity(_ManifestFixtureMixin, unittest.TestCase
                 )
 
             # Assert
-            self.assertNotEqual(exit_code, expected_ok_exit)
+            self.assertEqual(exit_code, expected_exit)
             self.assertTrue(stderr_text.strip())
             self.assertNotIn(ENV_SECRET_VALUE, stderr_text)
             self.assertNotIn(ENV_SECRET_VALUE, stdout_text)
-            manifest_path = out_dir / MANIFEST_FILENAME
-            if manifest_path.exists():
-                self.assertNotIn(
-                    ENV_SECRET_VALUE.encode("ascii"),
-                    manifest_path.read_bytes(),
-                )
-            self.assertFalse(manifest_path.exists())
+            self.assertFalse(out_file.exists())
+            self.assertFalse((out_dir / MANIFEST_FILENAME).exists())
 
     def test_SealDirectory_OsReplaceRaisesOSError_LeavesNoTempFiles(self) -> None:
         # Arrange

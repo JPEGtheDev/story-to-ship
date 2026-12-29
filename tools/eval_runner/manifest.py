@@ -114,28 +114,35 @@ def _cleanup_temp_file(temp_name: str, fd: int | None) -> None:
         os.unlink(temp_name)
 
 
-def _write_atomic_manifest(manifest_path: Path, raw_bytes: bytes) -> None:
-    """Write manifest bytes atomically using mkstemp, fsync, and os.replace."""
+def write_atomic_ascii_text(path: Path, text: str, temp_prefix: str) -> None:
+    """Write pure-ASCII text atomically to path using mkstemp, fsync, and os.replace."""
     fd: int | None = None
     temp_name: str | None = None
     try:
+        path.parent.mkdir(parents=True, exist_ok=True)
         fd, temp_name = tempfile.mkstemp(
-            prefix=".manifest-",
+            prefix=temp_prefix,
             suffix=".tmp",
-            dir=manifest_path.parent,
+            dir=path.parent,
         )
-        with os.fdopen(fd, "wb") as handle:
+        with os.fdopen(fd, "w", encoding="ascii", newline="\n") as handle:
             fd = None
-            handle.write(raw_bytes)
+            handle.write(text)
             handle.flush()
             os.fsync(handle.fileno())
-        os.replace(temp_name, manifest_path)
-    except BaseException as exc:
+        os.replace(temp_name, path)
+    except BaseException:
         if temp_name is not None:
             _cleanup_temp_file(temp_name, fd)
-        if isinstance(exc, OSError):
-            raise ManifestError(f"failed to write {manifest_path}: {exc}") from exc
         raise
+
+
+def _write_atomic_manifest(manifest_path: Path, raw_text: str) -> None:
+    """Write canonical ASCII manifest text atomically, wrapping OSError in ManifestError."""
+    try:
+        write_atomic_ascii_text(manifest_path, raw_text, ".manifest-")
+    except OSError as exc:
+        raise ManifestError(f"failed to write {manifest_path}: {exc}") from exc
 
 
 def _validate_requested_filenames(filenames: Sequence[str]) -> list[str]:
@@ -205,6 +212,24 @@ def _compute_payload_sha256(entries: object) -> str:
     return hashlib.sha256(_canonical_json_bytes(payload)).hexdigest()
 
 
+def validate_seal_target(output_path: Path) -> None:
+    """Validate that output_path and its parent directory are safe to seal."""
+    target_path = Path(output_path)
+    if target_path.is_symlink():
+        raise ManifestError(f"output path must not be a symlink: {target_path}")
+    _validate_safe_basename(target_path.name, require_json=True)
+    parent = target_path.parent
+    if parent.is_symlink():
+        raise ManifestError(f"directory must not be a symlink: {parent}")
+    if parent.exists():
+        if not parent.is_dir():
+            raise ManifestError(
+                f"directory does not exist or is not a directory: {parent}"
+            )
+        for name in _list_regular_non_manifest_files(parent):
+            _validate_safe_basename(name, require_json=True)
+
+
 def seal_directory(
     directory: Path | str,
     filenames: Sequence[str] | None = None,
@@ -217,16 +242,14 @@ def seal_directory(
 
     redacted_payload = redact_data({"algorithm": _ALGORITHM, "entries": entries})
     manifest_sha256 = _compute_payload_sha256(redacted_payload["entries"])
-    final_doc = redact_data(
-        {
-            "algorithm": redacted_payload["algorithm"],
-            "entries": redacted_payload["entries"],
-            "manifest_sha256": manifest_sha256,
-        }
-    )
-    raw_bytes = _canonical_json_bytes(final_doc) + b"\n"
+    final_doc = {
+        "algorithm": redacted_payload["algorithm"],
+        "entries": redacted_payload["entries"],
+        "manifest_sha256": manifest_sha256,
+    }
+    raw_text = _canonical_json_bytes(final_doc).decode("ascii") + "\n"
     manifest_path = dir_path / MANIFEST_FILENAME
-    _write_atomic_manifest(manifest_path, raw_bytes)
+    _write_atomic_manifest(manifest_path, raw_text)
     return manifest_path
 
 

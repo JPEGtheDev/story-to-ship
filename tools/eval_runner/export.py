@@ -6,11 +6,9 @@ import argparse
 import contextlib
 import io
 import json
-import os
 import sys
-import tempfile
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, TextIO
@@ -19,12 +17,16 @@ from .checkpoint import (
     CHECKPOINT_FILENAME,
     CheckpointError,
     CheckpointStore,
-    _validate_start_record,
 )
 from .contracts import CheckpointRecord, RunKey, is_trace_error
-from .manifest import ManifestError, seal_directory, verify_directory
+from .manifest import (
+    ManifestError,
+    seal_directory,
+    validate_seal_target,
+    verify_directory,
+    write_atomic_ascii_text,
+)
 from .outcomes import (
-    CATEGORY_AGENT_FAILURE,
     CATEGORY_FORMAT_MISMATCH,
     CATEGORY_INFRASTRUCTURE,
     CATEGORY_UNSCORED,
@@ -38,6 +40,9 @@ EXIT_REFUSED = 1
 EXIT_ERROR = 2
 
 _VALID_ARMS = ("with", "without")
+_VALID_TARGETS = ("grouping", "verdict")
+_START_STATUS = "started"
+_START_RECORD_KEYS = frozenset({"run_key", "timestamp", "status"})
 _BLOCKED_CATEGORIES = frozenset((CATEGORY_INFRASTRUCTURE, CATEGORY_FORMAT_MISMATCH))
 _LINE_PARSE_ERRORS = (
     json.JSONDecodeError,
@@ -69,6 +74,8 @@ class ExportResult:
     exported_runs: int
     dropped_runs: int
     cases_count: int
+    unscored_runs: int = 0
+    runs_not_executed: int = 0
 
 
 @dataclass(frozen=True)
@@ -129,6 +136,12 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Seal exported artifacts with a manifest after exporting.",
     )
+    export_parser.add_argument(
+        "--target",
+        choices=_VALID_TARGETS,
+        default=None,
+        help="Optional downstream script compatibility target ('grouping' or 'verdict').",
+    )
 
     verify_parser = subparsers.add_parser(
         "verify",
@@ -139,6 +152,19 @@ def build_parser() -> argparse.ArgumentParser:
         help="Exported run directory containing manifest.json.",
     )
     return parser
+
+
+def _parse_start_record(data: dict[str, Any]) -> RunKey:
+    """Validate a checkpoint start record dict and return its RunKey."""
+    if set(data) != _START_RECORD_KEYS:
+        raise ValueError(
+            "start record must have exactly the keys run_key, timestamp, status"
+        )
+    if data["status"] != _START_STATUS:
+        raise ValueError(f'start record status must be "{_START_STATUS}"')
+    if not isinstance(data["timestamp"], str) or not data["timestamp"]:
+        raise ValueError("start record timestamp must be a non-empty string")
+    return RunKey.from_dict(data["run_key"])
 
 
 def _parse_checkpoint_line(
@@ -159,8 +185,7 @@ def _parse_checkpoint_line(
         if not isinstance(data, dict):
             raise ValueError("checkpoint entry must be a JSON object")
         if "status" in data:
-            _validate_start_record(data)
-            return RunKey.from_dict(data["run_key"]), None
+            return _parse_start_record(data), None
         return None, CheckpointRecord.from_dict(data)
     except _LINE_PARSE_ERRORS as exc:
         raise ExportError(
@@ -264,12 +289,20 @@ def _select_harness(state: _CheckpointState, requested_harness: str | None) -> s
 
 def _is_blocked_record(record: CheckpointRecord) -> bool:
     """Return True when a finished record is blocked or errored."""
-    category = categorize_record(record)
-    if category in _BLOCKED_CATEGORIES:
+    if categorize_record(record) in _BLOCKED_CATEGORIES:
         return True
-    if category == CATEGORY_AGENT_FAILURE and is_trace_error(record.trace):
+    if is_trace_error(record.trace):
         return True
     return record.trace.http_error is not None
+
+
+def _is_unscored_record(record: CheckpointRecord) -> bool:
+    """Return True when a clean record has no scored grader results."""
+    return (
+        categorize_record(record) == CATEGORY_UNSCORED
+        or record.unscored
+        or record.score is None
+    )
 
 
 def _sort_key_for_run(run_key: RunKey) -> tuple[str, int, str]:
@@ -334,8 +367,9 @@ def _validate_export_slice(
     runs_not_executed: int,
     *,
     drop_blocked: bool,
+    target: str | None = None,
 ) -> None:
-    """Enforce blocked-run gating and non-empty clean output before writing."""
+    """Enforce blocked-run, non-empty, and target-compatibility gating before writing."""
     if not drop_blocked and (blocked_keys or runs_not_executed > 0):
         raise ExportError(
             _format_refusal_message(blocked_keys, runs_not_executed),
@@ -346,19 +380,31 @@ def _validate_export_slice(
             "refusing export: zero clean runs remain after dropping blocked runs",
             exit_code=EXIT_REFUSED,
         )
+    if target == "verdict":
+        unscored_keys = [
+            rec.run_key for rec in clean_records if _is_unscored_record(rec)
+        ]
+        if unscored_keys:
+            labels = ", ".join(_run_label(rk) for rk in unscored_keys)
+            raise ExportError(
+                f"refusing export for target 'verdict' due to unscored run(s): {labels} "
+                "(eval_verdict.py ignores scored=false and counts them as failures)",
+                exit_code=EXIT_REFUSED,
+            )
 
 
 def _build_export_payload(
     clean_records: Sequence[CheckpointRecord],
-) -> tuple[dict[str, Any], int]:
+) -> tuple[dict[str, Any], int, int]:
     """Map clean records into grouping/verdict cases[].arms.with[] payload."""
     cases_by_id: dict[str, list[dict[str, bool]]] = defaultdict(list)
+    unscored_count = 0
     for record in clean_records:
-        category = categorize_record(record)
-        if category == CATEGORY_UNSCORED or record.unscored or record.score is None:
+        if _is_unscored_record(record):
             cases_by_id[record.run_key.case_id].append(
                 {"passed": False, "scored": False}
             )
+            unscored_count += 1
             continue
         if not isinstance(record.passed, bool):
             raise ExportError(
@@ -374,16 +420,7 @@ def _build_export_payload(
         }
         for case_id in sorted(cases_by_id)
     ]
-    return {"cases": cases_payload}, len(cases_payload)
-
-
-def _cleanup_temp_file(temp_name: str, fd: int | None) -> None:
-    """Best-effort close and unlink for an aborted atomic write."""
-    if fd is not None:
-        with contextlib.suppress(OSError):
-            os.close(fd)
-    with contextlib.suppress(OSError):
-        os.unlink(temp_name)
+    return {"cases": cases_payload}, len(cases_payload), unscored_count
 
 
 def _write_atomic_ascii_json(payload: dict[str, Any], output_path: Path) -> None:
@@ -392,34 +429,31 @@ def _write_atomic_ascii_json(payload: dict[str, Any], output_path: Path) -> None
         json.dumps(redact_data(payload), indent=2, sort_keys=True, ensure_ascii=True)
         + "\n"
     )
-    fd: int | None = None
-    temp_name: str | None = None
     try:
-        output_path.parent.mkdir(parents=True, exist_ok=True)
-        fd, temp_name = tempfile.mkstemp(
-            prefix=".export-",
-            suffix=".tmp",
-            dir=output_path.parent,
-        )
-        with os.fdopen(fd, "w", encoding="ascii", newline="\n") as handle:
-            fd = None
-            handle.write(serialized)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temp_name, output_path)
-    except BaseException as exc:
-        if temp_name is not None:
-            _cleanup_temp_file(temp_name, fd)
-        if isinstance(exc, OSError):
-            raise ExportError(f"failed to write export file {output_path}: {exc}") from exc
-        raise
+        write_atomic_ascii_text(output_path, serialized, ".export-")
+    except OSError as exc:
+        raise ExportError(f"failed to write export file {output_path}: {exc}") from exc
+
+
+def _is_directory_output(output: Path | str) -> bool:
+    """Return True when --output names a directory target rather than a file path."""
+    raw_output = str(output)
+    return raw_output.endswith(("/", "\\")) or Path(output).is_dir()
 
 
 def _resolve_output_path(output: Path | str, harness: str, arm: str) -> Path:
     """Resolve directory-style --output targets to <dir>/<harness>-<arm>.json."""
-    raw_output = str(output)
     out_path = Path(output)
-    if raw_output.endswith(("/", "\\")) or out_path.is_dir():
+    if _is_directory_output(output):
+        if (
+            not harness
+            or harness in (".", "..")
+            or "/" in harness
+            or "\\" in harness
+            or "\x00" in harness
+            or Path(harness).name != harness
+        ):
+            raise ExportError(f"invalid harness path component: {harness!r}")
         return out_path / f"{harness}-{arm}.json"
     return out_path
 
@@ -431,10 +465,16 @@ def export_checkpoint(
     harness: str | None = None,
     arm: str,
     drop_blocked: bool = False,
+    target: str | None = None,
+    output_validator: Callable[[Path], None] | None = None,
 ) -> ExportResult:
     """Export clean runs from a checkpoint directory to grouping/verdict JSON."""
     if arm not in _VALID_ARMS:
         raise ExportError(f"invalid arm {arm!r}: expected 'with' or 'without'")
+    if target is not None and target not in _VALID_TARGETS:
+        raise ExportError(
+            f"invalid target {target!r}: expected 'grouping' or 'verdict'"
+        )
 
     cp_dir = Path(checkpoint_dir)
     state = _load_checkpoint_state(cp_dir)
@@ -447,8 +487,11 @@ def export_checkpoint(
         blocked_keys,
         runs_not_executed,
         drop_blocked=drop_blocked,
+        target=target,
     )
-    payload, cases_count = _build_export_payload(clean_records)
+    payload, cases_count, unscored_count = _build_export_payload(clean_records)
+    if output_validator is not None:
+        output_validator(out_path)
     _write_atomic_ascii_json(payload, out_path)
     return ExportResult(
         output_path=out_path,
@@ -457,6 +500,8 @@ def export_checkpoint(
         exported_runs=len(clean_records),
         dropped_runs=len(blocked_keys),
         cases_count=cases_count,
+        unscored_runs=unscored_count,
+        runs_not_executed=runs_not_executed,
     )
 
 
@@ -510,12 +555,29 @@ def _handle_verify(
     return EXIT_REFUSED
 
 
+def _seal_preview_path(output: str, harness: str | None, arm: str) -> Path:
+    """Return a Path suitable for pre-export seal target validation."""
+    if _is_directory_output(output):
+        preview_name = f"{harness or 'seal-check'}-{arm}.json"
+        return Path(output) / preview_name
+    return Path(output)
+
+
 def _handle_export(
     args: argparse.Namespace,
     out_stream: TextIO,
     err_stream: TextIO,
 ) -> int:
     """Execute the export subcommand, optionally sealing the output directory."""
+    if args.seal:
+        try:
+            validate_seal_target(
+                _seal_preview_path(args.output, args.harness, args.arm)
+            )
+        except ManifestError as exc:
+            err_stream.write(sanitize_ascii(f"Error: {exc}\n"))
+            return EXIT_REFUSED
+
     try:
         result = export_checkpoint(
             args.checkpoint_dir,
@@ -523,10 +585,15 @@ def _handle_export(
             harness=args.harness,
             arm=args.arm,
             drop_blocked=args.drop_blocked,
+            target=args.target,
+            output_validator=validate_seal_target if args.seal else None,
         )
     except ExportError as exc:
         err_stream.write(sanitize_ascii(f"Error: {exc}\n"))
         return exc.exit_code
+    except ManifestError as exc:
+        err_stream.write(sanitize_ascii(f"Error: {exc}\n"))
+        return EXIT_REFUSED
 
     manifest_path: Path | None = None
     if args.seal:
@@ -540,6 +607,22 @@ def _handle_export(
         err_stream.write(
             sanitize_ascii(
                 f"Warning: dropped {result.dropped_runs} blocked/errored runs.\n"
+            )
+        )
+    if args.drop_blocked and result.runs_not_executed > 0:
+        err_stream.write(
+            sanitize_ascii(
+                f"Warning: {REPORT_FILENAME} recorded "
+                f"runs_not_executed={result.runs_not_executed}.\n"
+            )
+        )
+    if result.unscored_runs > 0 and args.target is None:
+        err_stream.write(
+            sanitize_ascii(
+                f"Warning: exported {result.unscored_runs} unscored clean run(s) "
+                "as scored=false; eval_grouping.py skips them, whereas "
+                "eval_verdict.py counts them as failures "
+                "(pass --target verdict to refuse unscored runs).\n"
             )
         )
     summary = (

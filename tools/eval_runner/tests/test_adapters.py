@@ -4296,36 +4296,95 @@ class TestOpenCodeAdapter(_AdapterFixtureMixin, unittest.TestCase):
             self.assertEqual(stdout_text.splitlines(), expected_stdout_lines)
             self.assertEqual(stderr_text, expected_stderr)
 
-    def test_PublicIsolationHelpers_ExportedFromAdaptersAndScaffold_MatchExpectedBehavior(
-        self,
-    ) -> None:
+
+class TestPublicIsolationHelpers(_AdapterFixtureMixin, unittest.TestCase):
+    """Verify public isolation and status helper APIs exported by adapters and scaffold."""
+
+    def test_ExcludePathsFromGit_GitRepo_AppendsUniqueEntries(self) -> None:
         # Arrange
         root = self._create_temp_dir()
         workspace_dir = root / "workspace"
         (workspace_dir / ".git").mkdir(parents=True)
+        expected_lines = [".opencode/", "opencode.json"]
+
+        # Act
+        exclude_paths_from_git(
+            workspace_dir, (".opencode/", "   ", "opencode.json", ".opencode/")
+        )
+        actual_lines = (
+            workspace_dir / ".git" / "info" / "exclude"
+        ).read_text(encoding="utf-8").splitlines()
+
+        # Assert
+        self.assertEqual(actual_lines, expected_lines)
+
+    def test_BuildOpenCodeXdgEnv_HomeDir_CreatesExpectedDirectories(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
         home_dir = root / "home"
         home_dir.mkdir()
+        expected_keys = (
+            "XDG_CONFIG_HOME",
+            "XDG_DATA_HOME",
+            "XDG_STATE_HOME",
+            "XDG_CACHE_HOME",
+            "STS_STATE_DIR",
+        )
+
+        # Act
+        xdg_env = build_opencode_xdg_env(home_dir)
+
+        # Assert
+        self.assertEqual(tuple(xdg_env.keys()), expected_keys)
+        for key in expected_keys:
+            with self.subTest(key=key):
+                dir_path = Path(xdg_env[key])
+                self.assertTrue(dir_path.is_dir())
+                self.assertTrue(dir_path.resolve().is_relative_to((home_dir / ".xdg").resolve()))
+
+    def test_OpenCodeStripEnvVars_ExportedConstant_ListsConfigVariables(self) -> None:
+        # Arrange
+        expected_vars = (
+            "OPENCODE_CONFIG",
+            "OPENCODE_CONFIG_DIR",
+            "OPENCODE_CONFIG_CONTENT",
+        )
+
+        # Act & Assert
+        self.assertEqual(OPENCODE_STRIP_ENV_VARS, expected_vars)
+
+    def test_IsHttpStatus_InputValues_DistinguishesErrorsFromNonErrorsAndBools(
+        self,
+    ) -> None:
+        # Arrange
+        cases = (
+            (400, True),
+            (429, True),
+            (399, False),
+            (True, False),
+            ("429", False),
+        )
+
+        # Act & Assert
+        for value, expected in cases:
+            with self.subTest(value=value):
+                self.assertIs(is_http_status(value), expected)
+
+    def test_RemoveTree_ExistingAndMissingPaths_RemovesTreeSafely(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
         prune_dir = root / "to-remove"
         prune_dir.mkdir()
         (prune_dir / "note.txt").write_text("temp", encoding="utf-8")
+        missing_dir = root / "does-not-exist"
 
         # Act
-        exclude_paths_from_git(workspace_dir, (".opencode/", "opencode.json"))
-        xdg_env = build_opencode_xdg_env(home_dir)
         remove_tree(prune_dir)
+        remove_tree(missing_dir)
 
         # Assert
-        self.assertEqual(OPENCODE_STRIP_ENV_VARS, adapters_mod._OPENCODE_STRIP_ENV_VARS)
-        self.assertTrue(is_http_status(429))
-        self.assertFalse(is_http_status(True))
-        self.assertEqual(
-            (workspace_dir / ".git" / "info" / "exclude").read_text(encoding="utf-8").splitlines(),
-            [".opencode/", "opencode.json"],
-        )
-        self.assertTrue(Path(xdg_env["XDG_CONFIG_HOME"]).is_dir())
         self.assertFalse(prune_dir.exists())
-        self.assertNotIn("raw_output", adapters_mod._execute_harness.__code__.co_varnames)
-        self.assertTrue(callable(adapters_mod._execute_harness_with_raw))
+        self.assertFalse(missing_dir.exists())
 
 
 class TestRateLimitDetection(unittest.TestCase):

@@ -129,8 +129,26 @@ def resolve_candidate_skill_name(skill_path: Path) -> str:
     return _sanitize_skill_dir_name(raw_name)
 
 
-def _remove_path_if_present(target: Path) -> None:
-    """Remove a file, symlink, or directory tree if it exists."""
+def _remove_path_if_present(root_dir: Path, rel_path: str) -> None:
+    """Remove a relative path under root_dir without traversing symlinked dirs."""
+    parts = Path(rel_path).parts
+    if not parts or parts[-1] in ("", ".", ".."):
+        return
+    current = root_dir
+    for part in parts[:-1]:
+        if part in ("", ".", ".."):
+            return
+        current = current / part
+        if current.is_symlink() or not current.is_dir():
+            return
+    resolved_root = root_dir.resolve()
+    try:
+        resolved_parent = current.resolve()
+    except OSError:
+        return
+    if not resolved_parent.is_relative_to(resolved_root):
+        return
+    target = current / parts[-1]
     if target.is_symlink() or target.is_file():
         target.unlink()
     elif os.path.lexists(target):
@@ -159,7 +177,7 @@ def _prepare_trial_workspace(workspace_dir: Path, starter_dir: Path | None) -> N
     else:
         workspace_dir.mkdir(parents=True, exist_ok=True)
     for rel_path in _WORKSPACE_STRIP_REL_PATHS:
-        _remove_path_if_present(workspace_dir / rel_path)
+        _remove_path_if_present(workspace_dir, rel_path)
 
 
 def _stage_candidate_skill(workspace_dir: Path, src_skill: Path) -> tuple[str, Path]:

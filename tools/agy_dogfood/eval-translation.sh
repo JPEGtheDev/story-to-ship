@@ -5,8 +5,8 @@ set -euo pipefail
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 TMP_STAGE=""
 
-# Invoked indirectly via trap cleanup EXIT, so shellcheck reports it as unreachable (SC2317).
-# shellcheck disable=SC2317
+# Invoked indirectly via trap cleanup EXIT, so shellcheck reports it as unreachable/unused (SC2317/SC2329).
+# shellcheck disable=SC2317,SC2329
 cleanup() {
   if [ -n "${TMP_STAGE:-}" ]; then
     rm -rf "$TMP_STAGE"

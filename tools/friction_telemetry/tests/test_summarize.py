@@ -1367,6 +1367,7 @@ class ReviewCalibrationTests(SummarizeTestCase):
             self.assert_usage_error(
                 code, out, err, "friction-telemetry: error:"
             )
+            self.assertIn("--floor", err)
 
     def test_valid_boundary_flags_and_negative_zero_floor(self) -> None:
         # Arrange
@@ -1434,9 +1435,12 @@ class ReviewCalibrationTests(SummarizeTestCase):
                 "r3", SESSION_A, minute_ts(4), 1, None, "sonnet", "testing"
             ),
             self._review_event(
+                "r4", SESSION_A, minute_ts(5), None, True, "sonnet", "testing"
+            ),
+            self._review_event(
                 "s1",
                 SESSION_A,
-                minute_ts(5),
+                minute_ts(6),
                 1,
                 False,
                 "sonnet",
@@ -1520,16 +1524,18 @@ class ReviewCalibrationTests(SummarizeTestCase):
     def test_chronological_timezone_sorting_before_window_slice(self) -> None:
         # Arrange: file order is [00:00Z, 01:30+02:00, 03:00+02:00];
         # UTC chronological order is [23:30Z(-1d), 00:00Z, 01:00Z].
+        # Latest 2 in UTC order are [t1(False), t3(False)] -> 0 passes,
+        # whereas UTC [:2] and file-order [-2:] each include t2(True) -> 1 pass.
         events = [
             self._review_event(
-                "t1", SESSION_A, "2026-01-01T00:00:00Z", 1, True, "sonnet"
+                "t1", SESSION_A, "2026-01-01T00:00:00Z", 1, False, "sonnet"
             ),
             self._review_event(
                 "t2",
                 SESSION_A,
                 "2026-01-01T01:30:00+02:00",
                 1,
-                False,
+                True,
                 "sonnet",
             ),
             self._review_event(
@@ -1544,15 +1550,26 @@ class ReviewCalibrationTests(SummarizeTestCase):
         expected_group = {
             "total_count": 3,
             "window_count": 2,
-            "passed_count": 1,
-            "accept_rate": 0.5,
+            "passed_count": 0,
+            "accept_rate": 0.0,
             "cold_start": False,
-            "alert": False,
+            "alert": True,
         }
+        expected_alerts = [
+            {
+                "dimension": "model_tier",
+                "name": "sonnet",
+                "window_count": 2,
+                "passed_count": 0,
+                "accept_rate": 0.0,
+                "floor": 0.5,
+            }
+        ]
         # Act
         reviews = self._summarize_reviews_json(events, window=2, floor=0.5)
         # Assert
         self.assertEqual(reviews["by_model_tier"]["sonnet"], expected_group)
+        self.assertEqual(reviews["calibration_alerts"], expected_alerts)
 
     def test_equal_timestamp_tie_breaking_preserves_file_order(self) -> None:
         # Arrange: identical UTC instants (Z and +02:00) keep file order.
@@ -1641,7 +1658,7 @@ class ReviewCalibrationTests(SummarizeTestCase):
         # Arrange
         events = [
             self._review_event(
-                f"w{i}", SESSION_A, minute_ts(i), 1, 5 <= i < 15, "sonnet"
+                f"w{i}", SESSION_A, minute_ts(i), 1, i >= 15, "sonnet"
             )
             for i in range(25)
         ]
@@ -1805,6 +1822,14 @@ class ReviewCalibrationTests(SummarizeTestCase):
                     ),
                     self._review_event(
                         "rn", SESSION_A, minute_ts(1), 1, None, "sonnet"
+                    ),
+                ],
+            ),
+            (
+                "omitted_review_round",
+                [
+                    self._review_event(
+                        "rm", SESSION_A, minute_ts(0), None, True, "sonnet"
                     ),
                 ],
             ),

@@ -115,6 +115,14 @@ def validate_candidate_skill(
     """Validate a candidate skill file against transfer hygiene rules."""
     if max_lines <= 0:
         raise ValueError(f"max_lines must be positive, got {max_lines}")
+    if reference_dir is not None:
+        reference_dir = Path(reference_dir)
+        if not reference_dir.is_dir():
+            raise NotADirectoryError(f"reference directory does not exist: {reference_dir}")
+    if starter_dir is not None:
+        starter_dir = Path(starter_dir)
+        if not starter_dir.is_dir():
+            raise NotADirectoryError(f"starter directory does not exist: {starter_dir}")
 
     skill_text = skill_path.read_text(encoding="utf-8")
     line_count = len(skill_text.splitlines())

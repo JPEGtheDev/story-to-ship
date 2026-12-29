@@ -979,6 +979,7 @@ def _execute_harness(
     parse_stream: Callable[[str], tuple[list[ToolInvocation], str, str]],
     extra_env: Mapping[str, str] | None = None,
     unset_env: Iterable[str] = (),
+    raw_output: dict[str, str] | None = None,
 ) -> CanonicalTrace:
     """Execute a harness subprocess and return a normalized CanonicalTrace."""
     start = time.monotonic()
@@ -991,6 +992,9 @@ def _execute_harness(
         unset_env=unset_env,
     )
     duration = time.monotonic() - start
+    if raw_output is not None:
+        raw_output["stdout"] = stdout_text
+        raw_output["stderr"] = stderr_text
 
     invocations, final_message, full_trace_text = parse_stream(stdout_text)
     rate_limited = _detect_stream_rate_limit(stdout_text, stderr_text)
@@ -1078,6 +1082,8 @@ def _stage_opencode_workspace(
     repo_root: Path,
     arm: str,
     opencode_config: str | None = None,
+    *,
+    allow_env_config: bool = True,
 ) -> None:
     """Stage OpenCode plugin wrapper and optional opencode.json config for an arm."""
     _validate_arm(arm)
@@ -1098,7 +1104,11 @@ def _stage_opencode_workspace(
         if plugin_dst.exists() or plugin_dst.is_symlink():
             plugin_dst.unlink()
 
-    config_src = resolve_opencode_config_path(opencode_config)
+    config_src = (
+        resolve_opencode_config_path(opencode_config)
+        if opencode_config is not None or allow_env_config
+        else None
+    )
     if config_src is not None:
         config_dst = workspace_dir / "opencode.json"
         existed_before = config_dst.exists() or config_dst.is_symlink()
@@ -1440,6 +1450,19 @@ class OpenCodeAdapter(HarnessAdapter):
         options: RunOptions,
     ) -> CanonicalTrace:
         """Execute an eval case arm using the OpenCode CLI."""
+        return self.run_with_raw(case, staged, arm, options)[0]
+
+    def run_with_raw(
+        self,
+        case: CaseSpec,
+        staged: StagedWorkspace,
+        arm: str,
+        options: RunOptions,
+        *,
+        extra_unset_env: Iterable[str] = (),
+        allow_env_config: bool = True,
+    ) -> tuple[CanonicalTrace, str, str]:
+        """Execute an eval case arm using the OpenCode CLI and return (trace, stdout, stderr)."""
         _validate_arm(arm)
         binary = self.check_available(options.binary_path)
         _stage_opencode_workspace(
@@ -1447,6 +1470,7 @@ class OpenCodeAdapter(HarnessAdapter):
             options.repo_root,
             arm,
             options.opencode_config,
+            allow_env_config=allow_env_config,
         )
 
         cmd = [str(binary), "run", "--standalone", "--auto", "--format", "json"]
@@ -1454,7 +1478,9 @@ class OpenCodeAdapter(HarnessAdapter):
             cmd.extend(["--model", options.model])
         cmd.extend(["--", case.prompt])
 
-        return _execute_harness(
+        raw_output: dict[str, str] = {}
+        unset_env = (*_OPENCODE_STRIP_ENV_VARS, *extra_unset_env)
+        trace = _execute_harness(
             case=case,
             staged=staged,
             arm=arm,
@@ -1463,8 +1489,10 @@ class OpenCodeAdapter(HarnessAdapter):
             timeout_seconds=options.timeout_seconds,
             parse_stream=_parse_opencode_stream,
             extra_env=_build_opencode_xdg_env(staged.home_dir),
-            unset_env=_OPENCODE_STRIP_ENV_VARS,
+            unset_env=unset_env,
+            raw_output=raw_output,
         )
+        return trace, raw_output.get("stdout", ""), raw_output.get("stderr", "")
 
 
 _ADAPTERS: dict[str, HarnessAdapter] = {}

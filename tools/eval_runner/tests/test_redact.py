@@ -647,9 +647,7 @@ class SanitizeAsciiTests(unittest.TestCase):
 
         # Assert
         self.assertTrue(result.isascii())
-        result.encode("ascii")
         self.assertEqual(result, "caf? ? [REDACTED] ok")
-        self.assertNotIn(non_ascii_secret, result)
 
 
 if __name__ == "__main__":

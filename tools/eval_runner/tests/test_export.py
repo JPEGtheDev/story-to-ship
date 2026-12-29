@@ -1778,7 +1778,7 @@ class TestExportUnscoredAndRedactionAndErrors(_ExportFixtureMixin, unittest.Test
                 "import argparse, os, runpy, sys\n"
                 "sys.path.insert(0, sys.argv[1])\n"
                 "def _fail(self, *args, **kwargs):\n"
-                "    raise RuntimeError('boom ' + os.environ['MY_API_TOKEN'])\n"
+                f"    raise RuntimeError('boom ' + os.environ[{ENV_SECRET_NAME!r}])\n"
                 "argparse.ArgumentParser.parse_args = _fail\n"
                 "runpy.run_module(sys.argv[2], run_name='__main__')\n"
             )
@@ -1809,9 +1809,51 @@ class TestExportUnscoredAndRedactionAndErrors(_ExportFixtureMixin, unittest.Test
             )
 
             # Assert
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertTrue(completed.stderr.isascii())
             self.assertIn(expected_error, completed.stderr)
             self.assertIn(expected_redacted, completed.stderr)
             self.assertNotIn(ENV_SECRET_VALUE, completed.stderr)
+
+    def test_ExportMain_SealWithDirectoryOutputAndUnsafeHarness_RefusesBeforeScanningParent(
+        self,
+    ) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            cp_dir = root / "cp"
+            out_dir = root / "out"
+            out_dir.mkdir()
+            (root / "stray.txt").write_text("do not scan parent\n", encoding="ascii")
+            unsafe_harness = "../evil"
+            self._write_checkpoint_records(
+                cp_dir,
+                [self._make_clean_pass(harness=unsafe_harness, run_index=0)],
+            )
+            expected_exit = EXIT_REFUSED
+            expected_keyword = "invalid harness"
+            expected_entries: list[Path] = []
+
+            # Act
+            exit_code, _stdout_text, stderr_text = self._run_cli(
+                [
+                    "--checkpoint-dir",
+                    str(cp_dir),
+                    "--output",
+                    str(out_dir),
+                    "--harness",
+                    unsafe_harness,
+                    "--arm",
+                    "with",
+                    "--seal",
+                ]
+            )
+
+            # Assert
+            self.assertEqual(exit_code, expected_exit)
+            self.assertIn(expected_keyword, stderr_text)
+            self.assertNotIn("stray.txt", stderr_text)
+            self.assertEqual(list(out_dir.iterdir()), expected_entries)
 
 
 class TestExportCheckpointApi(_ExportFixtureMixin, unittest.TestCase):
@@ -1911,12 +1953,13 @@ class TestExportCheckpointApi(_ExportFixtureMixin, unittest.TestCase):
                 [self._make_clean_pass(harness=unsafe_harness, run_index=0)],
             )
             expected_keyword = "invalid harness"
+            expected_entries: list[Path] = []
 
             # Act & Assert
             with self.assertRaises(ExportError) as ctx:
                 export_checkpoint(cp_dir, out_dir, arm="with")
             self.assertIn(expected_keyword, str(ctx.exception))
-            self.assertEqual(list(out_dir.iterdir()), [])
+            self.assertEqual(list(out_dir.iterdir()), expected_entries)
 
 
 if __name__ == "__main__":

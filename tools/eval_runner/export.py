@@ -17,6 +17,7 @@ from .checkpoint import (
     CHECKPOINT_FILENAME,
     CheckpointError,
     CheckpointStore,
+    validate_start_record,
 )
 from .contracts import CheckpointRecord, RunKey, is_trace_error
 from .manifest import (
@@ -29,7 +30,6 @@ from .manifest import (
 from .outcomes import (
     CATEGORY_FORMAT_MISMATCH,
     CATEGORY_INFRASTRUCTURE,
-    CATEGORY_UNSCORED,
     categorize_record,
 )
 from .redact import RedactingStream, install_excepthook, redact_data, sanitize_ascii
@@ -41,8 +41,6 @@ EXIT_ERROR = 2
 
 _VALID_ARMS = ("with", "without")
 _VALID_TARGETS = ("grouping", "verdict")
-_START_STATUS = "started"
-_START_RECORD_KEYS = frozenset({"run_key", "timestamp", "status"})
 _BLOCKED_CATEGORIES = frozenset((CATEGORY_INFRASTRUCTURE, CATEGORY_FORMAT_MISMATCH))
 _LINE_PARSE_ERRORS = (
     json.JSONDecodeError,
@@ -156,14 +154,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def _parse_start_record(data: dict[str, Any]) -> RunKey:
     """Validate a checkpoint start record dict and return its RunKey."""
-    if set(data) != _START_RECORD_KEYS:
-        raise ValueError(
-            "start record must have exactly the keys run_key, timestamp, status"
-        )
-    if data["status"] != _START_STATUS:
-        raise ValueError(f'start record status must be "{_START_STATUS}"')
-    if not isinstance(data["timestamp"], str) or not data["timestamp"]:
-        raise ValueError("start record timestamp must be a non-empty string")
+    validate_start_record(data)
     return RunKey.from_dict(data["run_key"])
 
 
@@ -298,11 +289,7 @@ def _is_blocked_record(record: CheckpointRecord) -> bool:
 
 def _is_unscored_record(record: CheckpointRecord) -> bool:
     """Return True when a clean record has no scored grader results."""
-    return (
-        categorize_record(record) == CATEGORY_UNSCORED
-        or record.unscored
-        or record.score is None
-    )
+    return bool(record.unscored or record.score is None)
 
 
 def _sort_key_for_run(run_key: RunKey) -> tuple[str, int, str]:
@@ -441,19 +428,24 @@ def _is_directory_output(output: Path | str) -> bool:
     return raw_output.endswith(("/", "\\")) or Path(output).is_dir()
 
 
+def _validate_harness_component(harness: str) -> None:
+    """Reject empty, separator, traversal, or NUL harness path components."""
+    if (
+        not harness
+        or harness in (".", "..")
+        or "/" in harness
+        or "\\" in harness
+        or "\x00" in harness
+        or Path(harness).name != harness
+    ):
+        raise ExportError(f"invalid harness path component: {harness!r}")
+
+
 def _resolve_output_path(output: Path | str, harness: str, arm: str) -> Path:
     """Resolve directory-style --output targets to <dir>/<harness>-<arm>.json."""
     out_path = Path(output)
     if _is_directory_output(output):
-        if (
-            not harness
-            or harness in (".", "..")
-            or "/" in harness
-            or "\\" in harness
-            or "\x00" in harness
-            or Path(harness).name != harness
-        ):
-            raise ExportError(f"invalid harness path component: {harness!r}")
+        _validate_harness_component(harness)
         return out_path / f"{harness}-{arm}.json"
     return out_path
 
@@ -558,7 +550,11 @@ def _handle_verify(
 def _seal_preview_path(output: str, harness: str | None, arm: str) -> Path:
     """Return a Path suitable for pre-export seal target validation."""
     if _is_directory_output(output):
-        preview_name = f"{harness or 'seal-check'}-{arm}.json"
+        if harness is not None:
+            _validate_harness_component(harness)
+            preview_name = f"{harness}-{arm}.json"
+        else:
+            preview_name = f"seal-check-{arm}.json"
         return Path(output) / preview_name
     return Path(output)
 
@@ -574,7 +570,7 @@ def _handle_export(
             validate_seal_target(
                 _seal_preview_path(args.output, args.harness, args.arm)
             )
-        except ManifestError as exc:
+        except (ManifestError, ExportError) as exc:
             err_stream.write(sanitize_ascii(f"Error: {exc}\n"))
             return EXIT_REFUSED
 

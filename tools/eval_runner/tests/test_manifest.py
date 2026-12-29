@@ -724,7 +724,7 @@ class TestManifestStructuralAndFilesystemErrors(
             self.assertIn(expected_reason, str(ctx.exception))
             self.assertFalse((out_dir / MANIFEST_FILENAME).exists())
 
-    def test_SealDirectory_SubdirectoryFilename_RaisesManifestError(self) -> None:
+    def test_SealDirectory_SubdirectoryPresentOnDisk_RaisesManifestError(self) -> None:
         # Arrange
         with tempfile.TemporaryDirectory() as tmpdir:
             root = Path(tmpdir)
@@ -914,17 +914,28 @@ class TestManifestStructuralAndFilesystemErrors(
             self.assertFalse(ok)
             self.assertIn(expected_reason, msg)
 
-    def test_SealDirectory_ExplicitFilenamesEdgeCases_RaiseManifestError(self) -> None:
+    def test_SealDirectory_EmptyDirectory_RaisesManifestError(self) -> None:
         # Arrange
         with tempfile.TemporaryDirectory() as tmpdir:
             root = Path(tmpdir)
             empty_dir = root / "empty"
             empty_dir.mkdir()
+            expected_reason = "no .json files"
+
+            # Act & Assert
+            with self.assertRaises(ManifestError) as ctx:
+                seal_directory(empty_dir, filenames=None)
+            self.assertIn(expected_reason, str(ctx.exception))
+            self.assertFalse((empty_dir / MANIFEST_FILENAME).exists())
+
+    def test_SealDirectory_ExplicitFilenamesEdgeCases_RaiseManifestError(self) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
             out_dir = root / "out"
             self._write_export_json(out_dir / "a.json")
             self._write_export_json(out_dir / "b.json")
             cases: list[tuple[str, Path, Any, str]] = [
-                ("empty dir", empty_dir, None, "no .json files"),
                 ("missing file", out_dir, ["missing.json"], "missing artifact"),
                 ("unsealed extra", out_dir, ["a.json"], "unsealed file"),
                 ("str filenames", out_dir, "a.json", "sequence of filenames"),
@@ -939,6 +950,7 @@ class TestManifestStructuralAndFilesystemErrors(
                     with self.assertRaises(ManifestError) as ctx:
                         seal_directory(target_dir, filenames=filenames)
                     self.assertIn(expected_reason, str(ctx.exception))
+                    self.assertFalse((target_dir / MANIFEST_FILENAME).exists())
 
     def test_VerifyDirectory_ParseAndSchemaEdgeCases_RejectsManifest(self) -> None:
         # Arrange

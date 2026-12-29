@@ -5,6 +5,14 @@ set -euo pipefail
 unset CDPATH
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+readonly MAX_RULES_BYTES=24000
+readonly -a PLUGIN_ARTIFACT_RELS=(
+  ".antigravity-plugin"
+  ".antigravity-plugin/plugin.json"
+  "rules"
+  "rules/AGENTS.md"
+  "hooks.json"
+)
 
 fail() {
   printf 'ERROR: %s\n' "$*" >&2
@@ -13,8 +21,9 @@ fail() {
 
 usage() {
   cat >&2 <<'EOF'
-Usage: validate.sh [--workspace <dir>] [--base-ref <ref>] [--skip-diff] [--expected-skills <N>]
+Usage: validate.sh [--workspace <dir>] [--base-ref <ref>] [--skip-diff] [--expected-skills <N>] [--check-plugin]
   --expected-skills <N>  overrides the derived expected skill count with a positive integer
+  --check-plugin         validates native Antigravity plugin manifest, rules parity, and root hooks
 EOF
 }
 
@@ -85,21 +94,33 @@ resolve_expected_count() {
   count_unique_skills "$(repo_root)/skills"
 }
 
+require_jq() {
+  local context="$1"
+  if ! command -v jq >/dev/null 2>&1; then
+    fail "jq is required to validate ${context}"
+  fi
+}
+
+require_json_file() {
+  local file="$1"
+  local label="$2"
+
+  if [ ! -f "$file" ]; then
+    fail "missing ${label} at ${file}"
+  fi
+
+  require_jq "$file"
+
+  if ! jq empty "$file" >/dev/null 2>&1; then
+    fail "invalid JSON in ${file}"
+  fi
+}
+
 # Fails unless <skills_json> exists, jq is available, and the file is valid JSON with the required schema.
 check_skills_json() {
   local skills_json="$1"
 
-  if [ ! -f "$skills_json" ]; then
-    fail "missing skills.json at ${skills_json}"
-  fi
-
-  if ! command -v jq >/dev/null 2>&1; then
-    fail "jq is required to validate ${skills_json}"
-  fi
-
-  if ! jq empty "$skills_json" >/dev/null 2>&1; then
-    fail "invalid JSON in ${skills_json}"
-  fi
+  require_json_file "$skills_json" "skills.json"
 
   if ! jq -e 'type == "object" and (.entries | type == "array" and length > 0 and all(.[]; type == "object" and (.path | type == "string" and length > 0)))' "$skills_json" >/dev/null 2>&1; then
     fail "invalid schema in ${skills_json}: .entries must be a non-empty array of objects with non-empty string .path"
@@ -148,20 +169,52 @@ check_skills_config() {
   fi
 }
 
+reject_symlink_paths() {
+  local ws="$1"
+  shift
+  local rel path
+
+  for rel in "$@"; do
+    path="${ws}/${rel}"
+    if [ -L "$path" ]; then
+      fail "symlink not allowed at ${path}"
+    fi
+  done
+}
+
+reject_symlinks_under() {
+  local ws="$1"
+  shift
+  local rel dir symlinks
+
+  for rel in "$@"; do
+    dir="${ws}/${rel}"
+    if [ -d "$dir" ]; then
+      symlinks=$(find "$dir" -type l 2>/dev/null || true)
+      if [ -n "$symlinks" ]; then
+        fail "symlink found under ${rel}/: $(printf '%s' "$symlinks" | tr '\n' ' ')"
+      fi
+    fi
+  done
+}
+
 check_no_symlinks() {
   local ws="$1"
-  local dot_agents="${ws}/.agents"
+  reject_symlink_paths "$ws" ".agents"
+  reject_symlinks_under "$ws" ".agents"
+}
 
-  if [ -L "$dot_agents" ]; then
-    fail "symlink not allowed at ${dot_agents}"
+validate_rules_content() {
+  local rules_file="$1"
+
+  local byte_size
+  byte_size=$(wc -c < "$rules_file" | tr -d '[:space:]')
+  if [ "$byte_size" -gt "$MAX_RULES_BYTES" ]; then
+    fail "${rules_file} exceeds ${MAX_RULES_BYTES} bytes limit (size: ${byte_size} bytes)"
   fi
 
-  if [ -d "$dot_agents" ]; then
-    local symlinks
-    symlinks=$(find "$dot_agents" -type l 2>/dev/null || true)
-    if [ -n "$symlinks" ]; then
-      fail "symlink found under .agents/: $(printf '%s' "$symlinks" | tr '\n' ' ')"
-    fi
+  if LC_ALL=C grep -qa '[^[:print:][:space:]]' "$rules_file"; then
+    fail "${rules_file} contains non-ASCII or non-printable characters"
   fi
 }
 
@@ -173,14 +226,224 @@ check_rules_file() {
     return 0
   fi
 
-  local byte_size
-  byte_size=$(wc -c < "$rules_file" | tr -d '[:space:]')
-  if [ "$byte_size" -gt 24000 ]; then
-    fail "${rules_file} exceeds 24000 bytes limit (size: ${byte_size} bytes)"
+  validate_rules_content "$rules_file"
+}
+
+normalize_lexical_path() {
+  local raw="$1"
+  local part
+  local -a raw_parts=()
+  local -a parts=()
+  local IFS='/'
+  read -r -a raw_parts <<< "$raw"
+  for part in "${raw_parts[@]}"; do
+    case "$part" in
+      ""|".") continue ;;
+      "..")
+        if [ "${#parts[@]}" -gt 0 ]; then
+          parts=("${parts[@]:0:${#parts[@]}-1}")
+        fi
+        ;;
+      *)
+        parts+=("$part")
+        ;;
+    esac
+  done
+  if [ "${#parts[@]}" -eq 0 ]; then
+    printf '/\n'
+  else
+    printf '/%s\n' "${parts[*]}"
+  fi
+}
+
+check_plugin_symlinks() {
+  local ws="$1"
+  reject_symlink_paths "$ws" "${PLUGIN_ARTIFACT_RELS[@]}"
+  reject_symlinks_under "$ws" ".antigravity-plugin" "rules"
+}
+
+check_plugin_manifest() {
+  local ws="$1"
+  local manifest="${ws}/.antigravity-plugin/plugin.json"
+
+  require_json_file "$manifest" "plugin manifest"
+
+  if ! jq -e '
+    type == "object" and
+    (.name | type == "string" and length > 0) and
+    (.version | type == "string" and length > 0) and
+    (.description | type == "string" and length > 0)
+  ' "$manifest" >/dev/null 2>&1; then
+    fail "invalid schema in ${manifest}: expected object with non-empty string name, version, and description"
+  fi
+}
+
+check_plugin_rules() {
+  local ws="$1"
+  local ws_rules="${ws}/.agents/rules/AGENTS.md"
+  local plugin_rules="${ws}/rules/AGENTS.md"
+
+  if [ ! -f "$ws_rules" ]; then
+    fail "missing workspace rules at ${ws_rules}"
   fi
 
-  if LC_ALL=C grep -qa '[^[:print:][:space:]]' "$rules_file"; then
-    fail "${rules_file} contains non-ASCII or non-printable characters"
+  if [ ! -f "$plugin_rules" ]; then
+    fail "missing plugin rules at ${plugin_rules}"
+  fi
+
+  validate_rules_content "$ws_rules"
+  validate_rules_content "$plugin_rules"
+
+  if ! cmp -s "$ws_rules" "$plugin_rules"; then
+    fail "rules drift detected: ${plugin_rules} differs from ${ws_rules}"
+  fi
+}
+
+validate_hooks_schema() {
+  local hooks_file="$1"
+
+  require_json_file "$hooks_file" "hooks file"
+
+  if ! jq -e '
+    type == "object" and (keys | length > 0) and
+    all(.[]; type == "object" and (keys | length > 0) and
+      all(.[]; type == "array" and length > 0 and
+        all(.[]; type == "object" and (
+          if has("hooks") then
+            (.hooks | type == "array" and length > 0 and
+              all(.[]; type == "object" and (.command | type == "string" and length > 0)))
+          else
+            (.command | type == "string" and length > 0)
+          end
+        ))
+      )
+    )
+  ' "$hooks_file" >/dev/null 2>&1; then
+    fail "invalid schema in ${hooks_file}: expected non-empty hook groups, events, and hook commands"
+  fi
+}
+
+extract_hook_script_path() {
+  local cmd="$1"
+  local rest="${cmd#"${cmd%%[![:space:]]*}"}"
+  local first_tok="${rest%%[[:space:]]*}"
+
+  case "$first_tok" in
+    python3|bash|sh)
+      rest="${rest#"$first_tok"}"
+      rest="${rest#"${rest%%[![:space:]]*}"}"
+      ;;
+  esac
+
+  printf '%s\n' "${rest%%[[:space:]]*}"
+}
+
+check_hooks_commands() {
+  local ws_canon="$1"
+  local base_canon="$2"
+  local hooks_file="$3"
+  local ws_prefix="${ws_canon%/}/"
+  local cmd script_path candidate lexical resolved
+
+  while IFS= read -r cmd; do
+    script_path=$(extract_hook_script_path "$cmd")
+    [ -n "$script_path" ] || fail "empty script path in hook command '${cmd}' in ${hooks_file}"
+
+    if [[ "$script_path" == /* ]]; then
+      candidate="$script_path"
+    else
+      candidate="${base_canon%/}/${script_path}"
+    fi
+
+    lexical=$(normalize_lexical_path "$candidate")
+    [[ "$lexical" == "${ws_prefix}"* ]] ||
+      fail "hook command path '${script_path}' in ${hooks_file} resolves outside workspace"
+    [ -f "$lexical" ] ||
+      fail "missing hook command path '${script_path}' in ${hooks_file} (resolved to ${lexical})"
+
+    resolved=$(readlink -f "$lexical")
+    [[ "$resolved" == "${ws_prefix}"* ]] ||
+      fail "hook command path '${script_path}' in ${hooks_file} resolves outside workspace"
+  done < <(jq -r '.[][] | .[] | if has("hooks") then .hooks[].command else .command end' "$hooks_file")
+}
+
+check_hooks_parity() {
+  local ws_hooks="$1"
+  local root_hooks="$2"
+  local group event
+
+  while IFS=$'\t' read -r group event; do
+    [ -z "$group" ] && continue
+    if ! jq -e --arg g "$group" --arg e "$event" '
+      (.[$g] | type == "object") and
+      (.[$g][$e] | type == "array" and length > 0)
+    ' "$root_hooks" >/dev/null 2>&1; then
+      fail "hooks parity error: event '${event}' in group '${group}' from ${ws_hooks} is missing or empty in ${root_hooks}"
+    fi
+  done < <(jq -r 'to_entries[] | .key as $g | .value | keys_unsorted[] | [$g, .] | @tsv' "$ws_hooks")
+}
+
+check_plugin_hooks() {
+  local ws="$1"
+  local root_hooks="${ws}/hooks.json"
+  local ws_hooks="${ws}/.agents/hooks.json"
+
+  validate_hooks_schema "$ws_hooks"
+  validate_hooks_schema "$root_hooks"
+  check_hooks_parity "$ws_hooks" "$root_hooks"
+
+  local ws_canon agents_canon
+  ws_canon=$(readlink -f "$ws")
+  agents_canon=$(readlink -f "${ws}/.agents")
+  check_hooks_commands "$ws_canon" "$agents_canon" "$ws_hooks"
+  check_hooks_commands "$ws_canon" "$ws_canon" "$root_hooks"
+}
+
+has_any_plugin_artifact() {
+  local ws="$1"
+  local rel path
+
+  for rel in "${PLUGIN_ARTIFACT_RELS[@]}"; do
+    path="${ws}/${rel}"
+    if [ -e "$path" ] || [ -L "$path" ]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+check_plugin_packaging() {
+  local ws="$1"
+  local require_plugin="$2"
+
+  if [ "$require_plugin" -eq 0 ] && ! has_any_plugin_artifact "$ws"; then
+    return 0
+  fi
+
+  require_jq "plugin packaging"
+
+  check_plugin_symlinks "$ws"
+  check_plugin_manifest "$ws"
+  check_plugin_rules "$ws"
+  check_plugin_hooks "$ws"
+}
+
+resolve_diff_base_ref() {
+  local ws="$1"
+  local base_ref="$2"
+
+  if [ -n "$base_ref" ]; then
+    is_commit_ref "$ws" "$base_ref" || fail "base-ref not found: ${base_ref}"
+    printf '%s\n' "$base_ref"
+    return 0
+  fi
+
+  if is_commit_ref "$ws" "main"; then
+    printf 'main\n'
+  elif is_commit_ref "$ws" "origin/main"; then
+    printf 'origin/main\n'
+  else
+    printf 'notice: neither main nor origin/main exists; skipping committed diff check\n' >&2
   fi
 }
 
@@ -192,21 +455,8 @@ check_protected_diff() {
     fail "workspace is not a git repository (use --skip-diff to bypass): ${ws}"
   fi
 
-  local resolved_ref=""
-  if [ -n "$base_ref" ]; then
-    if ! is_commit_ref "$ws" "$base_ref"; then
-      fail "base-ref not found: ${base_ref}"
-    fi
-    resolved_ref="$base_ref"
-  else
-    if is_commit_ref "$ws" "main"; then
-      resolved_ref="main"
-    elif is_commit_ref "$ws" "origin/main"; then
-      resolved_ref="origin/main"
-    else
-      printf 'notice: neither main nor origin/main exists; skipping committed diff check\n' >&2
-    fi
-  fi
+  local resolved_ref
+  resolved_ref=$(resolve_diff_base_ref "$ws" "$base_ref") || exit 1
 
   local -a offending=()
   local diff_out status_out path line status_code path_part old_path new_path
@@ -247,6 +497,7 @@ main() {
   local workspace=""
   local base_ref=""
   local skip_diff=0
+  local check_plugin=0
   local expected_given=0
   local expected_raw=""
   local expected_override=""
@@ -271,6 +522,10 @@ main() {
         ;;
       --skip-diff)
         skip_diff=1
+        shift
+        ;;
+      --check-plugin)
+        check_plugin=1
         shift
         ;;
       -h|--help)
@@ -298,6 +553,7 @@ main() {
   check_no_symlinks "$workspace"
   check_skills_config "$workspace" "$expected_override"
   check_rules_file "$workspace"
+  check_plugin_packaging "$workspace" "$check_plugin"
 
   if [ "$skip_diff" -eq 0 ]; then
     check_protected_diff "$workspace" "$base_ref"

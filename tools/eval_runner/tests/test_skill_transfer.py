@@ -114,6 +114,7 @@ def _make_fake_opencode_binary(
     verify_clean_room: bool = True,
     expect_absent_opencode_json: bool = True,
     extra_events: tuple[dict[str, object], ...] = (),
+    extra_raw_lines: tuple[str, ...] = (),
     include_truncated_line: bool = True,
     stderr_text: str = "",
     exit_code: int = 0,
@@ -193,6 +194,8 @@ def _make_fake_opencode_binary(
         f"    (cwd / {_SOLUTION_FILENAME!r}).write_text({_SOLUTION_CONTENT!r}, encoding='utf-8')\n"
         f"for ev in json.loads({events_json!r}):\n"
         "    sys.stdout.write(json.dumps(ev) + '\\n')\n"
+        f"for raw_line in {list(extra_raw_lines)!r}:\n"
+        "    sys.stdout.write(raw_line + '\\n')\n"
         f"tail = {truncated_tail!r}\n"
         "if tail:\n"
         "    sys.stdout.write(tail + '\\n')\n"
@@ -340,6 +343,21 @@ class TestRunTaskCheck(unittest.TestCase):
             self.assertFalse(result.passed)
             self.assertTrue(result.timed_out)
             self.assertNotEqual(result.exit_status, 0)
+
+    def test_RunTaskCheck_OsErrorLaunchingCommand_ReturnsFailedCheckResult(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            # Arrange
+            workspace = Path(tmp) / "missing-workspace"
+
+            # Act
+            result = run_task_check(["nonexistent-binary-for-test"], workspace)
+
+            # Assert
+            self.assertFalse(result.passed)
+            self.assertEqual(result.exit_status, -1)
+            self.assertFalse(result.timed_out)
+            self.assertEqual(result.stdout, "")
+            self.assertGreater(len(result.stderr), 0)
 
 
 class TestVerifySkillTransferPreChecks(unittest.TestCase):
@@ -542,6 +560,13 @@ class TestVerifySkillTransferIntegration(unittest.TestCase):
             self.assertEqual(report.candidate_skill_name, skill_name)
             self.assertEqual(report.host_skills_loaded, ())
             self.assertEqual(len(report.trials), 3)
+            self.assertIsNotNone(report.outcomes_summary)
+            assert report.outcomes_summary is not None
+            self.assertEqual(
+                report.outcomes_summary["passes"]["full"],
+                [f"{skill_name}/opencode/without#{i}" for i in range(1, 4)],
+            )
+            self.assertEqual(report.outcomes_summary["infrastructure_blocks"], [])
             trace_files = sorted(trace_dir.glob("*.md"))
             self.assertEqual(len(trace_files), 3)
             for trial in report.trials:
@@ -570,6 +595,7 @@ class TestVerifySkillTransferIntegration(unittest.TestCase):
             starter_dir, reference_dir = _make_reference_workspace(root)
             skill_name = "target-skill"
             skill_path = _make_clean_skill(root, skill_name=skill_name)
+            trace_dir = root / "traces"
             fake_stderr = "raw-stderr-marker\n"
             fake_opencode = _make_fake_opencode_binary(
                 root / "bin" / "opencode",
@@ -579,14 +605,6 @@ class TestVerifySkillTransferIntegration(unittest.TestCase):
                 expect_absent_opencode_json=True,
             )
             adapter = OpenCodeAdapter()
-            captured_returns: list[tuple[CanonicalTrace, str, str]] = []
-            original_run_with_raw = adapter.run_with_raw
-
-            def _wrapped_run_with_raw(*args, **kwargs):
-                result = original_run_with_raw(*args, **kwargs)
-                captured_returns.append(result)
-                return result
-
             env_patch = {
                 "HOME": str(host_home),
                 "EVAL_OPENCODE_CONFIG": str(eval_cfg),
@@ -602,26 +620,62 @@ class TestVerifySkillTransferIntegration(unittest.TestCase):
                 check_cmd=_python_check_cmd(),
                 binary_path=str(fake_opencode),
                 opencode_config=None,
+                trace_dir=trace_dir,
                 base_tmp=root / "tmp",
+            )
+            from tools.eval_runner.transfer_isolation import (
+                EXTRA_STRIP_ENV_VARS,
+                stage_clean_opencode_trial,
             )
 
             # Act
             with mock.patch.dict(os.environ, env_patch, clear=False):
-                with mock.patch.object(
-                    adapter,
-                    "run_with_raw",
-                    side_effect=_wrapped_run_with_raw,
-                ):
-                    report = verify_skill_transfer(config, adapter=adapter)
+                report = verify_skill_transfer(config, adapter=adapter)
+                trial_env = stage_clean_opencode_trial(
+                    skill_path,
+                    starter_dir=starter_dir,
+                    base_tmp=root / "tmp-direct",
+                    opencode_config=None,
+                )
+                try:
+                    direct_case = CaseSpec(
+                        name=skill_name,
+                        schema_version=SCHEMA_VERSION,
+                        case_dir="",
+                        scaffold_script="",
+                        prompt="Produce answer.txt with 42.",
+                        max_turns=1,
+                        allowed_tools=(),
+                        graders=(),
+                    )
+                    direct_options = RunOptions(
+                        repo_root=reference_dir.resolve(),
+                        timeout_seconds=60,
+                        binary_path=str(fake_opencode),
+                        opencode_config=None,
+                    )
+                    trace, raw_stdout, raw_stderr = adapter.run_with_raw(
+                        direct_case,
+                        trial_env.staged,
+                        "without",
+                        direct_options,
+                        extra_unset_env=EXTRA_STRIP_ENV_VARS,
+                        allow_env_config=False,
+                    )
+                finally:
+                    trial_env.cleanup()
 
             # Assert
             self.assertEqual(report.verdict, VERDICT_PASS)
-            self.assertEqual(len(captured_returns), 3)
-            for trace, raw_stdout, raw_stderr in captured_returns:
-                self.assertIsInstance(trace, CanonicalTrace)
-                self.assertEqual(trace.exit_status, 0)
-                self.assertIn("partial-truncated-line", raw_stdout)
-                self.assertEqual(raw_stderr, fake_stderr)
+            for trial in report.trials:
+                self.assertIsNotNone(trial.trace_markdown_path)
+                assert trial.trace_markdown_path is not None
+                md_text = trial.trace_markdown_path.read_text(encoding="utf-8")
+                self.assertIn("Skipped truncated lines: 1", md_text)
+            self.assertIsInstance(trace, CanonicalTrace)
+            self.assertEqual(trace.exit_status, 0)
+            self.assertIn("partial-truncated-line", raw_stdout)
+            self.assertEqual(raw_stderr, fake_stderr)
 
     def test_VerifySkillTransfer_HostSkillInvokedOrReadWithPassingChecks_ReturnsFailIsolation(
         self,
@@ -673,6 +727,10 @@ class TestVerifySkillTransferIntegration(unittest.TestCase):
                     self.assertEqual(len(report.trials), 3)
                     self.assertGreater(len(report.host_skills_loaded), 0)
                     self.assertTrue(any(trial.host_skills_loaded for trial in report.trials))
+                    self.assertIsNotNone(report.outcomes_summary)
+                    assert report.outcomes_summary is not None
+                    self.assertEqual(report.outcomes_summary["passes"]["full"], [])
+                    self.assertEqual(len(report.outcomes_summary["agent_failures"]), 3)
 
 
 class TestVerifySkillTransferOutcomes(unittest.TestCase):
@@ -726,6 +784,13 @@ class TestVerifySkillTransferOutcomes(unittest.TestCase):
                     self.assertEqual(report.passed_trials, pass_count)
                     self.assertEqual(report.total_trials, 3)
                     self.assertEqual(len(report.trials), 3)
+                    self.assertIsNotNone(report.outcomes_summary)
+                    assert report.outcomes_summary is not None
+                    self.assertEqual(len(report.outcomes_summary["passes"]["full"]), pass_count)
+                    self.assertEqual(
+                        len(report.outcomes_summary["agent_failures"]),
+                        3 - pass_count,
+                    )
 
     def test_VerifySkillTransfer_InfraErrorConditions_ReturnsInfraErrorWithTrials(self) -> None:
         infra_cases = (
@@ -841,6 +906,13 @@ class TestVerifySkillTransferOutcomes(unittest.TestCase):
             self.assertEqual(len(report.trials), 3)
             self.assertTrue(any(trial.infra_error for trial in report.trials))
             self.assertGreater(len(report.reasons), 0)
+            self.assertTrue(
+                all(trial.outcome_category == "infrastructure_block" for trial in report.trials)
+            )
+            self.assertIsNotNone(report.outcomes_summary)
+            assert report.outcomes_summary is not None
+            self.assertEqual(report.outcomes_summary["passes"]["full"], [])
+            self.assertEqual(len(report.outcomes_summary["infrastructure_blocks"]), 3)
 
     def test_VerifySkillTransfer_MissingOpencodeBinary_ReturnsInfraErrorWithReasons(
         self,
@@ -931,6 +1003,241 @@ class TestVerifySkillTransferOutcomes(unittest.TestCase):
                     self.assertEqual(len(report.trials), 3)
                     self.assertTrue(any(trial.infra_error for trial in report.trials))
 
+    def test_VerifySkillTransfer_NonJsonHttp429And503Lines_RedactsBeforeTruncatingAndReturnsInfraError(
+        self,
+    ) -> None:
+        from tools.eval_runner.skill_transfer import _detect_raw_opencode_http_error
+
+        with tempfile.TemporaryDirectory() as tmp:
+            # Arrange
+            root = Path(tmp)
+            host_home = root / "host-home"
+            host_home.mkdir(parents=True, exist_ok=True)
+            starter_dir, reference_dir = _make_reference_workspace(root)
+            skill_name = "target-skill"
+            skill_path = _make_clean_skill(root, skill_name=skill_name)
+            early_503_line = f"HTTP 503 {_SECRET_TOKEN} " + ("x" * 190)
+            straddling_503_line = "HTTP 503 " + ("x" * 185) + _SECRET_TOKEN + " tail"
+            early_429_line = f"HTTP 429 {_SECRET_TOKEN} " + ("x" * 190)
+            fake_opencode = _make_fake_opencode_binary(
+                root / "bin" / "opencode",
+                expected_skill_name=skill_name,
+                host_home=host_home,
+                write_solution=True,
+                include_truncated_line=False,
+                extra_raw_lines=(straddling_503_line,),
+                exit_code=0,
+            )
+            config = TransferConfig(
+                skill_path=skill_path,
+                prompt="Solve the task.",
+                reference_dir=reference_dir,
+                starter_dir=starter_dir,
+                check_cmd=_python_check_cmd(),
+                binary_path=str(fake_opencode),
+                trials=1,
+                base_tmp=root / "tmp",
+            )
+
+            # Act
+            with mock.patch.dict(
+                os.environ,
+                {"HOME": str(host_home), "MY_TEST_API_TOKEN": _SECRET_TOKEN},
+                clear=False,
+            ):
+                report = verify_skill_transfer(config)
+                detected_early_503 = _detect_raw_opencode_http_error(early_503_line)
+                detected_early_429 = _detect_raw_opencode_http_error(early_429_line)
+                detected_straddle = _detect_raw_opencode_http_error(straddling_503_line)
+
+            # Assert
+            self.assertEqual(report.verdict, VERDICT_INFRA_ERROR)
+            self.assertEqual(len(report.trials), 1)
+            trial = report.trials[0]
+            self.assertTrue(trial.infra_error)
+            self.assertEqual(trial.outcome_category, "infrastructure_block")
+            self.assertIsNotNone(report.outcomes_summary)
+            assert report.outcomes_summary is not None
+            self.assertEqual(report.outcomes_summary["passes"]["full"], [])
+            self.assertEqual(len(report.outcomes_summary["infrastructure_blocks"]), 1)
+            for reason in (
+                trial.infra_reason,
+                detected_early_503,
+                detected_early_429,
+                detected_straddle,
+            ):
+                self.assertIsNotNone(reason)
+                assert reason is not None
+                self.assertNotIn("tok-", reason)
+                self.assertNotIn(_SECRET_TOKEN, reason)
+                self.assertNotIn("[REDAC", reason.replace(REDACTED, ""))
+                self.assertLessEqual(len(reason), 200)
+            assert detected_early_503 is not None
+            assert detected_early_429 is not None
+            self.assertIn(REDACTED, detected_early_503)
+            self.assertIn(REDACTED, detected_early_429)
+
+    def test_VerifySkillTransfer_TrialCheckTimesOut_ReturnsInfraErrorAndInfraBlockSummary(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            # Arrange
+            root = Path(tmp)
+            starter_dir, reference_dir = _make_reference_workspace(root)
+            skill_path = _make_clean_skill(root)
+            marker = root / "trigger-timeout"
+            check_cmd = [
+                sys.executable,
+                "-c",
+                (
+                    "from pathlib import Path; import sys, time; "
+                    f"marker = Path({str(marker)!r}); "
+                    "time.sleep(5) if marker.exists() else sys.exit(0)"
+                ),
+            ]
+
+            def _run_trial(
+                _index: int,
+                _case: CaseSpec,
+                _staged: StagedWorkspace,
+                _options: RunOptions,
+            ) -> CanonicalTrace:
+                marker.write_text("armed", encoding="utf-8")
+                return _trace_with(exit_status=0)
+
+            config = TransferConfig(
+                skill_path=skill_path,
+                prompt="Solve the task.",
+                reference_dir=reference_dir,
+                starter_dir=starter_dir,
+                check_cmd=check_cmd,
+                trials=1,
+                check_timeout_seconds=1,
+                base_tmp=root / "tmp",
+            )
+
+            # Act
+            report = verify_skill_transfer(config, adapter=_SequenceFakeAdapter(_run_trial))
+
+            # Assert
+            self.assertEqual(report.verdict, VERDICT_INFRA_ERROR)
+            self.assertEqual(len(report.trials), 1)
+            trial = report.trials[0]
+            self.assertTrue(trial.infra_error)
+            self.assertIn("timed out", trial.infra_reason)
+            self.assertIsNotNone(trial.check_result)
+            assert trial.check_result is not None
+            self.assertTrue(trial.check_result.timed_out)
+            self.assertEqual(trial.outcome_category, "infrastructure_block")
+            self.assertIsNotNone(report.outcomes_summary)
+            assert report.outcomes_summary is not None
+            self.assertEqual(report.outcomes_summary["passes"]["full"], [])
+            self.assertEqual(len(report.outcomes_summary["infrastructure_blocks"]), 1)
+
+    def test_VerifySkillTransfer_KeepTempTrue_PreservesTrialWorkspacesAndFalseCleansUp(
+        self,
+    ) -> None:
+        for keep_temp in (True, False):
+            with self.subTest(keep_temp=keep_temp):
+                with tempfile.TemporaryDirectory() as tmp:
+                    # Arrange
+                    root = Path(tmp)
+                    starter_dir, reference_dir = _make_reference_workspace(root)
+                    skill_path = _make_clean_skill(root)
+                    base_tmp = root / "tmp"
+
+                    def _run_trial(
+                        _index: int,
+                        _case: CaseSpec,
+                        staged: StagedWorkspace,
+                        _options: RunOptions,
+                    ) -> CanonicalTrace:
+                        _write_file(staged.workspace_dir / _SOLUTION_FILENAME, _SOLUTION_CONTENT)
+                        return _trace_with(exit_status=0)
+
+                    config = TransferConfig(
+                        skill_path=skill_path,
+                        prompt="Solve the task.",
+                        reference_dir=reference_dir,
+                        starter_dir=starter_dir,
+                        check_cmd=_python_check_cmd(),
+                        trials=1,
+                        keep_temp=keep_temp,
+                        base_tmp=base_tmp,
+                    )
+
+                    # Act
+                    report = verify_skill_transfer(
+                        config, adapter=_SequenceFakeAdapter(_run_trial)
+                    )
+
+                    # Assert
+                    self.assertEqual(report.verdict, VERDICT_PASS)
+                    remaining = list(base_tmp.glob("transfer-trial-*"))
+                    if keep_temp:
+                        self.assertEqual(len(remaining), 1)
+                    else:
+                        self.assertEqual(remaining, [])
+
+    def test_VerifySkillTransfer_NonOpenCodeAdapterWithTraceDir_FallsBackToCanonicalTraceMarkdown(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            # Arrange
+            root = Path(tmp)
+            host_home = root / "host-home"
+            host_home.mkdir(parents=True, exist_ok=True)
+            starter_dir, reference_dir = _make_reference_workspace(root)
+            skill_name = "target-skill"
+            skill_path = _make_clean_skill(root, skill_name=skill_name)
+            trace_dir = root / "traces"
+
+            def _run_trial(
+                _index: int,
+                _case: CaseSpec,
+                staged: StagedWorkspace,
+                _options: RunOptions,
+            ) -> CanonicalTrace:
+                _write_file(staged.workspace_dir / _SOLUTION_FILENAME, _SOLUTION_CONTENT)
+                return _trace_with(
+                    assistant_final_message=f"Done with {_SECRET_TOKEN} in {host_home}",
+                    full_trace_text=f"Full trace {_SECRET_TOKEN}",
+                )
+
+            config = TransferConfig(
+                skill_path=skill_path,
+                prompt="Solve the task.",
+                reference_dir=reference_dir,
+                starter_dir=starter_dir,
+                check_cmd=_python_check_cmd(),
+                trials=1,
+                trace_dir=trace_dir,
+                base_tmp=root / "tmp",
+            )
+
+            # Act
+            with mock.patch.dict(
+                os.environ,
+                {"HOME": str(host_home), "MY_TEST_API_TOKEN": _SECRET_TOKEN},
+                clear=False,
+            ):
+                report = verify_skill_transfer(
+                    config, adapter=_SequenceFakeAdapter(_run_trial)
+                )
+
+            # Assert
+            self.assertEqual(report.verdict, VERDICT_PASS)
+            trace_path = report.trials[0].trace_markdown_path
+            self.assertIsNotNone(trace_path)
+            assert trace_path is not None
+            self.assertTrue(trace_path.is_file())
+            md_text = trace_path.read_text(encoding="utf-8")
+            self.assertIn("# Canonical Trace: skill-transfer", md_text)
+            self.assertNotIn(_SECRET_TOKEN, md_text)
+            self.assertNotIn(str(host_home), md_text)
+            self.assertIn(REDACTED, md_text)
+            md_text.encode("ascii")
+
 
 class TestSkillTransferMainCli(unittest.TestCase):
     """Tests for skill_transfer.main(argv) CLI."""
@@ -989,8 +1296,7 @@ class TestSkillTransferMainCli(unittest.TestCase):
             # Assert
             self.assertEqual(exit_code, 0)
             self.assertIn("PASS (3/3)", stdout)
-            self.assertIn("0", stdout)
-            self.assertIn("host", stdout.lower())
+            self.assertIn("host skills loaded: 0", stdout)
             self.assertNotIn(_SECRET_TOKEN, stdout)
             self.assertNotIn(_SECRET_TOKEN, stderr)
             self.assertTrue(output_json.is_file())
@@ -1089,7 +1395,7 @@ class TestSkillTransferMainCli(unittest.TestCase):
                 line_count=DEFAULT_MAX_SKILL_LINES + 10,
             )
 
-            # Act & Assert: 15-line skill rejected when --max-lines 10
+            # Act
             exit_reject, _stdout_reject, _ = _invoke_main_capturing(
                 [
                     "--skill-path",
@@ -1110,9 +1416,11 @@ class TestSkillTransferMainCli(unittest.TestCase):
                     str(root / "tmp-reject"),
                 ]
             )
+
+            # Assert
             self.assertEqual(exit_reject, 1)
 
-            # Act & Assert: 260-line skill passes when --max-lines 300
+            # Act
             with mock.patch.dict(os.environ, {"HOME": str(host_home)}, clear=False):
                 exit_allow, stdout_allow, _ = _invoke_main_capturing(
                     [
@@ -1134,6 +1442,8 @@ class TestSkillTransferMainCli(unittest.TestCase):
                         str(root / "tmp-allow"),
                     ]
                 )
+
+            # Assert
             self.assertEqual(exit_allow, 0)
             self.assertIn("PASS (3/3)", stdout_allow)
 
@@ -1194,6 +1504,67 @@ class TestSkillTransferMainCli(unittest.TestCase):
 
                     # Assert
                     self.assertEqual(exit_code, 2)
+
+    def test_Main_PromptFileValidAndMissing_ReadsPromptOrExitsTwo(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            # Arrange
+            root = Path(tmp)
+            host_home = root / "host-home"
+            host_home.mkdir(parents=True, exist_ok=True)
+            starter_dir, reference_dir = _make_reference_workspace(root)
+            skill_name = "target-skill"
+            skill_path = _make_clean_skill(root, skill_name=skill_name)
+            prompt_file = _write_file(root / "prompt.txt", "Produce answer.txt with 42.\n")
+            fake_opencode = _make_fake_opencode_binary(
+                root / "bin" / "opencode",
+                expected_skill_name=skill_name,
+                host_home=host_home,
+            )
+            check_cmd = (
+                f'"{sys.executable}" -c '
+                '"from pathlib import Path; import sys; '
+                f"p = Path({_SOLUTION_FILENAME!r}); "
+                f"sys.exit(0 if p.is_file() and p.read_text(encoding='utf-8') == {_SOLUTION_CONTENT!r} else 1)\""
+            )
+            valid_argv = [
+                "--skill-path",
+                str(skill_path),
+                "--prompt-file",
+                str(prompt_file),
+                "--reference-dir",
+                str(reference_dir),
+                "--starter-dir",
+                str(starter_dir),
+                "--check-cmd",
+                check_cmd,
+                "--binary-path",
+                str(fake_opencode),
+                "--trials",
+                "1",
+                "--base-tmp",
+                str(root / "tmp"),
+            ]
+            missing_argv = [
+                "--skill-path",
+                str(skill_path),
+                "--prompt-file",
+                str(root / "missing-prompt.txt"),
+                "--reference-dir",
+                str(reference_dir),
+                "--check-cmd",
+                "true",
+            ]
+
+            # Act
+            with mock.patch.dict(os.environ, {"HOME": str(host_home)}, clear=False):
+                valid_code, valid_stdout, _ = _invoke_main_capturing(valid_argv)
+            missing_code, _missing_stdout, missing_stderr = _invoke_main_capturing(missing_argv)
+
+            # Assert
+            self.assertEqual(valid_code, 0)
+            self.assertIn("PASS (1/1)", valid_stdout)
+            self.assertEqual(missing_code, 2)
+            self.assertIn("prompt file does not exist", missing_stderr)
 
 
 if __name__ == "__main__":

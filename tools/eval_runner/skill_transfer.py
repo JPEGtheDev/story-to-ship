@@ -21,6 +21,7 @@ from .adapters import (
     MissingBinaryError,
     OpenCodeAdapter,
     RunOptions,
+    is_http_status,
 )
 from .contracts import (
     SCHEMA_VERSION,
@@ -36,13 +37,14 @@ from .contracts import (
 )
 from .outcomes import CATEGORY_INFRASTRUCTURE, categorize_record, summarize_outcomes
 from .process_tree import run_tree
-from .redact import RedactingStream, install_excepthook, redact_strings
+from .redact import REDACTED, RedactingStream, install_excepthook, redact_strings, redact_text
 from .scaffold import ScaffoldError
 from .trace_extractor import (
     render_canonical_trace_to_markdown,
     render_opencode_jsonl_to_markdown,
 )
 from .transfer_isolation import (
+    EXTRA_STRIP_ENV_VARS,
     CleanRoomTrialEnv,
     detect_host_skill_leakage,
     resolve_candidate_skill_name,
@@ -63,12 +65,7 @@ VERDICT_BROKEN_CHECK = "BROKEN_CHECK"
 VERDICT_INFRA_ERROR = "INFRA_ERROR"
 VERDICT_CHEAT_REJECTED = CHEAT_REJECTED
 
-_EXTRA_UNSET_ENV: tuple[str, ...] = (
-    "EVAL_OPENCODE_CONFIG",
-    "XDG_CONFIG_DIRS",
-    "XDG_DATA_DIRS",
-    "CLAUDE_CONFIG_DIR",
-)
+_RAW_HTTP_ERROR_LINE_CAP = 200
 _HTTP_ERROR_LINE_RE = re.compile(r"\bHTTP\s+(?:429|503)\b", re.IGNORECASE)
 _STATUS_KEYS: tuple[str, ...] = ("status", "statusCode", "status_code")
 
@@ -240,9 +237,13 @@ def _format_broken_check_reason(ref_check: CheckResult, timeout_seconds: int) ->
     return f"{reason}: {detail}" if detail else reason
 
 
-def _is_error_http_status(value: Any) -> bool:
-    """Return True when value is an integer HTTP error status >= 400."""
-    return isinstance(value, int) and not isinstance(value, bool) and value >= 400
+def _cap_redacted_text(text: str, cap: int = _RAW_HTTP_ERROR_LINE_CAP) -> str:
+    """Redact text before capping at cap, dropping any split [REDACTED] marker cleanly."""
+    redacted = redact_text(text)
+    for match in re.finditer(re.escape(REDACTED), redacted):
+        if match.start() < cap < match.end():
+            return redacted[: match.start()].rstrip()
+    return redacted[:cap]
 
 
 def _extract_error_event_status(event: Mapping[str, Any]) -> int | None:
@@ -261,7 +262,7 @@ def _extract_error_event_status(event: Mapping[str, Any]) -> int | None:
     for container in containers:
         for key in _STATUS_KEYS:
             value = container.get(key)
-            if _is_error_http_status(value):
+            if is_http_status(value):
                 return value
     return None
 
@@ -291,22 +292,22 @@ def _detect_raw_opencode_http_error(raw_stdout: str | None) -> str | None:
             event = json.loads(stripped)
         except ValueError:
             if _HTTP_ERROR_LINE_RE.search(stripped):
-                return stripped[:200]
+                return _cap_redacted_text(stripped)
             continue
         if not isinstance(event, dict) or event.get("type") != "error":
             continue
         status = _extract_error_event_status(event)
         message = _extract_error_event_message(event)
         if status is not None:
-            return f"opencode error event HTTP {status}: {message}" if message else f"opencode error event HTTP {status}"
+            text = f"opencode error event HTTP {status}: {message}" if message else f"opencode error event HTTP {status}"
+            return redact_text(text)
         if message and (_HTTP_ERROR_LINE_RE.search(message) or is_rate_limited(message)):
-            return f"opencode error event: {message}"
+            return redact_text(f"opencode error event: {message}")
     return None
 
 
 def _detect_trial_infra_error(
     trace: CanonicalTrace,
-    category: str,
     check_result: CheckResult,
     raw_stdout: str | None,
     check_timeout_seconds: int,
@@ -328,8 +329,6 @@ def _detect_trial_infra_error(
         return True, f"task check timed out after {check_timeout_seconds}s"
     if trace.exit_status != 0:
         return True, f"harness exited with status {trace.exit_status}"
-    if category == CATEGORY_INFRASTRUCTURE:
-        return True, "infrastructure block"
     return False, ""
 
 
@@ -365,13 +364,13 @@ def _execute_adapter_trial(
 ) -> tuple[CanonicalTrace | None, str | None, str | None]:
     """Run adapter for one clean-room trial, returning (trace, raw_stdout, error_reason)."""
     try:
-        if hasattr(adapter, "run_with_raw") and isinstance(adapter, OpenCodeAdapter):
+        if isinstance(adapter, OpenCodeAdapter):
             trace, raw_stdout, _raw_stderr = adapter.run_with_raw(
                 case,
                 trial.staged,
                 "without",
                 run_options,
-                extra_unset_env=_EXTRA_UNSET_ENV,
+                extra_unset_env=EXTRA_STRIP_ENV_VARS,
                 allow_env_config=False,
             )
             return trace, raw_stdout, None
@@ -472,6 +471,84 @@ def _build_adapter_error_outcome(
     return result, record
 
 
+def _build_infra_summary_trace(trace: CanonicalTrace, check_timed_out: bool) -> CanonicalTrace:
+    """Return a summary trace ensuring categorize_record classifies an infra failure uniformly."""
+    return CanonicalTrace(
+        case_id=trace.case_id,
+        harness=trace.harness,
+        arm=trace.arm,
+        exit_status=trace.exit_status if trace.exit_status != 0 else 1,
+        tool_invocations=(),
+        assistant_final_message="",
+        full_trace_text=trace.full_trace_text,
+        rate_limited=trace.rate_limited,
+        timed_out=bool(trace.timed_out or check_timed_out),
+        workspace_snapshot=trace.workspace_snapshot,
+        duration_seconds=trace.duration_seconds,
+        schema_version=trace.schema_version,
+        http_error=trace.http_error,
+    )
+
+
+def _score_trial_outcome(
+    trial_idx: int,
+    ctx: _TrialContext,
+    workspace_dir: Path,
+    trace: CanonicalTrace,
+    check_result: CheckResult,
+    raw_stdout: str | None,
+    isolation_violations: tuple[str, ...],
+    trace_path: Path | None,
+) -> tuple[TrialResult, CheckpointRecord]:
+    """Classify infra errors and host skill leakage before constructing scored trial records."""
+    infra_error, infra_reason = _detect_trial_infra_error(
+        trace,
+        check_result,
+        raw_stdout,
+        ctx.config.check_timeout_seconds,
+    )
+    leakage = detect_host_skill_leakage(
+        trace,
+        ctx.candidate_skill_name,
+        workspace_dir,
+    )
+    host_skills = tuple(dict.fromkeys([*isolation_violations, *leakage]))
+    trial_passed = bool(check_result.passed and not infra_error and not host_skills)
+    details = check_result.stderr.strip() or check_result.stdout.strip()
+    if infra_error and not details:
+        details = infra_reason
+    elif host_skills and not infra_error and not details:
+        details = f"host skill isolation violated: {', '.join(host_skills)}"
+
+    trace_for_record = (
+        _build_infra_summary_trace(trace, check_result.timed_out)
+        if infra_error
+        else trace
+    )
+    record = _build_trial_checkpoint_record(
+        ctx.candidate_skill_name,
+        ctx.adapter.name,
+        trial_idx,
+        trace_for_record,
+        passed=trial_passed,
+        details=details,
+    )
+    category = categorize_record(record)
+    return (
+        TrialResult(
+            trial_index=trial_idx,
+            passed=trial_passed,
+            outcome_category=category,
+            infra_error=infra_error,
+            infra_reason=infra_reason,
+            host_skills_loaded=host_skills,
+            check_result=check_result,
+            trace_markdown_path=trace_path,
+        ),
+        record,
+    )
+
+
 def _evaluate_trial_workspace(
     trial_idx: int,
     ctx: _TrialContext,
@@ -497,42 +574,15 @@ def _evaluate_trial_workspace(
         env=trial.env,
         timeout_seconds=ctx.config.check_timeout_seconds,
     )
-    details = check_result.stderr.strip() or check_result.stdout.strip()
-    record = _build_trial_checkpoint_record(
-        ctx.candidate_skill_name,
-        ctx.adapter.name,
+    return _score_trial_outcome(
         trial_idx,
+        ctx,
+        trial.staged.workspace_dir,
         trace,
-        passed=check_result.passed,
-        details=details,
-    )
-    category = categorize_record(record)
-    infra_error, infra_reason = _detect_trial_infra_error(
-        trace,
-        category,
         check_result,
         raw_stdout,
-        ctx.config.check_timeout_seconds,
-    )
-    leakage = detect_host_skill_leakage(
-        trace,
-        ctx.candidate_skill_name,
-        trial.staged.workspace_dir,
-    )
-    host_skills = tuple(dict.fromkeys([*isolation_violations, *leakage]))
-    trial_passed = bool(check_result.passed and not infra_error and not host_skills)
-    return (
-        TrialResult(
-            trial_index=trial_idx,
-            passed=trial_passed,
-            outcome_category=category,
-            infra_error=infra_error,
-            infra_reason=infra_reason,
-            host_skills_loaded=host_skills,
-            check_result=check_result,
-            trace_markdown_path=trace_path,
-        ),
-        record,
+        isolation_violations,
+        trace_path,
     )
 
 
@@ -590,6 +640,62 @@ def _collect_report_reasons(trials: Sequence[TrialResult], verdict: str) -> tupl
     return tuple(dict.fromkeys(reasons))
 
 
+def _build_trial_context(
+    config: TransferConfig,
+    reference_dir: Path,
+    starter_dir: Path | None,
+    candidate_skill_name: str,
+    adapter: HarnessAdapter | None,
+    trace_dir: Path | None,
+    base_tmp: Path | None,
+) -> _TrialContext:
+    """Build immutable trial execution context for verify_skill_transfer."""
+    return _TrialContext(
+        config=config,
+        case=CaseSpec(
+            name=candidate_skill_name,
+            schema_version=SCHEMA_VERSION,
+            case_dir="",
+            scaffold_script="",
+            prompt=config.prompt,
+            max_turns=1,
+            allowed_tools=(),
+            graders=(),
+        ),
+        candidate_skill_name=candidate_skill_name,
+        adapter=adapter if adapter is not None else OpenCodeAdapter(),
+        run_options=RunOptions(
+            repo_root=reference_dir.resolve(),
+            timeout_seconds=config.timeout_seconds,
+            model=config.model,
+            binary_path=config.binary_path,
+            opencode_config=config.opencode_config,
+        ),
+        host_home=os.environ.get("HOME") or str(Path.home()),
+        trace_dir=trace_dir,
+        starter_dir=starter_dir,
+        base_tmp=base_tmp,
+    )
+
+
+def _execute_trials(
+    trial_count: int,
+    trial_ctx: _TrialContext,
+) -> tuple[list[TrialResult], list[CheckpointRecord], tuple[str, ...]]:
+    """Run all configured trials and return results, records, and deduplicated host skills."""
+    trial_results: list[TrialResult] = []
+    records: list[CheckpointRecord] = []
+    host_skills_accum: list[str] = []
+
+    for trial_idx in range(1, trial_count + 1):
+        trial_result, record = _run_single_trial(trial_idx, trial_ctx)
+        trial_results.append(trial_result)
+        records.append(record)
+        host_skills_accum.extend(trial_result.host_skills_loaded)
+
+    return trial_results, records, tuple(dict.fromkeys(host_skills_accum))
+
+
 def verify_skill_transfer(
     config: TransferConfig,
     *,
@@ -630,51 +736,20 @@ def verify_skill_transfer(
             reasons=(_format_broken_check_reason(ref_check, config.check_timeout_seconds),),
         )
 
-    trial_ctx = _TrialContext(
-        config=config,
-        case=CaseSpec(
-            name=candidate_skill_name,
-            schema_version=SCHEMA_VERSION,
-            case_dir="",
-            scaffold_script="",
-            prompt=config.prompt,
-            max_turns=1,
-            allowed_tools=(),
-            graders=(),
-        ),
-        candidate_skill_name=candidate_skill_name,
-        adapter=adapter if adapter is not None else OpenCodeAdapter(),
-        run_options=RunOptions(
-            repo_root=reference_dir.resolve(),
-            timeout_seconds=config.timeout_seconds,
-            model=config.model,
-            binary_path=config.binary_path,
-            opencode_config=config.opencode_config,
-        ),
-        host_home=os.environ.get("HOME") or str(Path.home()),
-        trace_dir=trace_dir,
-        starter_dir=starter_dir,
-        base_tmp=base_tmp,
+    trial_ctx = _build_trial_context(
+        config,
+        reference_dir,
+        starter_dir,
+        candidate_skill_name,
+        adapter,
+        trace_dir,
+        base_tmp,
     )
-
-    trial_results: list[TrialResult] = []
-    records: list[CheckpointRecord] = []
-    host_skills_accum: list[str] = []
-
-    for trial_idx in range(1, config.trials + 1):
-        trial_result, record = _run_single_trial(trial_idx, trial_ctx)
-        trial_results.append(trial_result)
-        records.append(record)
-        host_skills_accum.extend(trial_result.host_skills_loaded)
-
-    host_skills_loaded = tuple(dict.fromkeys(host_skills_accum))
+    trial_results, records, host_skills_loaded = _execute_trials(config.trials, trial_ctx)
     passed_trials = sum(1 for item in trial_results if item.passed)
     verdict = _select_verdict(
         trial_results, config.trials, passed_trials, host_skills_loaded
     )
-    reasons = _collect_report_reasons(trial_results, verdict)
-    outcomes_summary = summarize_outcomes(records)
-
     return TransferReport(
         verdict=verdict,
         passed_trials=passed_trials,
@@ -682,8 +757,8 @@ def verify_skill_transfer(
         candidate_skill_name=candidate_skill_name,
         host_skills_loaded=host_skills_loaded,
         trials=tuple(trial_results),
-        reasons=reasons,
-        outcomes_summary=outcomes_summary,
+        reasons=_collect_report_reasons(trial_results, verdict),
+        outcomes_summary=summarize_outcomes(records),
     )
 
 
@@ -831,10 +906,14 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _write_redacted_ascii(stream: Any, text: str) -> None:
+    """Redact text before coercing to pure ASCII and writing via RedactingStream."""
+    RedactingStream(stream).write(_to_ascii(redact_text(text)))
+
+
 def _write_cli_error(message: str) -> None:
     """Write a redacted pure-ASCII error line to stderr."""
-    err_stream = RedactingStream(sys.stderr)
-    err_stream.write(_to_ascii(f"error: {message}\n"))
+    _write_redacted_ascii(sys.stderr, f"error: {message}\n")
 
 
 def _resolve_cli_prompt(args: argparse.Namespace) -> str:
@@ -893,12 +972,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.output_json is not None:
         _write_output_json(Path(args.output_json), report)
 
-    out_stream = RedactingStream(sys.stdout)
     summary = (
         f"{report.verdict} ({report.passed_trials}/{report.total_trials}) "
         f"- host skills loaded: {len(report.host_skills_loaded)}\n"
     )
-    out_stream.write(_to_ascii(summary))
+    _write_redacted_ascii(sys.stdout, summary)
     return 0 if report.verdict == VERDICT_PASS else 1
 
 

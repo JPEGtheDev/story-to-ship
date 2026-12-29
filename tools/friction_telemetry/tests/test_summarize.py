@@ -1294,5 +1294,632 @@ class DeterminismTests(SummarizeTestCase):
         self.assertEqual(list(parsed["skills"]), expected_skills)
 
 
+class ReviewCalibrationTests(SummarizeTestCase):
+    def _review_event(
+        self,
+        event_id: str,
+        session_id: str = SESSION_A,
+        ts: str = DEFAULT_TS,
+        review_round: int = 1,
+        review_passed: bool | None = True,
+        tier: str | None = None,
+        skill: str | None = None,
+        kind: str = "review",
+    ) -> dict:
+        event = make_event(event_id, session_id, kind, ts, tier=tier)
+        if kind == "review":
+            event["review_round"] = review_round
+        if review_passed is not None:
+            event["review_passed"] = review_passed
+        if skill is not None:
+            event["skill"] = skill
+        return event
+
+    def _run_summarize(
+        self,
+        events: list[dict],
+        claims: list[dict] | None = None,
+        window: int | None = None,
+        floor: float | None = None,
+        as_json: bool = False,
+    ) -> tuple[int, str, str]:
+        argv = [
+            "summarize",
+            "--events",
+            self.write_jsonl("events.jsonl", events),
+        ]
+        if claims is not None:
+            argv += ["--claims", self.write_jsonl("claims.jsonl", claims)]
+        if window is not None:
+            argv += ["--window", str(window)]
+        if floor is not None:
+            argv += ["--floor", str(floor)]
+        if as_json:
+            argv.append("--json")
+        return self.run_main(argv)
+
+    def _summarize_reviews_json(
+        self,
+        events: list[dict],
+        window: int | None = None,
+        floor: float | None = None,
+    ) -> dict:
+        code, out, err = self._run_summarize(
+            events, window=window, floor=floor, as_json=True
+        )
+        self.assertEqual(code, 0, err)
+        parsed = json.loads(out)
+        self.assertIn("reviews", parsed)
+        return parsed["reviews"]
+
+    def test_review_calibration_rolling_window_and_flags_enforces_contract(
+        self,
+    ) -> None:
+        # Arrange: shared CLI flag specs and expected metric shapes
+        invalid_flags = (
+            ("--window", "0"),
+            ("--window", "-1"),
+            ("--floor", "-0.1"),
+            ("--floor", "1.1"),
+            ("--floor", "nan"),
+            ("--floor", "inf"),
+            ("--floor", "-inf"),
+        )
+        # Act / Assert: run subtests covering every calibration requirement
+        with self.subTest(case="invalid_cli_flags"):
+            for flag, value in invalid_flags:
+                with self.subTest(flag=flag, value=value):
+                    # Arrange
+                    events_path = self.write_jsonl(
+                        "events.jsonl",
+                        [self._review_event("r1")],
+                    )
+                    expected_code = 2
+                    expected_err = "friction-telemetry: error:"
+                    # Act
+                    code, out, err = self.run_main(
+                        ["summarize", "--events", events_path, flag, value]
+                    )
+                    # Assert
+                    self.assertEqual(code, expected_code, err)
+                    self.assertEqual(out, "")
+                    self.assertIn(expected_err, err)
+                    self.assertTrue(err.isascii())
+                    self.assertNotIn("Traceback", err)
+
+        with self.subTest(case="eligibility_and_deduplication"):
+            # Arrange
+            events = [
+                self._review_event(
+                    "r1", SESSION_A, minute_ts(0), 1, True, "sonnet", "testing"
+                ),
+                self._review_event(
+                    "r1", SESSION_A, minute_ts(1), 1, False, "opus", "other"
+                ),
+                self._review_event(
+                    "r1", SESSION_B, minute_ts(2), 1, False, "sonnet",
+                    "testing",
+                ),
+                self._review_event(
+                    "r2", SESSION_A, minute_ts(3), 2, False, "sonnet",
+                    "testing",
+                ),
+                self._review_event(
+                    "r3", SESSION_A, minute_ts(4), 1, None, "sonnet", "testing"
+                ),
+                self._review_event(
+                    "s1", SESSION_A, minute_ts(5), 1, None, "sonnet",
+                    "testing", kind="skill_load",
+                ),
+            ]
+            expected_group = {
+                "total_count": 2,
+                "window_count": 2,
+                "passed_count": 1,
+                "accept_rate": 0.5,
+                "cold_start": False,
+                "alert": False,
+            }
+            # Act
+            reviews = self._summarize_reviews_json(
+                events, window=2, floor=0.5
+            )
+            # Assert
+            self.assertEqual(
+                reviews["by_model_tier"], {"sonnet": expected_group}
+            )
+            self.assertEqual(
+                reviews["by_skill"], {"testing": expected_group}
+            )
+
+        with self.subTest(case="grouping_rules"):
+            # Arrange
+            events = [
+                self._review_event(
+                    "g1", SESSION_A, minute_ts(0), 1, True, "opus", "planning"
+                ),
+                self._review_event(
+                    "g2", SESSION_A, minute_ts(1), 1, False, "", "planning"
+                ),
+                self._review_event(
+                    "g3", SESSION_A, minute_ts(2), 1, True, None, "testing"
+                ),
+                self._review_event(
+                    "g4", SESSION_A, minute_ts(3), 1, False, None, None
+                ),
+                self._review_event(
+                    "g5", SESSION_A, minute_ts(4), 1, True, "", ""
+                ),
+            ]
+            expected_tiers = {
+                "opus": {
+                    "total_count": 1,
+                    "window_count": 1,
+                    "passed_count": 1,
+                    "accept_rate": 1.0,
+                    "cold_start": True,
+                    "alert": False,
+                },
+                "unknown": {
+                    "total_count": 2,
+                    "window_count": 2,
+                    "passed_count": 1,
+                    "accept_rate": 0.5,
+                    "cold_start": True,
+                    "alert": False,
+                },
+            }
+            expected_skills = {
+                "planning": {
+                    "total_count": 2,
+                    "window_count": 2,
+                    "passed_count": 1,
+                    "accept_rate": 0.5,
+                    "cold_start": True,
+                    "alert": False,
+                },
+                "testing": {
+                    "total_count": 1,
+                    "window_count": 1,
+                    "passed_count": 1,
+                    "accept_rate": 1.0,
+                    "cold_start": True,
+                    "alert": False,
+                },
+            }
+            # Act
+            reviews = self._summarize_reviews_json(
+                events, window=5, floor=0.5
+            )
+            # Assert
+            self.assertEqual(reviews["by_model_tier"], expected_tiers)
+            self.assertEqual(reviews["by_skill"], expected_skills)
+
+        with self.subTest(case="chronological_timezone_sorting"):
+            # Arrange: file order is [00:00Z, 01:30+02:00, 03:00+02:00];
+            # UTC chronological order is [23:30Z(-1d), 00:00Z, 01:00Z].
+            events = [
+                self._review_event(
+                    "t1", SESSION_A, "2026-01-01T00:00:00Z", 1, True, "sonnet"
+                ),
+                self._review_event(
+                    "t2", SESSION_A, "2026-01-01T01:30:00+02:00", 1, False,
+                    "sonnet",
+                ),
+                self._review_event(
+                    "t3", SESSION_A, "2026-01-01T03:00:00+02:00", 1, False,
+                    "sonnet",
+                ),
+            ]
+            expected_group = {
+                "total_count": 3,
+                "window_count": 2,
+                "passed_count": 1,
+                "accept_rate": 0.5,
+                "cold_start": False,
+                "alert": False,
+            }
+            # Act
+            reviews = self._summarize_reviews_json(
+                events, window=2, floor=0.5
+            )
+            # Assert
+            self.assertEqual(
+                reviews["by_model_tier"]["sonnet"], expected_group
+            )
+
+        with self.subTest(case="default_window_20_events_3_passes_alerts"):
+            # Arrange
+            events = [
+                self._review_event(
+                    f"d{i}", SESSION_A, minute_ts(i), 1, i < 3, "haiku"
+                )
+                for i in range(20)
+            ]
+            expected_group = {
+                "total_count": 20,
+                "window_count": 20,
+                "passed_count": 3,
+                "accept_rate": 0.15,
+                "cold_start": False,
+                "alert": True,
+            }
+            expected_alerts = [
+                {
+                    "dimension": "model_tier",
+                    "name": "haiku",
+                    "window_count": 20,
+                    "passed_count": 3,
+                    "accept_rate": 0.15,
+                    "floor": 0.25,
+                }
+            ]
+            expected_alert_line = (
+                "calibration_alert model_tier=haiku accept_rate=0.15 "
+                "floor=0.25 window_count=20 passed=3"
+            )
+            # Act
+            reviews = self._summarize_reviews_json(events)
+            t_code, t_out, t_err = self._run_summarize(events, as_json=False)
+            # Assert
+            self.assertEqual(t_code, 0, t_err)
+            self.assertEqual(reviews["window"], 20)
+            self.assertEqual(reviews["floor"], 0.25)
+            self.assertEqual(
+                reviews["by_model_tier"]["haiku"], expected_group
+            )
+            self.assertEqual(reviews["calibration_alerts"], expected_alerts)
+            lines = t_out.splitlines()
+            self.assertIn("calibration_alerts: 1", lines)
+            self.assertIn(expected_alert_line, lines)
+
+        with self.subTest(case="rolling_window_slices_latest_20_of_25"):
+            # Arrange
+            events = [
+                self._review_event(
+                    f"w{i}",
+                    SESSION_A,
+                    minute_ts(i),
+                    1,
+                    5 <= i < 15,
+                    "sonnet",
+                )
+                for i in range(25)
+            ]
+            expected_group = {
+                "total_count": 25,
+                "window_count": 20,
+                "passed_count": 10,
+                "accept_rate": 0.5,
+                "cold_start": False,
+                "alert": False,
+            }
+            # Act
+            reviews = self._summarize_reviews_json(events)
+            # Assert
+            self.assertEqual(
+                reviews["by_model_tier"]["sonnet"], expected_group
+            )
+            self.assertEqual(reviews["calibration_alerts"], [])
+
+        with self.subTest(case="exact_floor_boundary_does_not_alert"):
+            # Arrange
+            events = [
+                self._review_event(
+                    f"f{i}", SESSION_A, minute_ts(i), 1, i < 5, "sonnet"
+                )
+                for i in range(20)
+            ]
+            expected_group = {
+                "total_count": 20,
+                "window_count": 20,
+                "passed_count": 5,
+                "accept_rate": 0.25,
+                "cold_start": False,
+                "alert": False,
+            }
+            # Act
+            reviews = self._summarize_reviews_json(
+                events, window=20, floor=0.25
+            )
+            # Assert
+            self.assertEqual(
+                reviews["by_model_tier"]["sonnet"], expected_group
+            )
+            self.assertEqual(reviews["calibration_alerts"], [])
+
+        with self.subTest(case="cold_start_suppression"):
+            # Arrange
+            events = [
+                self._review_event(
+                    f"c{i}", SESSION_A, minute_ts(i), 1, False, "haiku"
+                )
+                for i in range(5)
+            ]
+            expected_group = {
+                "total_count": 5,
+                "window_count": 5,
+                "passed_count": 0,
+                "accept_rate": 0.0,
+                "cold_start": True,
+                "alert": False,
+            }
+            expected_alert_line = "calibration_alerts: 0"
+            # Act
+            reviews = self._summarize_reviews_json(events)
+            t_code, t_out, t_err = self._run_summarize(events, as_json=False)
+            # Assert
+            self.assertEqual(t_code, 0, t_err)
+            self.assertEqual(
+                reviews["by_model_tier"]["haiku"], expected_group
+            )
+            self.assertEqual(reviews["calibration_alerts"], [])
+            self.assertIn(expected_alert_line, t_out.splitlines())
+
+        with self.subTest(case="mixed_log_alerting_and_cold_start"):
+            # Arrange
+            events = [
+                self._review_event(
+                    f"ma{i}", SESSION_A, minute_ts(i), 1, i == 0, "tier-alert"
+                )
+                for i in range(4)
+            ] + [
+                self._review_event(
+                    f"mc{i}", SESSION_A, minute_ts(10 + i), 1, False,
+                    "tier-cold",
+                )
+                for i in range(3)
+            ]
+            expected_alert_group = {
+                "total_count": 4,
+                "window_count": 4,
+                "passed_count": 1,
+                "accept_rate": 0.25,
+                "cold_start": False,
+                "alert": True,
+            }
+            expected_cold_group = {
+                "total_count": 3,
+                "window_count": 3,
+                "passed_count": 0,
+                "accept_rate": 0.0,
+                "cold_start": True,
+                "alert": False,
+            }
+            expected_alerts = [
+                {
+                    "dimension": "model_tier",
+                    "name": "tier-alert",
+                    "window_count": 4,
+                    "passed_count": 1,
+                    "accept_rate": 0.25,
+                    "floor": 0.5,
+                }
+            ]
+            # Act
+            reviews = self._summarize_reviews_json(
+                events, window=4, floor=0.5
+            )
+            # Assert
+            self.assertEqual(
+                reviews["by_model_tier"]["tier-alert"], expected_alert_group
+            )
+            self.assertEqual(
+                reviews["by_model_tier"]["tier-cold"], expected_cold_group
+            )
+            self.assertEqual(reviews["calibration_alerts"], expected_alerts)
+
+        with self.subTest(case="zero_round_1_omits_reviews_key_and_lines"):
+            # Arrange
+            zero_cases = (
+                ("empty", []),
+                ("non_review", [make_event("e1", SESSION_A, "skill_load")]),
+                (
+                    "round_2_and_missing_passed",
+                    [
+                        self._review_event(
+                            "r2", SESSION_A, minute_ts(0), 2, False, "sonnet"
+                        ),
+                        self._review_event(
+                            "rn", SESSION_A, minute_ts(1), 1, None, "sonnet"
+                        ),
+                    ],
+                ),
+            )
+            for label, events in zero_cases:
+                with self.subTest(zero_case=label):
+                    # Act
+                    j_code, j_out, j_err = self._run_summarize(
+                        events, window=5, floor=0.5, as_json=True
+                    )
+                    t_code, t_out, t_err = self._run_summarize(
+                        events, window=5, floor=0.5, as_json=False
+                    )
+                    # Assert
+                    self.assertEqual(j_code, 0, j_err)
+                    self.assertEqual(t_code, 0, t_err)
+                    self.assertNotIn("reviews", json.loads(j_out))
+                    for line in t_out.splitlines():
+                        self.assertFalse(line.startswith("reviews:"))
+                        self.assertFalse(line.startswith("review "))
+                        self.assertFalse(
+                            line.startswith("calibration_alert")
+                        )
+
+        with self.subTest(case="malformed_json_and_nan_exit_two"):
+            # Arrange
+            good_line = jsonl_bytes([self._review_event("ok1")])
+            nan_line = (
+                b'{"schema_version":"1","event_id":"nan1","session_id":'
+                b'"sess-A","source":"hook","ts":"2026-01-01T00:01:00Z",'
+                b'"harness":"claude","kind":"review","detail":"",'
+                b'"review_round":1,"review_passed":true,"duration_ms":NaN}\n'
+            )
+            bad_lines = (
+                ("malformed", b"{not json\n"),
+                ("nan", nan_line),
+            )
+            for label, bad_line in bad_lines:
+                with self.subTest(bad_case=label):
+                    events_path = self.write_bytes(
+                        "events.jsonl", good_line + bad_line
+                    )
+                    expected_diag = (
+                        f"{escaped(events_path)}:2: malformed JSON"
+                    )
+                    # Act
+                    code, out, err = self.run_main(
+                        ["summarize", "--events", events_path]
+                    )
+                    # Assert
+                    self.assert_input_error(code, out, err, expected_diag)
+
+        with self.subTest(case="exact_output_contracts_and_escaping"):
+            # Arrange
+            adv_tier = "alpha\n\x00\u00e9"
+            adv_tier_esc = r"alpha\n\x00\xe9"
+            adv_skill = "sk\r\t\x7f\u00e9"
+            adv_skill_esc = r"sk\r\t\x7f\xe9"
+            events = [
+                self._review_event(
+                    "x1", SESSION_A, minute_ts(0), 1, False, adv_tier, adv_tier
+                ),
+                self._review_event(
+                    "x2", SESSION_A, minute_ts(1), 1, False, adv_tier, adv_tier
+                ),
+                self._review_event(
+                    "x3", SESSION_A, minute_ts(2), 1, False, "zeta-tier", None
+                ),
+                self._review_event(
+                    "x4", SESSION_A, minute_ts(3), 1, False, "zeta-tier", None
+                ),
+                self._review_event(
+                    "x5", SESSION_A, minute_ts(4), 1, True, "", adv_skill
+                ),
+                self._review_event(
+                    "x6", SESSION_A, minute_ts(5), 1, False, "", adv_skill
+                ),
+            ]
+            claims = [make_claim("cl1", SESSION_A, [], "testing")]
+            expected_reviews = {
+                "window": 2,
+                "floor": 0.5,
+                "by_model_tier": {
+                    adv_tier: {
+                        "total_count": 2,
+                        "window_count": 2,
+                        "passed_count": 0,
+                        "accept_rate": 0.0,
+                        "cold_start": False,
+                        "alert": True,
+                    },
+                    "zeta-tier": {
+                        "total_count": 2,
+                        "window_count": 2,
+                        "passed_count": 0,
+                        "accept_rate": 0.0,
+                        "cold_start": False,
+                        "alert": True,
+                    },
+                },
+                "by_skill": {
+                    adv_tier: {
+                        "total_count": 2,
+                        "window_count": 2,
+                        "passed_count": 0,
+                        "accept_rate": 0.0,
+                        "cold_start": False,
+                        "alert": True,
+                    },
+                    adv_skill: {
+                        "total_count": 2,
+                        "window_count": 2,
+                        "passed_count": 1,
+                        "accept_rate": 0.5,
+                        "cold_start": False,
+                        "alert": False,
+                    },
+                },
+                "calibration_alerts": [
+                    {
+                        "dimension": "model_tier",
+                        "name": adv_tier,
+                        "window_count": 2,
+                        "passed_count": 0,
+                        "accept_rate": 0.0,
+                        "floor": 0.5,
+                    },
+                    {
+                        "dimension": "model_tier",
+                        "name": "zeta-tier",
+                        "window_count": 2,
+                        "passed_count": 0,
+                        "accept_rate": 0.0,
+                        "floor": 0.5,
+                    },
+                    {
+                        "dimension": "skill",
+                        "name": adv_tier,
+                        "window_count": 2,
+                        "passed_count": 0,
+                        "accept_rate": 0.0,
+                        "floor": 0.5,
+                    },
+                ],
+            }
+            expected_tail = [
+                "reviews: window=2 floor=0.5",
+                (
+                    f"review model_tier {adv_tier_esc} total=2 window_count=2 "
+                    "passed=0 accept_rate=0.0 cold_start=false alert=true"
+                ),
+                (
+                    "review model_tier zeta-tier total=2 window_count=2 "
+                    "passed=0 accept_rate=0.0 cold_start=false alert=true"
+                ),
+                (
+                    f"review skill {adv_tier_esc} total=2 window_count=2 "
+                    "passed=0 accept_rate=0.0 cold_start=false alert=true"
+                ),
+                (
+                    f"review skill {adv_skill_esc} total=2 window_count=2 "
+                    "passed=1 accept_rate=0.5 cold_start=false alert=false"
+                ),
+                "calibration_alerts: 3",
+                (
+                    f"calibration_alert model_tier={adv_tier_esc} "
+                    "accept_rate=0.0 floor=0.5 window_count=2 passed=0"
+                ),
+                (
+                    "calibration_alert model_tier=zeta-tier "
+                    "accept_rate=0.0 floor=0.5 window_count=2 passed=0"
+                ),
+                (
+                    f"calibration_alert skill={adv_tier_esc} "
+                    "accept_rate=0.0 floor=0.5 window_count=2 passed=0"
+                ),
+            ]
+            # Act
+            j_code, j_out, j_err = self._run_summarize(
+                events, claims=claims, window=2, floor=0.5, as_json=True
+            )
+            t_code, t_out, t_err = self._run_summarize(
+                events, claims=claims, window=2, floor=0.5, as_json=False
+            )
+            # Assert
+            self.assertEqual(j_code, 0, j_err)
+            self.assertEqual(t_code, 0, t_err)
+            self.assertTrue(j_out.isascii())
+            self.assertTrue(t_out.isascii())
+            parsed = json.loads(j_out)
+            self.assertIn("reviews", parsed)
+            self.assertEqual(parsed["reviews"], expected_reviews)
+            lines = t_out.splitlines()
+            skills_idx = lines.index("skills: 1")
+            reviews_idx = lines.index("reviews: window=2 floor=0.5")
+            self.assertGreater(reviews_idx, skills_idx)
+            self.assertEqual(lines[reviews_idx:], expected_tail)
+
+
 if __name__ == "__main__":
     unittest.main()

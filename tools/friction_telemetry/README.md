@@ -15,6 +15,7 @@ nothing to them, and it never reads credentials.
 - No third-party packages.
 - `shellcheck` is optional: the tests that need it skip themselves when
   it is not installed. The other wrapper tests run without it.
+- git is required for the sprawl subcommand.
 
 ## Entry paths
 
@@ -230,7 +231,9 @@ $ friction-telemetry.sh summarize --events ev.jsonl --json
 ```
 
 The rates are `n/a` in text and `null` in JSON for a session with fewer
-than two events.
+than two events. `review` events are excluded from the countable-kind
+tallies, but still count toward session `event_count`, `span_seconds`,
+and the `gate_denial_rate` denominator.
 
 When the deduped events include Round-1 reviews (`kind` `"review"` with
 `review_round` equal to `1` and boolean `review_passed`), `summarize`
@@ -294,10 +297,11 @@ original-path entry from `-z` output and check the destination path.
   status is scoped to that subdirectory (`-- .`), while reported paths
   remain relative to the git top-level directory.
 - `--allowed PATH`: repeatable allowed file or directory path. Relative
-  paths resolve relative to `--repo`; absolute paths resolve by real
-  path and must stay inside the git top-level directory. Matching uses
-  segment boundaries: `--allowed src` matches `src` and `src/file.py`,
-  not `src_extra/file.py` (`.` allows the whole repository).
+  paths resolve relative to `--repo`, and absolute paths resolve by real
+  path; in both cases, the resolved path must stay inside the git
+  top-level directory. Matching uses segment boundaries: `--allowed src`
+  matches `src` and `src/file.py`, not `src_extra/file.py` (`.` allows
+  the whole repository).
 - `--stray-limit N`: non-negative integer threshold before an alert
   fires (default `5`). An alert fires when `stray_count > stray_limit`.
 - `--json`: emit a single canonical JSON object instead of text.
@@ -320,8 +324,8 @@ sprawl_alert stray_count=<count> exceeds stray_limit=<limit>
 One `stray_file` line is printed for each sorted stray path, and
 `sprawl_alert` is printed only when `alert` is `true`. JSON output
 contains `repo` (resolved git top-level path), `stray_limit`,
-`stray_count`, `alert`, `allowed_paths` (sorted normalized paths
-relative to git top-level), and `stray_files` (sorted stray paths
+`stray_count`, `alert`, `allowed_paths` (sorted, deduplicated, normalized
+paths relative to git top-level), and `stray_files` (sorted stray paths
 relative to git top-level).
 
 ## Input rules

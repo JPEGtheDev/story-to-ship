@@ -118,6 +118,7 @@ def _make_fake_opencode_binary(
     include_truncated_line: bool = True,
     stderr_text: str = "",
     exit_code: int = 0,
+    record_prompt_path: Path | None = None,
 ) -> Path:
     """Create an executable fake opencode CLI script that asserts clean-room isolation."""
     events: list[dict[str, object]] = [
@@ -192,6 +193,10 @@ def _make_fake_opencode_binary(
         "        sys.exit(97)\n"
         f"if {write_solution!r}:\n"
         f"    (cwd / {_SOLUTION_FILENAME!r}).write_text({_SOLUTION_CONTENT!r}, encoding='utf-8')\n"
+        f"record_prompt = {str(record_prompt_path) if record_prompt_path is not None else None!r}\n"
+        "if record_prompt is not None:\n"
+        "    prompt_arg = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else ''\n"
+        "    Path(record_prompt).write_text(prompt_arg, encoding='utf-8')\n"
         f"for ev in json.loads({events_json!r}):\n"
         "    sys.stdout.write(json.dumps(ev) + '\\n')\n"
         f"for raw_line in {list(extra_raw_lines)!r}:\n"
@@ -1006,76 +1011,166 @@ class TestVerifySkillTransferOutcomes(unittest.TestCase):
     def test_VerifySkillTransfer_NonJsonHttp429And503Lines_RedactsBeforeTruncatingAndReturnsInfraError(
         self,
     ) -> None:
-        from tools.eval_runner.skill_transfer import _detect_raw_opencode_http_error
+        raw_cases = (
+            ("early-503", f"HTTP 503 {_SECRET_TOKEN} " + ("x" * 190), True),
+            ("straddling-503", "HTTP 503 " + ("x" * 185) + _SECRET_TOKEN + " tail", False),
+            ("early-429", f"HTTP 429 {_SECRET_TOKEN} " + ("x" * 190), False),
+            ("straddling-429", "HTTP 429 " + ("x" * 185) + _SECRET_TOKEN + " tail", False),
+        )
+        for label, raw_line, expect_full_marker in raw_cases:
+            with self.subTest(raw_case=label), tempfile.TemporaryDirectory() as tmp:
+                # Arrange
+                root = Path(tmp)
+                host_home = root / "host-home"
+                host_home.mkdir(parents=True, exist_ok=True)
+                starter_dir, reference_dir = _make_reference_workspace(root)
+                skill_name = "target-skill"
+                skill_path = _make_clean_skill(root, skill_name=skill_name)
+                fake_opencode = _make_fake_opencode_binary(
+                    root / "bin" / "opencode",
+                    expected_skill_name=skill_name,
+                    host_home=host_home,
+                    write_solution=True,
+                    include_truncated_line=False,
+                    extra_raw_lines=(raw_line,),
+                    exit_code=0,
+                )
+                config = TransferConfig(
+                    skill_path=skill_path,
+                    prompt="Solve the task.",
+                    reference_dir=reference_dir,
+                    starter_dir=starter_dir,
+                    check_cmd=_python_check_cmd(),
+                    binary_path=str(fake_opencode),
+                    trials=1,
+                    base_tmp=root / "tmp",
+                )
 
-        with tempfile.TemporaryDirectory() as tmp:
-            # Arrange
-            root = Path(tmp)
-            host_home = root / "host-home"
-            host_home.mkdir(parents=True, exist_ok=True)
-            starter_dir, reference_dir = _make_reference_workspace(root)
-            skill_name = "target-skill"
-            skill_path = _make_clean_skill(root, skill_name=skill_name)
-            early_503_line = f"HTTP 503 {_SECRET_TOKEN} " + ("x" * 190)
-            straddling_503_line = "HTTP 503 " + ("x" * 185) + _SECRET_TOKEN + " tail"
-            early_429_line = f"HTTP 429 {_SECRET_TOKEN} " + ("x" * 190)
-            fake_opencode = _make_fake_opencode_binary(
-                root / "bin" / "opencode",
-                expected_skill_name=skill_name,
-                host_home=host_home,
-                write_solution=True,
-                include_truncated_line=False,
-                extra_raw_lines=(straddling_503_line,),
-                exit_code=0,
-            )
-            config = TransferConfig(
-                skill_path=skill_path,
-                prompt="Solve the task.",
-                reference_dir=reference_dir,
-                starter_dir=starter_dir,
-                check_cmd=_python_check_cmd(),
-                binary_path=str(fake_opencode),
-                trials=1,
-                base_tmp=root / "tmp",
-            )
+                # Act
+                with mock.patch.dict(
+                    os.environ,
+                    {"HOME": str(host_home), "MY_TEST_API_TOKEN": _SECRET_TOKEN},
+                    clear=False,
+                ):
+                    report = verify_skill_transfer(config)
 
-            # Act
-            with mock.patch.dict(
-                os.environ,
-                {"HOME": str(host_home), "MY_TEST_API_TOKEN": _SECRET_TOKEN},
-                clear=False,
-            ):
-                report = verify_skill_transfer(config)
-                detected_early_503 = _detect_raw_opencode_http_error(early_503_line)
-                detected_early_429 = _detect_raw_opencode_http_error(early_429_line)
-                detected_straddle = _detect_raw_opencode_http_error(straddling_503_line)
+                # Assert
+                self.assertEqual(report.verdict, VERDICT_INFRA_ERROR)
+                self.assertEqual(len(report.trials), 1)
+                trial = report.trials[0]
+                self.assertTrue(trial.infra_error)
+                self.assertEqual(trial.outcome_category, "infrastructure_block")
+                self.assertIsNotNone(report.outcomes_summary)
+                assert report.outcomes_summary is not None
+                self.assertEqual(report.outcomes_summary["passes"]["full"], [])
+                self.assertEqual(len(report.outcomes_summary["infrastructure_blocks"]), 1)
+                self.assertNotIn("tok-", trial.infra_reason)
+                self.assertNotIn(_SECRET_TOKEN, trial.infra_reason)
+                self.assertNotIn("[REDAC", trial.infra_reason.replace(REDACTED, ""))
+                self.assertLessEqual(len(trial.infra_reason), 200)
+                if expect_full_marker:
+                    self.assertIn(REDACTED, trial.infra_reason)
 
-            # Assert
-            self.assertEqual(report.verdict, VERDICT_INFRA_ERROR)
-            self.assertEqual(len(report.trials), 1)
-            trial = report.trials[0]
-            self.assertTrue(trial.infra_error)
-            self.assertEqual(trial.outcome_category, "infrastructure_block")
-            self.assertIsNotNone(report.outcomes_summary)
-            assert report.outcomes_summary is not None
-            self.assertEqual(report.outcomes_summary["passes"]["full"], [])
-            self.assertEqual(len(report.outcomes_summary["infrastructure_blocks"]), 1)
-            for reason in (
-                trial.infra_reason,
-                detected_early_503,
-                detected_early_429,
-                detected_straddle,
-            ):
-                self.assertIsNotNone(reason)
-                assert reason is not None
-                self.assertNotIn("tok-", reason)
-                self.assertNotIn(_SECRET_TOKEN, reason)
-                self.assertNotIn("[REDAC", reason.replace(REDACTED, ""))
-                self.assertLessEqual(len(reason), 200)
-            assert detected_early_503 is not None
-            assert detected_early_429 is not None
-            self.assertIn(REDACTED, detected_early_503)
-            self.assertIn(REDACTED, detected_early_429)
+    def test_VerifySkillTransfer_JsonErrorEvent_RedactsSecretInInfraReasonAndOutputJson(
+        self,
+    ) -> None:
+        error_cases: tuple[tuple[str, dict[str, object]], ...] = (
+            (
+                "status-error-event",
+                {
+                    "type": "error",
+                    "error": {"status": 503, "message": f"upstream failed for {_SECRET_TOKEN}"},
+                },
+            ),
+            (
+                "message-only-http-error-event",
+                {
+                    "type": "error",
+                    "message": f"HTTP 503 upstream failed for {_SECRET_TOKEN}",
+                },
+            ),
+        )
+        check_cmd_str = (
+            f'"{sys.executable}" -c '
+            '"from pathlib import Path; import sys; '
+            f"p = Path({_SOLUTION_FILENAME!r}); "
+            f"sys.exit(0 if p.is_file() and p.read_text(encoding='utf-8') == {_SOLUTION_CONTENT!r} else 1)\""
+        )
+        for label, error_event in error_cases:
+            with self.subTest(json_error_case=label), tempfile.TemporaryDirectory() as tmp:
+                # Arrange
+                root = Path(tmp)
+                host_home = root / "host-home"
+                host_home.mkdir(parents=True, exist_ok=True)
+                starter_dir, reference_dir = _make_reference_workspace(root)
+                skill_name = "target-skill"
+                skill_path = _make_clean_skill(root, skill_name=skill_name)
+                output_json = root / "out" / "report.json"
+                fake_opencode = _make_fake_opencode_binary(
+                    root / "bin" / "opencode",
+                    expected_skill_name=skill_name,
+                    host_home=host_home,
+                    write_solution=True,
+                    include_truncated_line=False,
+                    extra_events=(error_event,),
+                    exit_code=0,
+                )
+                config = TransferConfig(
+                    skill_path=skill_path,
+                    prompt="Solve the task.",
+                    reference_dir=reference_dir,
+                    starter_dir=starter_dir,
+                    check_cmd=_python_check_cmd(),
+                    binary_path=str(fake_opencode),
+                    trials=1,
+                    base_tmp=root / "tmp",
+                )
+                cli_argv = [
+                    "--skill-path",
+                    str(skill_path),
+                    "--prompt",
+                    "Solve the task.",
+                    "--reference-dir",
+                    str(reference_dir),
+                    "--starter-dir",
+                    str(starter_dir),
+                    "--check-cmd",
+                    check_cmd_str,
+                    "--binary-path",
+                    str(fake_opencode),
+                    "--trials",
+                    "1",
+                    "--base-tmp",
+                    str(root / "cli-tmp"),
+                    "--output-json",
+                    str(output_json),
+                ]
+
+                # Act
+                with mock.patch.dict(
+                    os.environ,
+                    {"HOME": str(host_home), "MY_TEST_API_TOKEN": _SECRET_TOKEN},
+                    clear=False,
+                ):
+                    report = verify_skill_transfer(config)
+                    exit_code, _stdout, _stderr = _invoke_main_capturing(cli_argv)
+
+                # Assert
+                self.assertEqual(report.verdict, VERDICT_INFRA_ERROR)
+                self.assertEqual(len(report.trials), 1)
+                trial = report.trials[0]
+                self.assertTrue(trial.infra_error)
+                self.assertIn(REDACTED, trial.infra_reason)
+                self.assertNotIn(_SECRET_TOKEN, trial.infra_reason)
+                self.assertNotIn("tok-", trial.infra_reason)
+                self.assertEqual(exit_code, 1)
+                raw_json = output_json.read_text(encoding="utf-8")
+                self.assertIn(REDACTED, raw_json)
+                self.assertNotIn(_SECRET_TOKEN, raw_json)
+                self.assertNotIn("tok-", raw_json)
+                payload = json.loads(raw_json)
+                self.assertIn(REDACTED, payload["trials"][0]["infra_reason"])
+                self.assertNotIn(_SECRET_TOKEN, payload["trials"][0]["infra_reason"])
 
     def test_VerifySkillTransfer_TrialCheckTimesOut_ReturnsInfraErrorAndInfraBlockSummary(
         self,
@@ -1514,11 +1609,14 @@ class TestSkillTransferMainCli(unittest.TestCase):
             starter_dir, reference_dir = _make_reference_workspace(root)
             skill_name = "target-skill"
             skill_path = _make_clean_skill(root, skill_name=skill_name)
-            prompt_file = _write_file(root / "prompt.txt", "Produce answer.txt with 42.\n")
+            prompt_text = "Produce answer.txt with 42.\n"
+            prompt_file = _write_file(root / "prompt.txt", prompt_text)
+            recorded_prompt = root / "recorded_prompt.txt"
             fake_opencode = _make_fake_opencode_binary(
                 root / "bin" / "opencode",
                 expected_skill_name=skill_name,
                 host_home=host_home,
+                record_prompt_path=recorded_prompt,
             )
             check_cmd = (
                 f'"{sys.executable}" -c '
@@ -1563,8 +1661,43 @@ class TestSkillTransferMainCli(unittest.TestCase):
             # Assert
             self.assertEqual(valid_code, 0)
             self.assertIn("PASS (1/1)", valid_stdout)
+            self.assertTrue(recorded_prompt.is_file())
+            self.assertEqual(recorded_prompt.read_text(encoding="utf-8"), prompt_text)
             self.assertEqual(missing_code, 2)
             self.assertIn("prompt file does not exist", missing_stderr)
+
+    def test_Main_UnrecognizedCliFlagWithSecret_RedactsSecretOnStderr(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            # Arrange
+            root = Path(tmp)
+            _starter_dir, reference_dir = _make_reference_workspace(root)
+            skill_path = _make_clean_skill(root)
+            argv = [
+                "--skill-path",
+                str(skill_path),
+                "--prompt",
+                "Solve the task.",
+                "--reference-dir",
+                str(reference_dir),
+                "--check-cmd",
+                "true",
+                f"--bad-{_SECRET_TOKEN}",
+            ]
+
+            # Act
+            with mock.patch.dict(
+                os.environ,
+                {"MY_TEST_API_TOKEN": _SECRET_TOKEN},
+                clear=False,
+            ):
+                exit_code, _stdout, stderr = _invoke_main_capturing(argv)
+
+            # Assert
+            self.assertEqual(exit_code, 2)
+            self.assertIn("unrecognized arguments", stderr)
+            self.assertIn(REDACTED, stderr)
+            self.assertNotIn(_SECRET_TOKEN, stderr)
+            self.assertNotIn("tok-", stderr)
 
 
 if __name__ == "__main__":

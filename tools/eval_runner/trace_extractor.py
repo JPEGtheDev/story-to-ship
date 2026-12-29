@@ -1,8 +1,9 @@
-"""Extract redacted pure-American Standard Code for Information Interchange (ASCII) Markdown transcripts from OpenCode and canonical traces."""
+"""Extract redacted American Standard Code for Information Interchange (ASCII) Markdown transcripts from OpenCode and canonical traces."""
 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import re
@@ -17,9 +18,9 @@ from .adapters import (
     _extract_opencode_tool_input,
     _first_text,
     _http_error_text,
-    _is_http_status,
     _normalize_opencode_tool,
     _record_opencode_error_line,
+    is_http_status,
 )
 from .contracts import CanonicalTrace, is_trace_error
 from .redact import REDACTED, RedactingStream, install_excepthook, redact_data, redact_text
@@ -230,7 +231,7 @@ def _extract_event_http_status(event: Mapping[str, Any]) -> int | None:
         event.get("status"),
         data.get("statusCode") if isinstance(data, Mapping) else None,
     ]
-    return next((value for value in candidates if _is_http_status(value)), None)
+    return next((value for value in candidates if is_http_status(value)), None)
 
 
 def _extract_opencode_http_error(
@@ -271,15 +272,24 @@ def _sanitize_http_error(
     *,
     env: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
-    """Sanitize a canonical HTTP error mapping while stripping raw body markers."""
+    """Sanitize a canonical HTTP error mapping keeping only status, type, and message."""
     redacted = redact_data({"http_error": dict(http_error)}, env=env)["http_error"]
     if not isinstance(redacted, dict):
         return {}
-    for key in ("error_type", "message"):
-        val = redacted.get(key)
-        if isinstance(val, str):
-            redacted[key] = _http_error_text(redact_text(val, env=env))
-    return redacted
+    sanitized: dict[str, Any] = {}
+    for key in ("status_code", "error_type", "message"):
+        if key not in redacted:
+            continue
+        val = redacted[key]
+        if key in ("error_type", "message") and isinstance(val, str):
+            val = _http_error_text(redact_text(val, env=env))
+        sanitized[key] = val
+    return sanitized
+
+
+def _has_nonempty_value(value: Any) -> bool:
+    """Return True when value is truthy and not a whitespace-only string."""
+    return bool(value) and (not isinstance(value, str) or bool(value.strip()))
 
 
 def _withhold_text(text: str) -> str:
@@ -329,15 +339,17 @@ def _render_tool_use_section(
         output_val = state.get("output")
         error_val = state.get("error")
         if withhold_body:
-            if output_val and (not isinstance(output_val, str) or output_val.strip()):
+            if _has_nonempty_value(output_val):
                 _append_labeled_payload(lines, "Output", REDACTED)
-            if _append_labeled_payload(
-                lines, "Error", REDACTED if error_val else error_val
+            if _has_nonempty_value(error_val) and _append_labeled_payload(
+                lines, "Error", REDACTED
             ):
                 error_delta = 1
         else:
             _append_labeled_payload(lines, "Output", output_val)
-            if _append_labeled_payload(lines, "Error", error_val):
+            if _has_nonempty_value(error_val) and _append_labeled_payload(
+                lines, "Error", error_val
+            ):
                 error_delta = 1
     lines.append("")
     return lines, tool_delta, error_delta
@@ -573,7 +585,10 @@ def _build_arg_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """CLI entry point for trace extraction."""
-    args = _build_arg_parser().parse_args(argv)
+    out = RedactingStream(sys.stdout) if sys.stdout is not None else sys.stdout
+    err = RedactingStream(sys.stderr) if sys.stderr is not None else sys.stderr
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        args = _build_arg_parser().parse_args(argv)
     input_path = Path(args.input)
     output_path = Path(args.output) if args.output is not None else None
     host_home = args.host_home

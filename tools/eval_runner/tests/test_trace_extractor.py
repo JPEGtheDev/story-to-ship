@@ -5,10 +5,12 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
 import re
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from tools.eval_runner.contracts import CanonicalTrace, ToolInvocation
 from tools.eval_runner.redact import REDACTED
@@ -522,7 +524,7 @@ class TestRenderOpencodeJsonlToMarkdown(unittest.TestCase):
                         "error": {
                             "type": "notice",
                             "statusCode": 399,
-                            "message": "Non-HTTP-error notice",
+                            "message": "Non-Hypertext Transfer Protocol (HTTP)-error notice",
                         },
                     }
                 ),
@@ -566,6 +568,50 @@ class TestRenderOpencodeJsonlToMarkdown(unittest.TestCase):
         self.assertEqual(result.errors, 0)
         self.assertNotIn("Output:", result.markdown)
         self.assertNotIn("Error:", result.markdown)
+
+    def test_RenderOpencodeJsonlToMarkdown_WhitespaceOnlyToolStateError_NotCountedAsErrorOrRendered(
+        self,
+    ) -> None:
+        # Arrange
+        whitespace_error = "  \t\n  "
+        normal_jsonl = json.dumps(
+            {
+                "type": "tool_use",
+                "part": {
+                    "tool": "read",
+                    "state": {
+                        "input": {"filePath": "f.txt"},
+                        "output": "ok",
+                        "error": whitespace_error,
+                    },
+                },
+            }
+        )
+        http_error_jsonl = "\n".join(
+            [
+                normal_jsonl,
+                json.dumps(
+                    {
+                        "type": "error",
+                        "error": {
+                            "type": "api_error",
+                            "statusCode": 502,
+                            "message": "Bad gateway",
+                        },
+                    }
+                ),
+            ]
+        )
+
+        # Act
+        normal_result = render_opencode_jsonl_to_markdown(normal_jsonl, env={})
+        http_result = render_opencode_jsonl_to_markdown(http_error_jsonl, env={})
+
+        # Assert
+        self.assertEqual(normal_result.errors, 0)
+        self.assertNotIn("Error:", normal_result.markdown)
+        self.assertEqual(http_result.errors, 1)
+        self.assertNotIn("Error:", http_result.markdown)
 
     def test_RenderOpencodeJsonlToMarkdown_UnicodeLineSeparatorInsideJson_ParsesAsSingleEvent(
         self,
@@ -736,11 +782,11 @@ class TestRenderOpencodeJsonlToMarkdown(unittest.TestCase):
         self,
     ) -> None:
         # Arrange
-        unix_home = "/home/alice"
+        unix_home = "/opt/srv/alice"
         raw_jsonl = json.dumps(
             {
                 "type": "text",
-                "part": {"text": r"escaped \/home\/alice\/repo\/a.py"},
+                "part": {"text": r"escaped \/opt\/srv\/alice\/repo\/a.py"},
             }
         )
 
@@ -750,7 +796,7 @@ class TestRenderOpencodeJsonlToMarkdown(unittest.TestCase):
         )
 
         # Assert
-        self.assertNotIn(r"\/home\/alice", result.markdown)
+        self.assertNotIn(r"\/opt\/srv\/alice", result.markdown)
         self.assertIn("a.py", result.markdown)
         self.assertIn(REDACTED, result.markdown)
 
@@ -864,6 +910,58 @@ class TestRenderCanonicalTraceToMarkdown(unittest.TestCase):
         for leaked in (tool_secret, final_secret, trace_secret, raw_body, extra_body):
             self.assertNotIn(leaked, result.markdown)
 
+    def test_RenderCanonicalTraceToMarkdown_WithHttpErrorExtraKeys_KeepsOnlyStatusTypeAndMessage(
+        self,
+    ) -> None:
+        # Arrange
+        trace = CanonicalTrace(
+            case_id="case-http-extra-keys",
+            harness="opencode",
+            arm="with",
+            exit_status=1,
+            tool_invocations=(),
+            assistant_final_message="",
+            full_trace_text="",
+            http_error={
+                "status_code": 502,
+                "error_type": "api_error",
+                "message": "Bad gateway",
+                "body": "raw-body-text",
+                "content": "raw-content-text",
+                "headers": {"authorization": "Bearer tok"},
+                "secret_key": "secret-val-123",
+                "details": "extra-details-text",
+                "name": "extra-name-text",
+            },
+        )
+
+        # Act
+        result = render_canonical_trace_to_markdown(trace, env={})
+
+        # Assert
+        http_lines = [
+            line for line in result.markdown.splitlines() if line.startswith("- HTTP error: ")
+        ]
+        self.assertEqual(len(http_lines), 1)
+        payload = json.loads(http_lines[0].removeprefix("- HTTP error: "))
+        self.assertEqual(
+            payload,
+            {
+                "status_code": 502,
+                "error_type": "api_error",
+                "message": "Bad gateway",
+            },
+        )
+        for excluded in (
+            "body",
+            "content",
+            "headers",
+            "secret_key",
+            "details",
+            "extra-name-text",
+        ):
+            self.assertNotIn(excluded, result.markdown)
+
     def test_RenderCanonicalTraceToMarkdown_WithHttpErrorAndBlankBodies_KeepsBlanksBlank(
         self,
     ) -> None:
@@ -921,7 +1019,7 @@ class TestRenderCanonicalTraceToMarkdown(unittest.TestCase):
 
 
 class TestExtractTraceMarkdownAndCli(unittest.TestCase):
-    """Tests for extract_trace_markdown and CLI main(argv)."""
+    """Tests for extract_trace_markdown and command-line interface (CLI) main(argv)."""
 
     def test_ExtractTraceMarkdown_WithoutOutputPath_ReturnsRedactedMarkdownResult(
         self,
@@ -1105,6 +1203,28 @@ class TestExtractTraceMarkdownAndCli(unittest.TestCase):
 
             # Assert
             self.assertEqual(exit_code, expected_exit_code)
+
+    def test_Main_UnrecognizedFlagWithSecretEnvToken_RedactsStderr(
+        self,
+    ) -> None:
+        # Arrange
+        secret_token = "MY_SUPER_SECRET_TOKEN_12345"
+        stdout_buf = io.StringIO()
+        stderr_buf = io.StringIO()
+
+        # Act
+        with mock.patch.dict(os.environ, {"EVAL_TEST_SECRET": secret_token}):
+            with contextlib.redirect_stdout(stdout_buf), contextlib.redirect_stderr(
+                stderr_buf
+            ):
+                with self.assertRaises(SystemExit) as ctx:
+                    main(["trace.jsonl", f"--bad-{secret_token}"])
+
+        # Assert
+        self.assertEqual(ctx.exception.code, 2)
+        stderr_text = stderr_buf.getvalue()
+        self.assertIn(REDACTED, stderr_text)
+        self.assertNotIn(secret_token, stderr_text)
 
 
 if __name__ == "__main__":

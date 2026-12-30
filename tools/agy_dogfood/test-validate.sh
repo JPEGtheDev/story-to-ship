@@ -1194,12 +1194,15 @@ AgyPluginPackaging_WithNestedMatcherMissingCommandPath_ExitsNonZeroNamingMissing
 
 AgyPluginPackaging_WithEscapingRelativeHookPathInRootHooks_ExitsNonZeroNamingHookError() {
   # Arrange
-  local ws="${TMPROOT}/pg_ws14"
+  local base="${TMPROOT}/pg_escape14"
+  local ws="${base}/ws"
   local out="${TMPROOT}/pg_out14"
   local err="${TMPROOT}/pg_err14"
-  local expected_pattern="hooks\.json|dispatch\.py"
+  local expected_needle="outside workspace"
   local rc=0
   create_valid_plugin_workspace "$ws"
+  mkdir -p "${base}/hooks/agy"
+  printf '#!/usr/bin/env python3\nimport sys\nsys.exit(0)\n' > "${base}/hooks/agy/dispatch.py"
   write_fixture_hooks_json "${ws}/hooks.json" "python3 ../hooks/agy/dispatch.py"
 
   # Act
@@ -1207,7 +1210,154 @@ AgyPluginPackaging_WithEscapingRelativeHookPathInRootHooks_ExitsNonZeroNamingHoo
 
   # Assert
   assert_nonzero "$rc" "escaping relative hook path in root hooks.json"
-  assert_stderr_contains_ci "$err" "$expected_pattern" "escaping relative hook path diagnostic"
+  assert_stderr_contains_fixed_ci "$err" "$expected_needle" "escaping relative hook path diagnostic"
+}
+
+AgyPluginPackaging_WithSymlinkedTopLevelArtifacts_ExitsNonZeroNamingSymlink() {
+  # Arrange: symlinked hooks.json pointing to valid hooks json
+  local ws_hooks="${TMPROOT}/pg_sym_hooks"
+  local hooks_target="${TMPROOT}/pg_sym_hooks_target.json"
+  local out1="${TMPROOT}/pg_sym_out1"
+  local err1="${TMPROOT}/pg_sym_err1"
+  local rc1=0
+  create_valid_plugin_workspace "$ws_hooks"
+  cp "${ws_hooks}/hooks.json" "$hooks_target"
+  rm -f "${ws_hooks}/hooks.json"
+  ln -s "$hooks_target" "${ws_hooks}/hooks.json"
+
+  # Act
+  run_validate "$out1" "$err1" --workspace "$ws_hooks" --check-plugin --skip-diff || rc1=$?
+
+  # Assert
+  assert_nonzero "$rc1" "symlinked top-level hooks.json"
+  assert_stderr_contains_fixed_ci "$err1" "symlink" "symlinked hooks.json diagnostic"
+
+  # Arrange: symlinked .antigravity-plugin dir pointing to valid manifest dir
+  local ws_manifest="${TMPROOT}/pg_sym_manifest"
+  local manifest_target="${TMPROOT}/pg_sym_manifest_target"
+  local out2="${TMPROOT}/pg_sym_out2"
+  local err2="${TMPROOT}/pg_sym_err2"
+  local rc2=0
+  create_valid_plugin_workspace "$ws_manifest"
+  mkdir -p "$manifest_target"
+  cp "${ws_manifest}/.antigravity-plugin/plugin.json" "${manifest_target}/plugin.json"
+  rm -rf "${ws_manifest}/.antigravity-plugin"
+  ln -s "$manifest_target" "${ws_manifest}/.antigravity-plugin"
+
+  # Act
+  run_validate "$out2" "$err2" --workspace "$ws_manifest" --check-plugin --skip-diff || rc2=$?
+
+  # Assert
+  assert_nonzero "$rc2" "symlinked top-level .antigravity-plugin dir"
+  assert_stderr_contains_fixed_ci "$err2" "symlink" "symlinked .antigravity-plugin diagnostic"
+
+  # Arrange: symlinked rules dir pointing to valid rules dir
+  local ws_rules="${TMPROOT}/pg_sym_rules"
+  local rules_target="${TMPROOT}/pg_sym_rules_target"
+  local out3="${TMPROOT}/pg_sym_out3"
+  local err3="${TMPROOT}/pg_sym_err3"
+  local rc3=0
+  create_valid_plugin_workspace "$ws_rules"
+  mkdir -p "$rules_target"
+  cp "${ws_rules}/rules/AGENTS.md" "${rules_target}/AGENTS.md"
+  rm -rf "${ws_rules}/rules"
+  ln -s "$rules_target" "${ws_rules}/rules"
+
+  # Act
+  run_validate "$out3" "$err3" --workspace "$ws_rules" --check-plugin --skip-diff || rc3=$?
+
+  # Assert
+  assert_nonzero "$rc3" "symlinked top-level rules dir"
+  assert_stderr_contains_fixed_ci "$err3" "symlink" "symlinked rules dir diagnostic"
+}
+
+AgyPluginPackaging_WithSymlinkDirDotDotEscapeInHookCommand_ExitsNonZeroNamingOutside() {
+  # Arrange
+  local ws="${TMPROOT}/pg_sym_dir_esc"
+  local out="${TMPROOT}/pg_sym_dir_esc_out"
+  local err="${TMPROOT}/pg_sym_dir_esc_err"
+  local rc=0
+  create_valid_plugin_workspace "$ws"
+  ln -s /etc "${ws}/hooks/esc"
+  write_fixture_hooks_json "${ws}/hooks.json" "python3 hooks/esc/../agy/dispatch.py"
+
+  # Act
+  run_validate "$out" "$err" --workspace "$ws" --check-plugin --skip-diff || rc=$?
+
+  # Assert
+  assert_nonzero "$rc" "symlink dir dot-dot escape in hook command"
+  assert_stderr_contains_fixed_ci "$err" "outside workspace" "symlink dir dot-dot escape diagnostic"
+}
+
+AgyPluginPackaging_WithSymlinkHookFileEscapingWorkspace_ExitsNonZeroNamingOutside() {
+  # Arrange
+  local ws="${TMPROOT}/pg_sym_file_esc"
+  local outside_target="${TMPROOT}/pg_outside_target.py"
+  local out="${TMPROOT}/pg_sym_file_esc_out"
+  local err="${TMPROOT}/pg_sym_file_esc_err"
+  local rc=0
+  create_valid_plugin_workspace "$ws"
+  printf '#!/usr/bin/env python3\nimport sys\nsys.exit(0)\n' > "$outside_target"
+  ln -s "$outside_target" "${ws}/hooks/agy/link.py"
+  write_fixture_hooks_json "${ws}/hooks.json" "python3 hooks/agy/link.py"
+
+  # Act
+  run_validate "$out" "$err" --workspace "$ws" --check-plugin --skip-diff || rc=$?
+
+  # Assert
+  assert_nonzero "$rc" "symlink hook file escaping workspace"
+  assert_stderr_contains_fixed_ci "$err" "outside workspace" "symlink hook file escape diagnostic"
+}
+
+AgyPluginPackaging_WithEmptyHookScriptPath_ExitsNonZeroNamingEmptyScriptPath() {
+  # Arrange
+  local ws="${TMPROOT}/pg_empty_cmd"
+  local out="${TMPROOT}/pg_empty_cmd_out"
+  local err="${TMPROOT}/pg_empty_cmd_err"
+  local rc=0
+  create_valid_plugin_workspace "$ws"
+  write_fixture_hooks_json "${ws}/hooks.json" "python3 "
+
+  # Act
+  run_validate "$out" "$err" --workspace "$ws" --check-plugin --skip-diff || rc=$?
+
+  # Assert
+  assert_nonzero "$rc" "empty hook script path"
+  assert_stderr_contains_fixed_ci "$err" "empty script path" "empty hook script path diagnostic"
+}
+
+AgyPluginPackaging_WithExtraRootHookEvent_ExitsNonZeroNamingMissingEvent() {
+  # Arrange
+  local ws="${TMPROOT}/pg_extra_root_event"
+  local out="${TMPROOT}/pg_extra_root_event_out"
+  local err="${TMPROOT}/pg_extra_root_event_err"
+  local rc=0
+  create_valid_plugin_workspace "$ws"
+  mutate_json "${ws}/hooks.json" '."story-to-ship".RootOnlyEvent = [{"type":"command","command":"python3 hooks/agy/dispatch.py","timeout":15}]'
+
+  # Act
+  run_validate "$out" "$err" --workspace "$ws" --check-plugin --skip-diff || rc=$?
+
+  # Assert
+  assert_nonzero "$rc" "extra event in root hooks.json missing from .agents/hooks.json"
+  assert_stderr_contains_fixed "$err" "RootOnlyEvent" "extra root hook event diagnostic"
+}
+
+AgyWorkspaceConfig_WithUnrelatedRulesDirAndNoCheckPlugin_ExitsZero() {
+  # Arrange
+  local ws="${TMPROOT}/ws_unrelated_rules"
+  local out="${TMPROOT}/ws_unrelated_rules_out"
+  local err="${TMPROOT}/ws_unrelated_rules_err"
+  local rc=0
+  create_valid_workspace "$ws" "skills" "$FIXTURE_SKILL_COUNT"
+  mkdir -p "${ws}/rules"
+  printf 'unrelated notes\n' > "${ws}/rules/notes.txt"
+
+  # Act
+  run_validate "$out" "$err" --workspace "$ws" --skip-diff || rc=$?
+
+  # Assert
+  assert_eq "$rc" "0" "minimal workspace with unrelated rules/notes.txt and no --check-plugin"
 }
 
 run_case AgyWorkspaceConfig_WithCustomSkillsAndNoLocalSkillsDir_FallsBackToRepoSkillCount_ExitsZero
@@ -1251,6 +1401,12 @@ run_case AgyPluginPackaging_WithEmptyMatcherHooksArray_ExitsNonZeroNamingHookErr
 run_case AgyPluginPackaging_WithMissingHookCommandPath_ExitsNonZeroNamingMissingPath
 run_case AgyPluginPackaging_WithNestedMatcherMissingCommandPath_ExitsNonZeroNamingMissingPath
 run_case AgyPluginPackaging_WithEscapingRelativeHookPathInRootHooks_ExitsNonZeroNamingHookError
+run_case AgyPluginPackaging_WithSymlinkedTopLevelArtifacts_ExitsNonZeroNamingSymlink
+run_case AgyPluginPackaging_WithSymlinkDirDotDotEscapeInHookCommand_ExitsNonZeroNamingOutside
+run_case AgyPluginPackaging_WithSymlinkHookFileEscapingWorkspace_ExitsNonZeroNamingOutside
+run_case AgyPluginPackaging_WithEmptyHookScriptPath_ExitsNonZeroNamingEmptyScriptPath
+run_case AgyPluginPackaging_WithExtraRootHookEvent_ExitsNonZeroNamingMissingEvent
+run_case AgyWorkspaceConfig_WithUnrelatedRulesDirAndNoCheckPlugin_ExitsZero
 
 printf '%d passed, %d failed\n' "$PASS" "$FAILS"
 if [ "$FAILS" -gt 0 ]; then

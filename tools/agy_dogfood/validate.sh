@@ -229,33 +229,6 @@ check_rules_file() {
   validate_rules_content "$rules_file"
 }
 
-normalize_lexical_path() {
-  local raw="$1"
-  local part
-  local -a raw_parts=()
-  local -a parts=()
-  local IFS='/'
-  read -r -a raw_parts <<< "$raw"
-  for part in "${raw_parts[@]}"; do
-    case "$part" in
-      ""|".") continue ;;
-      "..")
-        if [ "${#parts[@]}" -gt 0 ]; then
-          parts=("${parts[@]:0:${#parts[@]}-1}")
-        fi
-        ;;
-      *)
-        parts+=("$part")
-        ;;
-    esac
-  done
-  if [ "${#parts[@]}" -eq 0 ]; then
-    printf '/\n'
-  else
-    printf '/%s\n' "${parts[*]}"
-  fi
-}
-
 check_plugin_symlinks() {
   local ws="$1"
   reject_symlink_paths "$ws" "${PLUGIN_ARTIFACT_RELS[@]}"
@@ -343,7 +316,7 @@ check_hooks_commands() {
   local base_canon="$2"
   local hooks_file="$3"
   local ws_prefix="${ws_canon%/}/"
-  local cmd script_path candidate lexical resolved
+  local cmd script_path candidate resolved
 
   while IFS= read -r cmd; do
     script_path=$(extract_hook_script_path "$cmd")
@@ -355,21 +328,17 @@ check_hooks_commands() {
       candidate="${base_canon%/}/${script_path}"
     fi
 
-    lexical=$(normalize_lexical_path "$candidate")
-    [[ "$lexical" == "${ws_prefix}"* ]] ||
-      fail "hook command path '${script_path}' in ${hooks_file} resolves outside workspace"
-    [ -f "$lexical" ] ||
-      fail "missing hook command path '${script_path}' in ${hooks_file} (resolved to ${lexical})"
-
-    resolved=$(readlink -f "$lexical")
+    resolved=$(readlink -m "$candidate")
     [[ "$resolved" == "${ws_prefix}"* ]] ||
       fail "hook command path '${script_path}' in ${hooks_file} resolves outside workspace"
+    [ -f "$resolved" ] ||
+      fail "missing hook command path '${script_path}' in ${hooks_file} (resolved to ${resolved})"
   done < <(jq -r '.[][] | .[] | if has("hooks") then .hooks[].command else .command end' "$hooks_file")
 }
 
-check_hooks_parity() {
-  local ws_hooks="$1"
-  local root_hooks="$2"
+check_hooks_events_present_in() {
+  local src_hooks="$1"
+  local dst_hooks="$2"
   local group event
 
   while IFS=$'\t' read -r group event; do
@@ -377,10 +346,18 @@ check_hooks_parity() {
     if ! jq -e --arg g "$group" --arg e "$event" '
       (.[$g] | type == "object") and
       (.[$g][$e] | type == "array" and length > 0)
-    ' "$root_hooks" >/dev/null 2>&1; then
-      fail "hooks parity error: event '${event}' in group '${group}' from ${ws_hooks} is missing or empty in ${root_hooks}"
+    ' "$dst_hooks" >/dev/null 2>&1; then
+      fail "hooks parity error: event '${event}' in group '${group}' from ${src_hooks} is missing or empty in ${dst_hooks}"
     fi
-  done < <(jq -r 'to_entries[] | .key as $g | .value | keys_unsorted[] | [$g, .] | @tsv' "$ws_hooks")
+  done < <(jq -r 'to_entries[] | .key as $g | .value | keys_unsorted[] | [$g, .] | @tsv' "$src_hooks")
+}
+
+check_hooks_parity() {
+  local ws_hooks="$1"
+  local root_hooks="$2"
+
+  check_hooks_events_present_in "$ws_hooks" "$root_hooks"
+  check_hooks_events_present_in "$root_hooks" "$ws_hooks"
 }
 
 check_plugin_hooks() {
@@ -403,12 +380,15 @@ has_any_plugin_artifact() {
   local ws="$1"
   local rel path
 
-  for rel in "${PLUGIN_ARTIFACT_RELS[@]}"; do
+  for rel in ".antigravity-plugin" ".antigravity-plugin/plugin.json" "rules/AGENTS.md" "hooks.json"; do
     path="${ws}/${rel}"
     if [ -e "$path" ] || [ -L "$path" ]; then
       return 0
     fi
   done
+  if [ -L "${ws}/rules" ]; then
+    return 0
+  fi
   return 1
 }
 

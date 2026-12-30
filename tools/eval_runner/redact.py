@@ -78,6 +78,10 @@ _ALLOWED_NAME_LIST = (
     "eval-id",
     # Name the scaffold snapshot writer uses for its file map (scaffold.py workspace_snapshot)
     "files",
+    # Exported run field (export.py unscored run flag)
+    "scored",
+    # Manifest fields (manifest.py)
+    "algorithm entries file sha256 manifest_sha256",
 )
 
 ALLOWED_NAMES = frozenset(
@@ -315,6 +319,11 @@ def redact_text(text: str, env: Mapping[str, str] | None = None) -> str:
     Text with no match is returned unchanged.
     """
     return _Redactor(secret_values(_env_mapping(env))).text(text)
+
+
+def sanitize_ascii(text: str, env: Mapping[str, str] | None = None) -> str:
+    """Redact secrets and replace non-ASCII characters for safe output."""
+    return redact_text(text, env).encode("ascii", errors="replace").decode("ascii")
 
 
 def redact_strings(value: Any, env: Mapping[str, str] | None = None) -> Any:

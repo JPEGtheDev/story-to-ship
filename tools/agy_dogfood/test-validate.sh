@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Unit and fixture tests for tools/agy_dogfood/validate.sh.
 # Run: bash tools/agy_dogfood/test-validate.sh  (exit 0 all pass, 1 any fail)
-# The test functions are invoked indirectly through run_case, so shellcheck reports them as unreachable (SC2317).
-# shellcheck disable=SC2317
+# The test functions are invoked indirectly through run_case, so shellcheck reports them as unreachable/unused (SC2317/SC2329).
+# shellcheck disable=SC2317,SC2329
 set -uo pipefail
 
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
@@ -42,31 +42,44 @@ assert_nonzero() {
   fi
 }
 
-assert_stderr_contains_ci() {
-  local err_file="$1"
-  local pattern="$2"
-  local label="$3"
-  if ! grep -qiE -- "$pattern" "$err_file"; then
-    fail "${label}: stderr did not match /${pattern}/i (got: $(tr '\n' ' ' < "$err_file"))"
+assert_stderr_matches() {
+  local grep_flags="$1"
+  local err_file="$2"
+  local pattern="$3"
+  local label="$4"
+  if ! grep "$grep_flags" -- "$pattern" "$err_file"; then
+    fail "${label}: stderr did not match '${pattern}' (got: $(tr '\n' ' ' < "$err_file"))"
   fi
+}
+
+assert_stderr_contains_ci() {
+  assert_stderr_matches "-qiE" "$1" "$2" "$3"
 }
 
 assert_stderr_contains_fixed_ci() {
-  local err_file="$1"
-  local needle="$2"
-  local label="$3"
-  if ! grep -qiF -- "$needle" "$err_file"; then
-    fail "${label}: stderr missing '${needle}' (got: $(tr '\n' ' ' < "$err_file"))"
-  fi
+  assert_stderr_matches "-qiF" "$1" "$2" "$3"
 }
 
 assert_stderr_contains_fixed() {
-  local err_file="$1"
-  local needle="$2"
-  local label="$3"
-  if ! grep -qF -- "$needle" "$err_file"; then
-    fail "${label}: stderr missing '${needle}' (got: $(tr '\n' ' ' < "$err_file"))"
+  assert_stderr_matches "-qF" "$1" "$2" "$3"
+}
+
+stage_repo_fixture() {
+  local tree="$1"
+  local count="$2"
+  mkdir -p "${tree}/tools/agy_dogfood" "${tree}/skills"
+  cp "$VALIDATE_SH" "${tree}/tools/agy_dogfood/validate.sh"
+  chmod +x "${tree}/tools/agy_dogfood/validate.sh"
+  if [ "$count" -gt 0 ]; then
+    populate_skills_dir "${tree}/skills" "$count"
   fi
+}
+
+mutate_json() {
+  local json_file="$1"
+  local jq_expr="$2"
+  jq "$jq_expr" "$json_file" > "${json_file}.tmp"
+  mv "${json_file}.tmp" "$json_file"
 }
 
 populate_skills_dir() {
@@ -87,6 +100,67 @@ create_valid_workspace() {
   mkdir -p "${ws}/.agents"
   printf '{"entries":[{"path":"%s"}]}\n' "$skills_rel" > "${ws}/.agents/skills.json"
   populate_skills_dir "${ws}/${skills_rel}" "$count"
+}
+
+write_fixture_hooks_json() {
+  local target_file="$1"
+  local cmd="$2"
+  cat > "$target_file" <<EOF
+{
+  "story-to-ship": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "${cmd}",
+        "timeout": 15
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "${cmd}",
+        "timeout": 15
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${cmd}",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "read_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${cmd}",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}
+EOF
+}
+
+create_valid_plugin_workspace() {
+  local ws="$1"
+  create_valid_workspace "$ws" "skills" "$FIXTURE_SKILL_COUNT"
+  mkdir -p "${ws}/.agents/rules" "${ws}/.antigravity-plugin" "${ws}/rules" "${ws}/hooks/agy"
+  printf '# Fixture Antigravity Rules\n' > "${ws}/.agents/rules/AGENTS.md"
+  cp "${ws}/.agents/rules/AGENTS.md" "${ws}/rules/AGENTS.md"
+  printf '#!/usr/bin/env python3\nimport sys\nsys.exit(0)\n' > "${ws}/hooks/agy/dispatch.py"
+  printf '{"name":"story-to-ship","version":"1.0.0","description":"Fixture plugin"}\n' > "${ws}/.antigravity-plugin/plugin.json"
+  write_fixture_hooks_json "${ws}/.agents/hooks.json" "python3 ../hooks/agy/dispatch.py"
+  write_fixture_hooks_json "${ws}/hooks.json" "python3 hooks/agy/dispatch.py"
 }
 
 init_git_workspace() {
@@ -169,10 +243,7 @@ AgyWorkspaceExpectedCount_ResolvesFromIndependentSource_AndRejectsDrift() {
   out="${TMPROOT}/ec_out_c"
   err="${TMPROOT}/ec_err_c"
   rc=0
-  mkdir -p "${tree_c}/tools/agy_dogfood"
-  cp "$VALIDATE_SH" "${tree_c}/tools/agy_dogfood/validate.sh"
-  chmod +x "${tree_c}/tools/agy_dogfood/validate.sh"
-  populate_skills_dir "${tree_c}/skills" 5
+  stage_repo_fixture "$tree_c" 5
   create_valid_workspace "$ws_c" "custom_skills" 5
 
   "${tree_c}/tools/agy_dogfood/validate.sh" --workspace "$ws_c" --skip-diff >"$out" 2>"$err" || rc=$?
@@ -196,9 +267,7 @@ AgyWorkspaceExpectedCount_ResolvesFromIndependentSource_AndRejectsDrift() {
   out="${TMPROOT}/ec_out_d"
   err="${TMPROOT}/ec_err_d"
   rc=0
-  mkdir -p "${tree_d}/tools/agy_dogfood" "${tree_d}/skills"
-  cp "$VALIDATE_SH" "${tree_d}/tools/agy_dogfood/validate.sh"
-  chmod +x "${tree_d}/tools/agy_dogfood/validate.sh"
+  stage_repo_fixture "$tree_d" 0
   create_valid_workspace "$ws_d" "custom_skills" 5
 
   "${tree_d}/tools/agy_dogfood/validate.sh" --workspace "$ws_d" --skip-diff >"$out" 2>"$err" || rc=$?
@@ -630,9 +699,7 @@ AgyWorkspaceExpectedSkillsFlag_AcceptsMatchingCount_AndRejectsMismatchOrInvalidV
   fi
 
   # Row j: an override replaces derivation, so zero derived skills does not fail fast.
-  mkdir -p "${tree_j}/tools/agy_dogfood" "${tree_j}/skills"
-  cp "$VALIDATE_SH" "${tree_j}/tools/agy_dogfood/validate.sh"
-  chmod +x "${tree_j}/tools/agy_dogfood/validate.sh"
+  stage_repo_fixture "$tree_j" 0
   create_valid_workspace "$ws_j" "custom_skills" 5
   out="${TMPROOT}/ex_out_j"
   err="${TMPROOT}/ex_err_j"
@@ -659,10 +726,8 @@ AgyWorkspaceValidation_WithExportedCdpath_ResolvesScriptAndWorkspaceNormally() {
   local err2="${TMPROOT}/cdp_err2"
   local rc1=0
   local rc2=0
-  mkdir -p "${tree}/tools/agy_dogfood" "${decoy}/tools/agy_dogfood" "${decoy}/ws"
-  cp "$VALIDATE_SH" "${tree}/tools/agy_dogfood/validate.sh"
-  chmod +x "${tree}/tools/agy_dogfood/validate.sh"
-  populate_skills_dir "${tree}/skills" 5
+  mkdir -p "${decoy}/tools/agy_dogfood" "${decoy}/ws"
+  stage_repo_fixture "$tree" 5
   create_valid_workspace "${tree}/ws" "skills" 5
 
   # Act
@@ -733,10 +798,7 @@ AgyWorkspaceExpectedCount_WithNoLocalSkillsFolderAndFewerEntries_RejectsAgainstR
   local out="${TMPROOT}/ec_out_fb"
   local err="${TMPROOT}/ec_err_fb"
   local rc=0
-  mkdir -p "${tree}/tools/agy_dogfood"
-  cp "$VALIDATE_SH" "${tree}/tools/agy_dogfood/validate.sh"
-  chmod +x "${tree}/tools/agy_dogfood/validate.sh"
-  populate_skills_dir "${tree}/skills" "$FIXTURE_SKILL_COUNT"
+  stage_repo_fixture "$tree" "$FIXTURE_SKILL_COUNT"
   create_valid_workspace "$ws" "custom_skills" 3
 
   # Act
@@ -778,10 +840,7 @@ AgyWorkspaceInvocation_WithSpacesInPaths_ExitsZero() {
   local out="${TMPROOT}/sp_out"
   local err="${TMPROOT}/sp_err"
   local rc=0
-  mkdir -p "${tree}/tools/agy_dogfood"
-  cp "$VALIDATE_SH" "${tree}/tools/agy_dogfood/validate.sh"
-  chmod +x "${tree}/tools/agy_dogfood/validate.sh"
-  populate_skills_dir "${tree}/skills" "$FIXTURE_SKILL_COUNT"
+  stage_repo_fixture "$tree" "$FIXTURE_SKILL_COUNT"
   create_valid_workspace "$ws" "skills" "$FIXTURE_SKILL_COUNT"
 
   # Act: skills/ inside the workspace, with spaces in the script and workspace paths
@@ -809,10 +868,8 @@ AgyWorkspaceInvocation_FromSubfolder_ExitsZero() {
   local err="${TMPROOT}/sub_err"
   local rc=0
   create_valid_workspace "$ws" "skills" "$FIXTURE_SKILL_COUNT"
-  mkdir -p "${ws}/sub" "${tree}/tools/agy_dogfood"
-  cp "$VALIDATE_SH" "${tree}/tools/agy_dogfood/validate.sh"
-  chmod +x "${tree}/tools/agy_dogfood/validate.sh"
-  populate_skills_dir "${tree}/skills" "$FIXTURE_SKILL_COUNT"
+  mkdir -p "${ws}/sub"
+  stage_repo_fixture "$tree" "$FIXTURE_SKILL_COUNT"
 
   # Act: run from a workspace subfolder with a relative --workspace
   ( cd "${ws}/sub" && "$VALIDATE_SH" --workspace .. --skip-diff >"$out" 2>"$err" ) || rc=$?
@@ -875,6 +932,434 @@ run_case() {
   fi
 }
 
+AgyPluginPackaging_WithValidPluginLayoutAndFlag_ExitsZero() {
+  # Arrange
+  local ws="${TMPROOT}/pg_ws1"
+  local out="${TMPROOT}/pg_out1"
+  local err="${TMPROOT}/pg_err1"
+  local expected_rc=0
+  local rc=0
+  create_valid_plugin_workspace "$ws"
+
+  # Act
+  run_validate "$out" "$err" --workspace "$ws" --check-plugin --skip-diff || rc=$?
+
+  # Assert
+  assert_eq "$rc" "$expected_rc" "valid plugin workspace with --check-plugin"
+}
+
+AgyPluginPackaging_WithMissingManifest_ExitsNonZeroNamingManifest() {
+  # Arrange
+  local ws="${TMPROOT}/pg_ws2"
+  local out="${TMPROOT}/pg_out2"
+  local err="${TMPROOT}/pg_err2"
+  local expected_pattern="plugin\.json|manifest"
+  local rc=0
+  create_valid_plugin_workspace "$ws"
+  rm -f "${ws}/.antigravity-plugin/plugin.json"
+
+  # Act
+  run_validate "$out" "$err" --workspace "$ws" --check-plugin --skip-diff || rc=$?
+
+  # Assert
+  assert_nonzero "$rc" "missing plugin.json with --check-plugin"
+  assert_stderr_contains_ci "$err" "$expected_pattern" "missing manifest diagnostic"
+}
+
+AgyPluginPackaging_WithPartialFilesAndNoFlag_AutoTriggersAndExitsNonZero() {
+  # Arrange
+  local ws="${TMPROOT}/pg_ws3"
+  local out="${TMPROOT}/pg_out3"
+  local err="${TMPROOT}/pg_err3"
+  local expected_pattern="plugin\.json|manifest"
+  local rc=0
+  create_valid_plugin_workspace "$ws"
+  rm -f "${ws}/.antigravity-plugin/plugin.json"
+
+  # Act
+  run_validate "$out" "$err" --workspace "$ws" --skip-diff || rc=$?
+
+  # Assert
+  assert_nonzero "$rc" "partial plugin files without --check-plugin"
+  assert_stderr_contains_ci "$err" "$expected_pattern" "auto-triggered missing manifest diagnostic"
+}
+
+AgyPluginPackaging_WithInvalidJsonOrMissingManifestField_ExitsNonZeroNamingManifest() {
+  # Arrange
+  local ws_bad="${TMPROOT}/pg_ws4a"
+  local ws_missing="${TMPROOT}/pg_ws4b"
+  local out1="${TMPROOT}/pg_out4a"
+  local err1="${TMPROOT}/pg_err4a"
+  local out2="${TMPROOT}/pg_out4b"
+  local err2="${TMPROOT}/pg_err4b"
+  local expected_needle="plugin.json"
+  local rc1=0
+  local rc2=0
+  create_valid_plugin_workspace "$ws_bad"
+  printf '{bad\n' > "${ws_bad}/.antigravity-plugin/plugin.json"
+  create_valid_plugin_workspace "$ws_missing"
+  printf '{"name":"story-to-ship","description":"Fixture plugin"}\n' > "${ws_missing}/.antigravity-plugin/plugin.json"
+
+  # Act
+  run_validate "$out1" "$err1" --workspace "$ws_bad" --check-plugin --skip-diff || rc1=$?
+  run_validate "$out2" "$err2" --workspace "$ws_missing" --check-plugin --skip-diff || rc2=$?
+
+  # Assert
+  assert_nonzero "$rc1" "malformed plugin.json"
+  assert_stderr_contains_fixed "$err1" "$expected_needle" "malformed plugin.json diagnostic"
+  assert_nonzero "$rc2" "plugin.json missing version field"
+  assert_stderr_contains_fixed "$err2" "$expected_needle" "missing version plugin.json diagnostic"
+}
+
+AgyPluginPackaging_WithMissingPluginOrWorkspaceRules_ExitsNonZeroNamingRules() {
+  # Arrange
+  local ws_no_plugin_rules="${TMPROOT}/pg_ws5a"
+  local ws_no_ws_rules="${TMPROOT}/pg_ws5b"
+  local out1="${TMPROOT}/pg_out5a"
+  local err1="${TMPROOT}/pg_err5a"
+  local out2="${TMPROOT}/pg_out5b"
+  local err2="${TMPROOT}/pg_err5b"
+  local expected_needle="AGENTS.md"
+  local rc1=0
+  local rc2=0
+  create_valid_plugin_workspace "$ws_no_plugin_rules"
+  rm -f "${ws_no_plugin_rules}/rules/AGENTS.md"
+  create_valid_plugin_workspace "$ws_no_ws_rules"
+  rm -f "${ws_no_ws_rules}/.agents/rules/AGENTS.md"
+
+  # Act
+  run_validate "$out1" "$err1" --workspace "$ws_no_plugin_rules" --check-plugin --skip-diff || rc1=$?
+  run_validate "$out2" "$err2" --workspace "$ws_no_ws_rules" --check-plugin --skip-diff || rc2=$?
+
+  # Assert
+  assert_nonzero "$rc1" "missing rules/AGENTS.md"
+  assert_stderr_contains_fixed "$err1" "$expected_needle" "missing rules/AGENTS.md diagnostic"
+  assert_nonzero "$rc2" "missing .agents/rules/AGENTS.md"
+  assert_stderr_contains_fixed "$err2" "$expected_needle" "missing .agents/rules/AGENTS.md diagnostic"
+}
+
+AgyPluginPackaging_WithOneByteRuleDrift_ExitsNonZeroNamingDrift() {
+  # Arrange
+  local ws="${TMPROOT}/pg_ws6"
+  local out="${TMPROOT}/pg_out6"
+  local err="${TMPROOT}/pg_err6"
+  local expected_pattern="drift|differ|rules/AGENTS\.md"
+  local rc=0
+  create_valid_plugin_workspace "$ws"
+  printf '# Fixture Antigravity Rulez\n' > "${ws}/rules/AGENTS.md"
+
+  # Act
+  run_validate "$out" "$err" --workspace "$ws" --check-plugin --skip-diff || rc=$?
+
+  # Assert
+  assert_nonzero "$rc" "1-byte drift in rules/AGENTS.md"
+  assert_stderr_contains_ci "$err" "$expected_pattern" "rule drift diagnostic"
+}
+
+AgyPluginPackaging_WithSymlinkUnderDotAgents_ExitsNonZeroNamingSymlink() {
+  # Arrange
+  local ws="${TMPROOT}/pg_ws7"
+  local out="${TMPROOT}/pg_out7"
+  local err="${TMPROOT}/pg_err7"
+  local expected_needle="symlink"
+  local rc=0
+  create_valid_plugin_workspace "$ws"
+  ln -s "${ws}/skills" "${ws}/.agents/sub_link"
+
+  # Act
+  run_validate "$out" "$err" --workspace "$ws" --check-plugin --skip-diff || rc=$?
+
+  # Assert
+  assert_nonzero "$rc" "symlink inside .agents/ in plugin workspace"
+  assert_stderr_contains_fixed_ci "$err" "$expected_needle" "dot-agents symlink diagnostic"
+}
+
+AgyPluginPackaging_WithSymlinkedPluginFile_ExitsNonZeroNamingSymlink() {
+  # Arrange
+  local ws="${TMPROOT}/pg_ws8"
+  local out="${TMPROOT}/pg_out8"
+  local err="${TMPROOT}/pg_err8"
+  local expected_needle="symlink"
+  local rc=0
+  create_valid_plugin_workspace "$ws"
+  rm -f "${ws}/rules/AGENTS.md"
+  ln -s "../.agents/rules/AGENTS.md" "${ws}/rules/AGENTS.md"
+
+  # Act
+  run_validate "$out" "$err" --workspace "$ws" --check-plugin --skip-diff || rc=$?
+
+  # Assert
+  assert_nonzero "$rc" "symlinked rules/AGENTS.md"
+  assert_stderr_contains_fixed_ci "$err" "$expected_needle" "symlinked plugin file diagnostic"
+}
+
+AgyPluginPackaging_WithInvalidOrMissingHooksJson_ExitsNonZeroNamingHookError() {
+  # Arrange
+  local ws_bad="${TMPROOT}/pg_ws9a"
+  local ws_missing="${TMPROOT}/pg_ws9b"
+  local out1="${TMPROOT}/pg_out9a"
+  local err1="${TMPROOT}/pg_err9a"
+  local out2="${TMPROOT}/pg_out9b"
+  local err2="${TMPROOT}/pg_err9b"
+  local expected_needle="hooks.json"
+  local rc1=0
+  local rc2=0
+  create_valid_plugin_workspace "$ws_bad"
+  printf '{bad\n' > "${ws_bad}/hooks.json"
+  create_valid_plugin_workspace "$ws_missing"
+  rm -f "${ws_missing}/hooks.json"
+
+  # Act
+  run_validate "$out1" "$err1" --workspace "$ws_bad" --check-plugin --skip-diff || rc1=$?
+  run_validate "$out2" "$err2" --workspace "$ws_missing" --check-plugin --skip-diff || rc2=$?
+
+  # Assert
+  assert_nonzero "$rc1" "malformed hooks.json"
+  assert_stderr_contains_fixed "$err1" "$expected_needle" "malformed hooks.json diagnostic"
+  assert_nonzero "$rc2" "missing hooks.json"
+  assert_stderr_contains_fixed "$err2" "$expected_needle" "missing hooks.json diagnostic"
+}
+
+AgyPluginPackaging_WithOmittedWorkspaceHookEvent_ExitsNonZeroNamingMissingEvent() {
+  # Arrange
+  local ws="${TMPROOT}/pg_ws10"
+  local out="${TMPROOT}/pg_out10"
+  local err="${TMPROOT}/pg_err10"
+  local expected_pattern="PreInvocation|event"
+  local rc=0
+  create_valid_plugin_workspace "$ws"
+  mutate_json "${ws}/hooks.json" 'del(."story-to-ship".PreInvocation)'
+
+  # Act
+  run_validate "$out" "$err" --workspace "$ws" --check-plugin --skip-diff || rc=$?
+
+  # Assert
+  assert_nonzero "$rc" "root hooks.json missing PreInvocation event"
+  assert_stderr_contains_ci "$err" "$expected_pattern" "missing hook event diagnostic"
+}
+
+AgyPluginPackaging_WithEmptyMatcherHooksArray_ExitsNonZeroNamingHookError() {
+  # Arrange
+  local ws="${TMPROOT}/pg_ws11"
+  local out="${TMPROOT}/pg_out11"
+  local err="${TMPROOT}/pg_err11"
+  local expected_needle="hooks.json"
+  local rc=0
+  create_valid_plugin_workspace "$ws"
+  mutate_json "${ws}/hooks.json" '."story-to-ship".PreToolUse = [{"matcher":"*","hooks":[]}]'
+
+  # Act
+  run_validate "$out" "$err" --workspace "$ws" --check-plugin --skip-diff || rc=$?
+
+  # Assert
+  assert_nonzero "$rc" "empty matcher hooks array in hooks.json"
+  assert_stderr_contains_fixed "$err" "$expected_needle" "empty matcher hooks diagnostic"
+}
+
+AgyPluginPackaging_WithMissingHookCommandPath_ExitsNonZeroNamingMissingPath() {
+  # Arrange
+  local ws="${TMPROOT}/pg_ws12"
+  local out="${TMPROOT}/pg_out12"
+  local err="${TMPROOT}/pg_err12"
+  local expected_pattern="missing\.py|hooks/agy/missing\.py"
+  local rc=0
+  create_valid_plugin_workspace "$ws"
+  mutate_json "${ws}/hooks.json" '."story-to-ship".SessionStart[0].command = "python3 hooks/agy/missing.py"'
+
+  # Act
+  run_validate "$out" "$err" --workspace "$ws" --check-plugin --skip-diff || rc=$?
+
+  # Assert
+  assert_nonzero "$rc" "missing SessionStart hook command path"
+  assert_stderr_contains_ci "$err" "$expected_pattern" "missing hook command path diagnostic"
+}
+
+AgyPluginPackaging_WithNestedMatcherMissingCommandPath_ExitsNonZeroNamingMissingPath() {
+  # Arrange
+  local ws="${TMPROOT}/pg_ws13"
+  local out="${TMPROOT}/pg_out13"
+  local err="${TMPROOT}/pg_err13"
+  local expected_pattern="missing\.py|hooks/agy/missing\.py"
+  local rc=0
+  create_valid_plugin_workspace "$ws"
+  mutate_json "${ws}/hooks.json" '."story-to-ship".PostToolUse[0].hooks[0].command = "python3 hooks/agy/missing.py"'
+
+  # Act
+  run_validate "$out" "$err" --workspace "$ws" --check-plugin --skip-diff || rc=$?
+
+  # Assert
+  assert_nonzero "$rc" "missing nested PostToolUse hook command path"
+  assert_stderr_contains_ci "$err" "$expected_pattern" "missing nested hook command path diagnostic"
+}
+
+AgyPluginPackaging_WithEscapingRelativeHookPathInRootHooks_ExitsNonZeroNamingHookError() {
+  # Arrange
+  local base="${TMPROOT}/pg_escape14"
+  local ws="${base}/ws"
+  local out="${TMPROOT}/pg_out14"
+  local err="${TMPROOT}/pg_err14"
+  local expected_needle="outside workspace"
+  local rc=0
+  create_valid_plugin_workspace "$ws"
+  mkdir -p "${base}/hooks/agy"
+  printf '#!/usr/bin/env python3\nimport sys\nsys.exit(0)\n' > "${base}/hooks/agy/dispatch.py"
+  write_fixture_hooks_json "${ws}/hooks.json" "python3 ../hooks/agy/dispatch.py"
+
+  # Act
+  run_validate "$out" "$err" --workspace "$ws" --check-plugin --skip-diff || rc=$?
+
+  # Assert
+  assert_nonzero "$rc" "escaping relative hook path in root hooks.json"
+  assert_stderr_contains_fixed_ci "$err" "$expected_needle" "escaping relative hook path diagnostic"
+}
+
+AgyPluginPackaging_WithSymlinkedTopLevelArtifacts_ExitsNonZeroNamingSymlink() {
+  # Arrange: symlinked hooks.json pointing to valid hooks json
+  local ws_hooks="${TMPROOT}/pg_sym_hooks"
+  local hooks_target="${TMPROOT}/pg_sym_hooks_target.json"
+  local out1="${TMPROOT}/pg_sym_out1"
+  local err1="${TMPROOT}/pg_sym_err1"
+  local rc1=0
+  create_valid_plugin_workspace "$ws_hooks"
+  cp "${ws_hooks}/hooks.json" "$hooks_target"
+  rm -f "${ws_hooks}/hooks.json"
+  ln -s "$hooks_target" "${ws_hooks}/hooks.json"
+
+  # Act
+  run_validate "$out1" "$err1" --workspace "$ws_hooks" --check-plugin --skip-diff || rc1=$?
+
+  # Assert
+  assert_nonzero "$rc1" "symlinked top-level hooks.json"
+  assert_stderr_contains_fixed_ci "$err1" "symlink" "symlinked hooks.json diagnostic"
+
+  # Arrange: symlinked .antigravity-plugin dir pointing to valid manifest dir
+  local ws_manifest="${TMPROOT}/pg_sym_manifest"
+  local manifest_target="${TMPROOT}/pg_sym_manifest_target"
+  local out2="${TMPROOT}/pg_sym_out2"
+  local err2="${TMPROOT}/pg_sym_err2"
+  local rc2=0
+  create_valid_plugin_workspace "$ws_manifest"
+  mkdir -p "$manifest_target"
+  cp "${ws_manifest}/.antigravity-plugin/plugin.json" "${manifest_target}/plugin.json"
+  rm -rf "${ws_manifest}/.antigravity-plugin"
+  ln -s "$manifest_target" "${ws_manifest}/.antigravity-plugin"
+
+  # Act
+  run_validate "$out2" "$err2" --workspace "$ws_manifest" --check-plugin --skip-diff || rc2=$?
+
+  # Assert
+  assert_nonzero "$rc2" "symlinked top-level .antigravity-plugin dir"
+  assert_stderr_contains_fixed_ci "$err2" "symlink" "symlinked .antigravity-plugin diagnostic"
+
+  # Arrange: symlinked rules dir pointing to valid rules dir
+  local ws_rules="${TMPROOT}/pg_sym_rules"
+  local rules_target="${TMPROOT}/pg_sym_rules_target"
+  local out3="${TMPROOT}/pg_sym_out3"
+  local err3="${TMPROOT}/pg_sym_err3"
+  local rc3=0
+  create_valid_plugin_workspace "$ws_rules"
+  mkdir -p "$rules_target"
+  cp "${ws_rules}/rules/AGENTS.md" "${rules_target}/AGENTS.md"
+  rm -rf "${ws_rules}/rules"
+  ln -s "$rules_target" "${ws_rules}/rules"
+
+  # Act
+  run_validate "$out3" "$err3" --workspace "$ws_rules" --check-plugin --skip-diff || rc3=$?
+
+  # Assert
+  assert_nonzero "$rc3" "symlinked top-level rules dir"
+  assert_stderr_contains_fixed_ci "$err3" "symlink" "symlinked rules dir diagnostic"
+}
+
+AgyPluginPackaging_WithSymlinkDirDotDotEscapeInHookCommand_ExitsNonZeroNamingOutside() {
+  # Arrange
+  local ws="${TMPROOT}/pg_sym_dir_esc"
+  local out="${TMPROOT}/pg_sym_dir_esc_out"
+  local err="${TMPROOT}/pg_sym_dir_esc_err"
+  local rc=0
+  create_valid_plugin_workspace "$ws"
+  ln -s /etc "${ws}/hooks/esc"
+  write_fixture_hooks_json "${ws}/hooks.json" "python3 hooks/esc/../agy/dispatch.py"
+
+  # Act
+  run_validate "$out" "$err" --workspace "$ws" --check-plugin --skip-diff || rc=$?
+
+  # Assert
+  assert_nonzero "$rc" "symlink dir dot-dot escape in hook command"
+  assert_stderr_contains_fixed_ci "$err" "outside workspace" "symlink dir dot-dot escape diagnostic"
+}
+
+AgyPluginPackaging_WithSymlinkHookFileEscapingWorkspace_ExitsNonZeroNamingOutside() {
+  # Arrange
+  local ws="${TMPROOT}/pg_sym_file_esc"
+  local outside_target="${TMPROOT}/pg_outside_target.py"
+  local out="${TMPROOT}/pg_sym_file_esc_out"
+  local err="${TMPROOT}/pg_sym_file_esc_err"
+  local rc=0
+  create_valid_plugin_workspace "$ws"
+  printf '#!/usr/bin/env python3\nimport sys\nsys.exit(0)\n' > "$outside_target"
+  ln -s "$outside_target" "${ws}/hooks/agy/link.py"
+  write_fixture_hooks_json "${ws}/hooks.json" "python3 hooks/agy/link.py"
+
+  # Act
+  run_validate "$out" "$err" --workspace "$ws" --check-plugin --skip-diff || rc=$?
+
+  # Assert
+  assert_nonzero "$rc" "symlink hook file escaping workspace"
+  assert_stderr_contains_fixed_ci "$err" "outside workspace" "symlink hook file escape diagnostic"
+}
+
+AgyPluginPackaging_WithEmptyHookScriptPath_ExitsNonZeroNamingEmptyScriptPath() {
+  # Arrange
+  local ws="${TMPROOT}/pg_empty_cmd"
+  local out="${TMPROOT}/pg_empty_cmd_out"
+  local err="${TMPROOT}/pg_empty_cmd_err"
+  local rc=0
+  create_valid_plugin_workspace "$ws"
+  write_fixture_hooks_json "${ws}/hooks.json" "python3 "
+
+  # Act
+  run_validate "$out" "$err" --workspace "$ws" --check-plugin --skip-diff || rc=$?
+
+  # Assert
+  assert_nonzero "$rc" "empty hook script path"
+  assert_stderr_contains_fixed_ci "$err" "empty script path" "empty hook script path diagnostic"
+}
+
+AgyPluginPackaging_WithExtraRootHookEvent_ExitsNonZeroNamingMissingEvent() {
+  # Arrange
+  local ws="${TMPROOT}/pg_extra_root_event"
+  local out="${TMPROOT}/pg_extra_root_event_out"
+  local err="${TMPROOT}/pg_extra_root_event_err"
+  local rc=0
+  create_valid_plugin_workspace "$ws"
+  mutate_json "${ws}/hooks.json" '."story-to-ship".RootOnlyEvent = [{"type":"command","command":"python3 hooks/agy/dispatch.py","timeout":15}]'
+
+  # Act
+  run_validate "$out" "$err" --workspace "$ws" --check-plugin --skip-diff || rc=$?
+
+  # Assert
+  assert_nonzero "$rc" "extra event in root hooks.json missing from .agents/hooks.json"
+  assert_stderr_contains_fixed "$err" "RootOnlyEvent" "extra root hook event diagnostic"
+}
+
+AgyWorkspaceConfig_WithUnrelatedRulesDirAndNoCheckPlugin_ExitsZero() {
+  # Arrange
+  local ws="${TMPROOT}/ws_unrelated_rules"
+  local out="${TMPROOT}/ws_unrelated_rules_out"
+  local err="${TMPROOT}/ws_unrelated_rules_err"
+  local rc=0
+  create_valid_workspace "$ws" "skills" "$FIXTURE_SKILL_COUNT"
+  mkdir -p "${ws}/rules"
+  printf 'unrelated notes\n' > "${ws}/rules/notes.txt"
+
+  # Act
+  run_validate "$out" "$err" --workspace "$ws" --skip-diff || rc=$?
+
+  # Assert
+  assert_eq "$rc" "0" "minimal workspace with unrelated rules/notes.txt and no --check-plugin"
+}
+
 run_case AgyWorkspaceConfig_WithCustomSkillsAndNoLocalSkillsDir_FallsBackToRepoSkillCount_ExitsZero
 run_case AgyWorkspaceExpectedCount_ResolvesFromIndependentSource_AndRejectsDrift
 run_case AgyWorkspaceExpectedSkillsFlag_AcceptsMatchingCount_AndRejectsMismatchOrInvalidValues
@@ -902,6 +1387,26 @@ run_case AgyWorkspaceInvocation_WithSpacesInPaths_ExitsZero
 run_case AgyWorkspaceInvocation_FromSubfolder_ExitsZero
 run_case AgyWorkspaceInvocation_WithNonAsciiWorkspacePath_ExitsZero
 run_case AgyWorkspaceInvocation_WithSymlinkedWorkspace_ExitsZero
+run_case AgyPluginPackaging_WithValidPluginLayoutAndFlag_ExitsZero
+run_case AgyPluginPackaging_WithMissingManifest_ExitsNonZeroNamingManifest
+run_case AgyPluginPackaging_WithPartialFilesAndNoFlag_AutoTriggersAndExitsNonZero
+run_case AgyPluginPackaging_WithInvalidJsonOrMissingManifestField_ExitsNonZeroNamingManifest
+run_case AgyPluginPackaging_WithMissingPluginOrWorkspaceRules_ExitsNonZeroNamingRules
+run_case AgyPluginPackaging_WithOneByteRuleDrift_ExitsNonZeroNamingDrift
+run_case AgyPluginPackaging_WithSymlinkUnderDotAgents_ExitsNonZeroNamingSymlink
+run_case AgyPluginPackaging_WithSymlinkedPluginFile_ExitsNonZeroNamingSymlink
+run_case AgyPluginPackaging_WithInvalidOrMissingHooksJson_ExitsNonZeroNamingHookError
+run_case AgyPluginPackaging_WithOmittedWorkspaceHookEvent_ExitsNonZeroNamingMissingEvent
+run_case AgyPluginPackaging_WithEmptyMatcherHooksArray_ExitsNonZeroNamingHookError
+run_case AgyPluginPackaging_WithMissingHookCommandPath_ExitsNonZeroNamingMissingPath
+run_case AgyPluginPackaging_WithNestedMatcherMissingCommandPath_ExitsNonZeroNamingMissingPath
+run_case AgyPluginPackaging_WithEscapingRelativeHookPathInRootHooks_ExitsNonZeroNamingHookError
+run_case AgyPluginPackaging_WithSymlinkedTopLevelArtifacts_ExitsNonZeroNamingSymlink
+run_case AgyPluginPackaging_WithSymlinkDirDotDotEscapeInHookCommand_ExitsNonZeroNamingOutside
+run_case AgyPluginPackaging_WithSymlinkHookFileEscapingWorkspace_ExitsNonZeroNamingOutside
+run_case AgyPluginPackaging_WithEmptyHookScriptPath_ExitsNonZeroNamingEmptyScriptPath
+run_case AgyPluginPackaging_WithExtraRootHookEvent_ExitsNonZeroNamingMissingEvent
+run_case AgyWorkspaceConfig_WithUnrelatedRulesDirAndNoCheckPlugin_ExitsZero
 
 printf '%d passed, %d failed\n' "$PASS" "$FAILS"
 if [ "$FAILS" -gt 0 ]; then

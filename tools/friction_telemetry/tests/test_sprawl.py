@@ -347,6 +347,35 @@ class SprawlTests(unittest.TestCase):
         self.assertTrue(err.isascii())
         self.assertNotIn(expected_traceback, err)
 
+    def test_Sprawl_RelativeAllowedSymlinkToOutsideTarget_NormalizedLexicallyWithoutDereference(
+        self,
+    ) -> None:
+        # Arrange
+        repo = self._init_repo("rel_symlink_repo")
+        outside_dir = os.path.join(self._tmp_root, "rel_symlink_target")
+        os.makedirs(outside_dir, exist_ok=True)
+        link_path = os.path.join(repo, "escape_link")
+        os.symlink(outside_dir, link_path)
+        self._write_file(repo, "stray.txt")
+        expected_code = 0
+        expected_err = ""
+        expected_allowed = ["escape_link"]
+        expected_link_name = "escape_link"
+        expected_strays = ["stray.txt"]
+
+        # Act
+        code, out, err = self._run_sprawl(
+            ["--repo", repo, "--allowed", "escape_link", "--json"]
+        )
+
+        # Assert
+        self.assertEqual(code, expected_code, err)
+        self.assertEqual(err, expected_err)
+        payload = json.loads(out)
+        self.assertEqual(payload["allowed_paths"], expected_allowed)
+        self.assertNotIn(expected_link_name, payload["stray_files"])
+        self.assertEqual(payload["stray_files"], expected_strays)
+
     def test_Sprawl_SubdirRepoEscapingRelativeAllowed_ExitsTwo(self) -> None:
         # Arrange
         repo = self._init_repo("subdir_esc_repo", commit_files={"base.txt": "ok\n"})
@@ -898,6 +927,142 @@ class SprawlTests(unittest.TestCase):
                 sprawl_mod.count_sprawl(repo, [], 5)
 
         # Assert
+        self.assertIn(expected_fragment, str(ctx.exception))
+
+    def test_Sprawl_ShortPorcelainRecord_RaisesInputErrorAndExitsTwo(
+        self,
+    ) -> None:
+        # Arrange
+        repo = self._init_repo("short_record_repo")
+        sprawl_mod = self._sprawl_module()
+        schema_mod = self._load_module("ft_schema")
+        fake_run = self._fake_git_status_run(b"?? \x00")
+        expected_code = 2
+        expected_out = ""
+        expected_err_prefix = "friction-telemetry: error:"
+        expected_fragment = "unexpected git status"
+        expected_traceback = "Traceback"
+
+        # Act
+        with unittest.mock.patch.object(
+            sprawl_mod.subprocess, "run", side_effect=fake_run
+        ):
+            code, out, err = self._run_sprawl(["--repo", repo])
+            with self.assertRaises(schema_mod.InputError) as ctx:
+                sprawl_mod.count_sprawl(repo, [], 5)
+
+        # Assert
+        self.assertEqual(code, expected_code, err)
+        self.assertEqual(out, expected_out)
+        self.assertIn(expected_err_prefix, err)
+        self.assertIn(expected_fragment, err)
+        self.assertTrue(err.isascii())
+        self.assertNotIn(expected_traceback, err)
+        self.assertIn(expected_fragment, str(ctx.exception))
+
+    def test_Sprawl_GitLaunchOsError_RaisesInputErrorAndExitsTwo(
+        self,
+    ) -> None:
+        # Arrange
+        repo = self._init_repo("git_oserror_repo")
+        sprawl_mod = self._sprawl_module()
+        schema_mod = self._load_module("ft_schema")
+        expected_code = 2
+        expected_out = ""
+        expected_err_prefix = "friction-telemetry: error:"
+        expected_fragment = "cannot run git in"
+        expected_traceback = "Traceback"
+
+        # Act
+        with unittest.mock.patch.object(
+            sprawl_mod.subprocess,
+            "run",
+            side_effect=OSError("git missing"),
+        ):
+            code, out, err = self._run_sprawl(["--repo", repo])
+            with self.assertRaises(schema_mod.InputError) as ctx:
+                sprawl_mod.count_sprawl(repo, [], 5)
+
+        # Assert
+        self.assertEqual(code, expected_code, err)
+        self.assertEqual(out, expected_out)
+        self.assertIn(expected_err_prefix, err)
+        self.assertIn(expected_fragment, err)
+        self.assertTrue(err.isascii())
+        self.assertNotIn(expected_traceback, err)
+        self.assertIn(expected_fragment, str(ctx.exception))
+
+    def test_Sprawl_GitFailureEmptyStderr_FallsBackToStatusCodeDiagnostic(
+        self,
+    ) -> None:
+        # Arrange
+        repo = self._init_repo("empty_stderr_repo")
+        sprawl_mod = self._sprawl_module()
+        schema_mod = self._load_module("ft_schema")
+        expected_code = 2
+        expected_out = ""
+        expected_err_prefix = "friction-telemetry: error:"
+        expected_fragment = "git exited with status 128"
+        expected_traceback = "Traceback"
+
+        def fake_run(cmd, *args, **kwargs):
+            return subprocess.CompletedProcess(
+                cmd, 128, stdout=b"", stderr=b""
+            )
+
+        # Act
+        with unittest.mock.patch.object(
+            sprawl_mod.subprocess, "run", side_effect=fake_run
+        ):
+            code, out, err = self._run_sprawl(["--repo", repo])
+            with self.assertRaises(schema_mod.InputError) as ctx:
+                sprawl_mod.count_sprawl(repo, [], 5)
+
+        # Assert
+        self.assertEqual(code, expected_code, err)
+        self.assertEqual(out, expected_out)
+        self.assertIn(expected_err_prefix, err)
+        self.assertIn(expected_fragment, err)
+        self.assertTrue(err.isascii())
+        self.assertNotIn(expected_traceback, err)
+        self.assertIn(expected_fragment, str(ctx.exception))
+
+    def test_Sprawl_EmptyGitToplevel_RaisesInputErrorAndExitsTwo(
+        self,
+    ) -> None:
+        # Arrange
+        repo = self._init_repo("empty_toplevel_repo")
+        sprawl_mod = self._sprawl_module()
+        schema_mod = self._load_module("ft_schema")
+        real_run = subprocess.run
+        expected_code = 2
+        expected_out = ""
+        expected_err_prefix = "friction-telemetry: error:"
+        expected_fragment = "empty git toplevel"
+        expected_traceback = "Traceback"
+
+        def fake_run(cmd, *args, **kwargs):
+            if "rev-parse" in cmd:
+                return subprocess.CompletedProcess(
+                    cmd, 0, stdout=b"\n", stderr=b""
+                )
+            return real_run(cmd, *args, **kwargs)
+
+        # Act
+        with unittest.mock.patch.object(
+            sprawl_mod.subprocess, "run", side_effect=fake_run
+        ):
+            code, out, err = self._run_sprawl(["--repo", repo])
+            with self.assertRaises(schema_mod.InputError) as ctx:
+                sprawl_mod.count_sprawl(repo, [], 5)
+
+        # Assert
+        self.assertEqual(code, expected_code, err)
+        self.assertEqual(out, expected_out)
+        self.assertIn(expected_err_prefix, err)
+        self.assertIn(expected_fragment, err)
+        self.assertTrue(err.isascii())
+        self.assertNotIn(expected_traceback, err)
         self.assertIn(expected_fragment, str(ctx.exception))
 
     def test_Sprawl_NulByteAllowedPath_ExitsTwoAndRaisesInputError(self) -> None:

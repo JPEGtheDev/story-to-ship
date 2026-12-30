@@ -24,6 +24,9 @@ what the runner writes and prints.
 | Saved run, `checkpoint.jsonl` (start records and finished records) | Structured data |
 | `checkpoint.meta.json` | Structured data, on the saved configuration (`fingerprint`) |
 | `aggregate-report.json` | Structured data |
+| Exported run JSON | Structured data |
+| `manifest.json` | Structured data |
+| `export` and `verify` CLI output, errors and notices | Free text with ASCII replacement |
 | Printed table | Free text |
 | Runner error lines, notices and argument parser output | Free text |
 | `eval_audit` output | Free text |
@@ -34,7 +37,10 @@ what the runner writes and prints.
 | Uncaught tracebacks, chained exceptions included | Free text |
 | Error for a process supervisor that ends without a result | Free text |
 
-The traceback hook is installed when the runner, `eval_audit`,
+Manifest sealing refuses artifact filenames that contain secrets instead of
+redacting inside `manifest.json`.
+
+The traceback hook is installed when the runner, `export`, `eval_audit`,
 `grader_selftest`, `trace_extractor` or `skill_transfer` runs as a program. If
 the hook cannot redact a traceback, it prints a fixed line and withholds the
 traceback.
@@ -134,6 +140,10 @@ This is an example id that stays readable.
 Snapshot file map:
 
 `files`
+
+Export and manifest:
+
+`scored`, `algorithm`, `entries`, `file`, `sha256`, `manifest_sha256`
 
 ### Keys that are ids
 

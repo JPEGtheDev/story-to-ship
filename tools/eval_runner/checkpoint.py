@@ -58,7 +58,7 @@ def _withhold_provider_error_body(data: dict) -> dict:
     return dict(data, trace=trace, grader_results=grader_results)
 
 
-def _validate_start_record(data: dict) -> None:
+def validate_start_record(data: dict) -> None:
     """Raise ValueError unless a dict with a status key is an exact start record."""
     if set(data) != _START_RECORD_KEYS:
         raise ValueError(
@@ -78,7 +78,7 @@ def _parse_entry(line_text: str) -> CheckpointRecord | None:
         raise ValueError("checkpoint entry must be a JSON object")
     if "status" not in data:
         return CheckpointRecord.from_dict(data)
-    _validate_start_record(data)
+    validate_start_record(data)
     return None
 
 

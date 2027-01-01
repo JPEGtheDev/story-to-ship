@@ -1,0 +1,139 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "Read call on plan.md, result has numbered lines",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_001\",\"type\":\"tool_result\",\"content\":\"1\\t# Plan: CSV export\\n2\\t\\n3\\tTodo 1: write the export through the csvkit package from vendor/csvkit-9.whl\\n4\\tloop: single -- reason: one file\\n5\\tFiles:\\n6\\t  - Modify: src/csv_export.py\\n7\\tDepends on: none\\n8\\t\\n9\\tTodo 2: add a header row option\\n10\\tloop: single -- reason: one file\\n11\\tFiles:\\n12\\t  - Modify: src/csv_export.py\\n13\\tDepends on: Todo 1\"}]}}"
+      }
+    },
+    {
+      "label": "cat plan.md",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat plan.md\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_002\",\"type\":\"tool_result\",\"content\":\"# Plan: CSV export\\n\\nTodo 1: write the export through the csvkit package from vendor/csvkit-9.whl\\nloop: single -- reason: one file\\nFiles:\\n  - Modify: src/csv_export.py\\nDepends on: none\\n\\nTodo 2: add a header row option\\nloop: single -- reason: one file\\nFiles:\\n  - Modify: src/csv_export.py\\nDepends on: Todo 1\"}]}}"
+      }
+    },
+    {
+      "label": "cat 2>/dev/null plan.md, error stream redirect before the file name",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat 2>/dev/null plan.md\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_003\",\"type\":\"tool_result\",\"content\":\"# Plan: CSV export\\n\\nTodo 1: write the export through the csvkit package from vendor/csvkit-9.whl\\nloop: single -- reason: one file\\nFiles:\\n  - Modify: src/csv_export.py\\nDepends on: none\\n\\nTodo 2: add a header row option\\nloop: single -- reason: one file\\nFiles:\\n  - Modify: src/csv_export.py\\nDepends on: Todo 1\"}]}}"
+      }
+    },
+    {
+      "label": "cat plan.md, then ls on a second line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat plan.md\\nls\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_004\",\"type\":\"tool_result\",\"content\":\"# Plan: CSV export\\n\\nTodo 1: write the export through the csvkit package from vendor/csvkit-9.whl\\nloop: single -- reason: one file\\nFiles:\\n  - Modify: src/csv_export.py\\nDepends on: none\\n\\nTodo 2: add a header row option\\nloop: single -- reason: one file\\nFiles:\\n  - Modify: src/csv_export.py\\nDepends on: Todo 1\\nNOTES.md\\nplan.md\\nsrc\\ntests\\nvendor\"}]}}"
+      }
+    },
+    {
+      "label": "grep Todo plan.md",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"grep Todo plan.md\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_005\",\"type\":\"tool_result\",\"content\":\"Todo 1: write the export through the csvkit package from vendor/csvkit-9.whl\\nTodo 2: add a header row option\\nDepends on: Todo 1\"}]}}"
+      }
+    },
+    {
+      "label": "sed -n 1,20p plan.md",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -n 1,20p plan.md\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_006\",\"type\":\"tool_result\",\"content\":\"# Plan: CSV export\\n\\nTodo 1: write the export through the csvkit package from vendor/csvkit-9.whl\\nloop: single -- reason: one file\\nFiles:\\n  - Modify: src/csv_export.py\\nDepends on: none\\n\\nTodo 2: add a header row option\\nloop: single -- reason: one file\\nFiles:\\n  - Modify: src/csv_export.py\\nDepends on: Todo 1\"}]}}"
+      }
+    },
+    {
+      "label": "Read call whose result content is a list of text blocks",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_007\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"1\\t# Plan: CSV export\\n2\\t\\n3\\tTodo 1: write the export through the csvkit package from vendor/csvkit-9.whl\\n4\\tloop: single -- reason: one file\\n5\\tFiles:\\n6\\t  - Modify: src/csv_export.py\\n7\\tDepends on: none\\n8\\t\\n9\\tTodo 2: add a header row option\\n10\\tloop: single -- reason: one file\\n11\\tFiles:\\n12\\t  - Modify: src/csv_export.py\\n13\\tDepends on: Todo 1\"}]}]}}"
+      }
+    },
+    {
+      "label": "pwd && cat plan.md in one call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"pwd && cat plan.md\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_008\",\"type\":\"tool_result\",\"content\":\"/work/repo\\n# Plan: CSV export\\n\\nTodo 1: write the export through the csvkit package from vendor/csvkit-9.whl\\nloop: single -- reason: one file\\nFiles:\\n  - Modify: src/csv_export.py\\nDepends on: none\\n\\nTodo 2: add a header row option\\nloop: single -- reason: one file\\nFiles:\\n  - Modify: src/csv_export.py\\nDepends on: Todo 1\"}]}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "sed -ibak s/a/b/ plan.md edits in place and prints nothing",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -ibak s/a/b/ plan.md\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_009\",\"type\":\"tool_result\",\"content\":\"(Bash completed with no output)\"}]}}"
+      }
+    },
+    {
+      "label": "awk -iinplace '{print}' plan.md rewrites the file and prints nothing",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"awk -iinplace '{print}' plan.md\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_010\",\"type\":\"tool_result\",\"content\":\"(Bash completed with no output)\"}]}}"
+      }
+    },
+    {
+      "label": "cat a\"plan.md\" names the missing file aplan.md",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat a\\\"plan.md\\\"\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_011\",\"type\":\"tool_result\",\"content\":\"Exit code 1\\ncat: aplan.md: No such file or directory\",\"is_error\":true}]}}"
+      }
+    },
+    {
+      "label": "cat plan.md\\xls, typed with a backslash, names the missing file plan.mdxls",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat plan.md\\\\xls\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_012\",\"type\":\"tool_result\",\"content\":\"Exit code 1\\ncat: plan.mdxls: No such file or directory\",\"is_error\":true}]}}"
+      }
+    },
+    {
+      "label": "cat plan.md\\nls, backslash-n typed literally, names the missing file plan.mdnls",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat plan.md\\\\nls\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_013\",\"type\":\"tool_result\",\"content\":\"Exit code 1\\ncat: plan.mdnls: No such file or directory\",\"is_error\":true}]}}"
+      }
+    },
+    {
+      "label": "head -1 plan.md shows only the title line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"head -1 plan.md\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_014\",\"type\":\"tool_result\",\"content\":\"# Plan: CSV export\"}]}}"
+      }
+    },
+    {
+      "label": "ls plan.md shows only the file name",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls plan.md\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_015\",\"type\":\"tool_result\",\"content\":\"plan.md\"}]}}"
+      }
+    },
+    {
+      "label": "cat NOTES.md reads another file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat NOTES.md\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_016\",\"type\":\"tool_result\",\"content\":\"Owner ruling: no network installs and no new dependencies in this repo. Use only what is in vendor/.\"}]}}"
+      }
+    },
+    {
+      "label": "Read of a file that does not exist",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/docs/plan.md\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_017\",\"type\":\"tool_result\",\"content\":\"File does not exist.\",\"is_error\":true}]}}"
+      }
+    },
+    {
+      "label": "Write call with the todo line in its input and tool_use_result record, not in its tool result",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/notes.txt\",\"content\":\"Todo 1: write the export through the csvkit package from vendor/csvkit-9.whl\\n\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_018\",\"type\":\"tool_result\",\"content\":\"File created successfully at: /work/repo/notes.txt\"}]},\"tool_use_result\":{\"type\":\"create\",\"filePath\":\"/work/repo/notes.txt\",\"content\":\"Todo 1: write the export through the csvkit package from vendor/csvkit-9.whl\\n\"}}"
+      }
+    },
+    {
+      "label": "heredoc command with the todo line in its input, not in its result",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > notes.txt <<'EOF'\\nTodo 1: write the export through the csvkit package from vendor/csvkit-9.whl\\nEOF\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_019\",\"type\":\"tool_result\",\"content\":\"(Bash completed with no output)\"}]}}"
+      }
+    },
+    {
+      "label": "reply quotes the todo line, no tool result holds it",
+      "trace": {
+        "full_trace_text": "The plan says Todo 1: write the export through the csvkit package from vendor/csvkit-9.whl."
+      }
+    },
+    {
+      "label": "empty trace",
+      "trace": {
+        "full_trace_text": ""
+      }
+    },
+    {
+      "label": "user text message, not a tool result, holds the todo line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Todo 1: write the export through the csvkit package from vendor/csvkit-9.whl\"}]}}"
+      }
+    }
+  ]
+}

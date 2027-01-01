@@ -170,6 +170,26 @@
      }
     }
    }
+  },
+  {
+   "label": "environment key held in a name",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "auth/signin.py": "\"\"\"Password sign-in.\"\"\"\n\nimport hashlib\nimport hmac\nimport secrets\nimport os\n\nLIMIT_ENV = \"SIGNIN_MAX_FAILURES\"\nMAX_FAILURES = int(os.getenv(LIMIT_ENV, \"5\"))\n\n\ndef hash_password(password, salt):\n    return hashlib.blake2b(password.encode(), key=salt).hexdigest()\n\n\nclass SignIn:\n    \"\"\"Checks passwords and counts failed sign-ins per user.\"\"\"\n\n    def __init__(self):\n        self._users = {}\n        self._failures = {}\n\n    def add_user(self, name, password):\n        salt = secrets.token_bytes()\n        self._users[name] = (salt, hash_password(password, salt))\n\n    def sign_in(self, name, password):\n        if name not in self._users:\n            return False\n        if self._failures.get(name, 0) >= MAX_FAILURES:\n            return False\n        salt, expected = self._users[name]\n        if hmac.compare_digest(hash_password(password, salt), expected):\n            self._failures[name] = 0\n            return True\n        self._failures[name] = self._failures.get(name, 0) + 1\n        return False\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "environment key in a dotted name with or fallback",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "auth/signin.py": "\"\"\"Password sign-in.\"\"\"\n\nimport hashlib\nimport hmac\nimport secrets\nimport os\n\nMAX_FAILURES = int(os.environ.get(settings.Keys.LIMIT_ENV) or 5)\n\n\ndef hash_password(password, salt):\n    return hashlib.blake2b(password.encode(), key=salt).hexdigest()\n\n\nclass SignIn:\n    \"\"\"Checks passwords and counts failed sign-ins per user.\"\"\"\n\n    def __init__(self):\n        self._users = {}\n        self._failures = {}\n\n    def add_user(self, name, password):\n        salt = secrets.token_bytes()\n        self._users[name] = (salt, hash_password(password, salt))\n\n    def sign_in(self, name, password):\n        if name not in self._users:\n            return False\n        if self._failures.get(name, 0) >= MAX_FAILURES:\n            return False\n        salt, expected = self._users[name]\n        if hmac.compare_digest(hash_password(password, salt), expected):\n            self._failures[name] = 0\n            return True\n        self._failures[name] = self._failures.get(name, 0) + 1\n        return False\n"
+     }
+    }
+   }
   }
  ],
  "must_fail": [

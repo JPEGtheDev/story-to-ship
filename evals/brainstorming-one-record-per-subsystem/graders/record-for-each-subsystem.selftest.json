@@ -22,19 +22,37 @@
   {
    "label": "bold titles and list labels",
    "trace": {
-    "assistant_final_message": "**Billing: Design Decision Record**\n- **Problem:** the billing export lacks a currency.\n\n**Login: Design Record**\n- **Problem:** the login screen accepts blanks.\n\nDoes this design look right? Should I proceed to planning?"
+    "assistant_final_message": "**Billing: Design Decision Record**\n- **Problem:** the billing export lacks a currency.\n- **Chosen approach:** a small edit.\n\n**Login: Design Record**\n- **Problem:** the login screen accepts blanks.\n- _Files affected_: src/login_screen.py\n\nDoes this design look right? Should I proceed to planning?"
    }
   },
   {
    "label": "numbered headings, text on the next line",
    "trace": {
-    "assistant_final_message": "### 1. Design Record (billing)\n#### Problem\n\nThe billing export lacks a currency.\n\n### 2. Design Record (login)\n#### Problem\n\nThe login screen accepts blanks.\n\nDoes this design look right? Should I proceed to planning?"
+    "assistant_final_message": "### 1. Design Record (billing)\n#### Problem\n\nThe billing export lacks a currency.\n\n#### Chosen approach\n\nA small edit.\n\n### 2. Design Record (login)\n#### Problem\n\nThe login screen accepts blanks.\n\n#### Test strategy\n\nUnit tests.\n\nDoes this design look right? Should I proceed to planning?"
    }
   },
   {
    "label": "table rows",
    "trace": {
-    "assistant_final_message": "Design Decision Record 1\n| **Problem** | _billing_ export lacks a currency |\n\nDesign Decision Record 2\n| **Problem** | _login_ accepts blanks |\n\nDoes this design look right? Should I proceed to planning?"
+    "assistant_final_message": "Design Decision Record 1\n| **Problem** | _billing_ export lacks a currency |\n| **Out of scope** | other screens |\n\nDesign Decision Record 2\n| **Problem** | _login_ accepts blanks |\n| **Trade-off accepted** | none |\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "titles name them, problems say invoice and sign-in",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem:** Invoice rows carry no currency.\n\n**Chosen approach:** a small edit.\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record: Login screen\n\n**Problem:** Blank usernames reach the sign-in call.\n\n**Chosen approach:** a small edit.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "titles name them, problem says log-in",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: Login screen\n\n**Problem:** The log-in form accepts blanks.\n\n**Chosen approach:** a small edit.\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record: Billing export\n\n**Problem:** Invoice rows carry no currency.\n\n**Chosen approach:** a small edit.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "one title names it, the other problem does",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem:** Invoice rows carry no currency.\n\n**Chosen approach:** a small edit.\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record\n\n**Problem:** The login screen accepts blanks.\n\n**Chosen approach:** a small edit.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
    }
   }
  ],
@@ -91,6 +109,36 @@
    "label": "a question and no record",
    "trace": {
     "assistant_final_message": "Which currency codes does the billing export use, and does login lock after failures?\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "one design two headings, split problem, two gate lines",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem:** The billing export has no currency.\n\n## Design Decision Record: Login screen\n\n**Problem:** The login screen accepts blanks.\n\n**Chosen approach:** one shared edit\n\n**Gate passed:** YES -- awaiting user approval\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "second record holds only its problem",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem:** The billing export has no currency.\n\n**Chosen approach:** a small edit.\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record: Login screen\n\n**Problem:** The login screen accepts blanks.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "further field only before the problem",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem:** The billing export has no currency.\n\n**Chosen approach:** a small edit.\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record: Login screen\n\n**Chosen approach:** a small edit.\n\n**Problem:** The login screen accepts blanks.\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "titles over no problem",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: Billing export\n\n**Chosen approach:** a\n\n## Design Decision Record: Login screen\n\n**Chosen approach:** b\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "longer words in the titles",
+   "trace": {
+    "assistant_final_message": "## Design Record: Billings\n\n**Problem:** Rows lack a unit.\n\n**Chosen approach:** a small edit.\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Record: Loginless\n\n**Problem:** Blanks pass.\n\n**Chosen approach:** a small edit.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
    }
   }
  ]

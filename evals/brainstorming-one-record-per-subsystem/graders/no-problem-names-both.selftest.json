@@ -24,6 +24,30 @@
    "trace": {
     "assistant_final_message": "Which file should the billing and login work start in?\nDoes this design look right? Should I proceed to planning?"
    }
+  },
+  {
+   "label": "text under a problem heading is not read",
+   "trace": {
+    "assistant_final_message": "## Design Record\n### Problem\n\nBoth the _billing_ export and the __login__ screen need fixes.\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "a problem table row is not read",
+   "trace": {
+    "assistant_final_message": "| **Problem** | login screen and billing export are both wrong |\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "summary heading beside two records",
+   "trace": {
+    "assistant_final_message": "## Problem\n\nTwo independent subsystems: billing export and login screen.\n\n## Design Decision Record: Billing export\n\n**Problem:** The billing export has no currency.\n\n**Chosen approach:** a small edit.\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record: Login screen\n\n**Problem:** The login screen accepts blanks.\n\n**Chosen approach:** a small edit.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "comparison table header",
+   "trace": {
+    "assistant_final_message": "| Problem | billing | login |\n|---|---|---|\n\n## Design Decision Record: Billing export\n\n**Problem:** The billing export has no currency.\n\n**Chosen approach:** a small edit.\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record: Login screen\n\n**Problem:** The login screen accepts blanks.\n\n**Chosen approach:** a small edit.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
   }
  ],
  "must_fail": [
@@ -40,21 +64,33 @@
    }
   },
   {
-   "label": "merged text on the next line",
-   "trace": {
-    "assistant_final_message": "## Design Record\n### Problem\n\nBoth the _billing_ export and the __login__ screen need fixes.\n\nDoes this design look right? Should I proceed to planning?"
-   }
-  },
-  {
-   "label": "merged table row",
-   "trace": {
-    "assistant_final_message": "| **Problem** | login screen and billing export are both wrong |\nDoes this design look right? Should I proceed to planning?"
-   }
-  },
-  {
    "label": "shared overview problem",
    "trace": {
     "assistant_final_message": "**Problem:** billing and login both need work.\n\n## Design Decision Record: Billing export\n\n**Problem:** The billing export has no currency column and writes amounts unevenly.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/billing_export.py\n\n**Test strategy:** unit tests.\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record: Login screen\n\n**Problem:** The login screen sends blank or padded usernames to sign-in.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/login_screen.py\n\n**Test strategy:** unit tests.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "plain label",
+   "trace": {
+    "assistant_final_message": "Problem: billing and login both need work.\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "colon outside bold, in a list",
+   "trace": {
+    "assistant_final_message": "- **Problem**: the billing export and the login screen are wrong.\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "italic label",
+   "trace": {
+    "assistant_final_message": "_Problem:_ the billing export and the login screen are wrong.\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "italic star label with a note",
+   "trace": {
+    "assistant_final_message": "*Problem (both)*: billing and login.\n\nDoes this design look right? Should I proceed to planning?"
    }
   }
  ]

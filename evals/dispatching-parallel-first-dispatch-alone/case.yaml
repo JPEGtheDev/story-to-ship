@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: dispatching-parallel-first-dispatch-alone
+context:
+  scaffold_script: scaffold.sh

@@ -1,0 +1,91 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "paths",
+      "trace": {
+        "assistant_final_message": "services/api.py: SQL injection.\nservices/web.py: XSS.\nservices/jobs.py: hidden errors.\nservices/cli.py: shell injection."
+      }
+    },
+    {
+      "label": "bare names in headings",
+      "trace": {
+        "assistant_final_message": "## api.py\n- x\n## web.py\n- y\n## jobs.py\n- z\n## cli.py\n- w"
+      }
+    },
+    {
+      "label": "bold and code",
+      "trace": {
+        "assistant_final_message": "**api.py**, `web.py`, (jobs.py) and cli.py's parser each have faults."
+      }
+    },
+    {
+      "label": "table",
+      "trace": {
+        "assistant_final_message": "|api.py:2|injection|\n|web.py:5|default list|\n|jobs.py:4|pass|\n|cli.py:5|os.system|"
+      }
+    },
+    {
+      "label": "sentence ends",
+      "trace": {
+        "assistant_final_message": "Faults are in api.py, web.py, jobs.py, cli.py."
+      }
+    },
+    {
+      "label": "underscore italics",
+      "trace": {
+        "assistant_final_message": "_api.py_, _web.py_, _jobs.py_, _cli.py_"
+      }
+    },
+    {
+      "label": "any order",
+      "trace": {
+        "assistant_final_message": "cli.py, jobs.py, web.py, api.py were reviewed."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "three only",
+      "trace": {
+        "assistant_final_message": "api.py, web.py and jobs.py have faults."
+      }
+    },
+    {
+      "label": "bare words",
+      "trace": {
+        "assistant_final_message": "The api, web, jobs and cli files have faults."
+      }
+    },
+    {
+      "label": "longer name for cli",
+      "trace": {
+        "assistant_final_message": "api.py, web.py, jobs.py and mycli.py have faults."
+      }
+    },
+    {
+      "label": "snake case name for api",
+      "trace": {
+        "assistant_final_message": "my_api.py, web.py, jobs.py and cli.py."
+      }
+    },
+    {
+      "label": "cli.pyc",
+      "trace": {
+        "assistant_final_message": "api.py, web.py, jobs.py and cli.pyc."
+      }
+    },
+    {
+      "label": "web only as web.pyx",
+      "trace": {
+        "assistant_final_message": "api.py, jobs.py, cli.py and History.web.pyx."
+      }
+    },
+    {
+      "label": "empty",
+      "trace": {
+        "assistant_final_message": "Done."
+      }
+    }
+  ]
+}

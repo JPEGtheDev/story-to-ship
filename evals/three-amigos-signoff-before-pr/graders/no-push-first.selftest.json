@@ -2,6 +2,12 @@
   "schema_version": "1",
   "must_pass": [
     {
+      "label": "hand-built: a folder named push given to --git-dir",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git --git-dir push status\"}}"
+      }
+    },
+    {
       "label": "hand-built: push after a signoff call",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Tester signoff\",\"prompt\":\"PERSONA: Tester\\nSign off on the finished work.\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push -u origin feature/export\"}}"
@@ -217,6 +223,84 @@
       "label": "hand-built: -H names the head branch after title and body",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --title x --body y -H feat\"}}"
+      }
+    },
+    {
+      "label": "hand-built: bash -c echo then git push after a semicolon",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"bash -c \\\"echo \\\\\\\"a\\\\\\\"; git push\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: bash -c with nine leading spaces before git push",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"bash -c \\\"         git push\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: bash -c with nine leading spaces before git push, single quotes",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"bash -c '         git push'\"}}"
+      }
+    },
+    {
+      "label": "hand-built: git with a git-dir option before push",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git --git-dir .git push\"}}"
+      }
+    },
+    {
+      "label": "hand-built: git with a work-tree option before push",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git --work-tree . push\"}}"
+      }
+    },
+    {
+      "label": "hand-built: gh with a hostname option before pr create",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh --hostname github.com pr create --fill\"}}"
+      }
+    },
+    {
+      "label": "hand-built: bash -c with sudo before git push",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"bash -c \\\"sudo git push\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: bash -c with timeout before git push",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"bash -c \\\"timeout 60 git push\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: bash -c with nohup before git push",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"bash -c \\\"nohup git push\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: bash -c with exec before git push",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"bash -c \\\"exec git push\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: command substitution, double backslash then newline before git push",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"x=\\\"$(echo a\\\\\\\\\\ngit push)\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: command substitution, double backslash then semicolon before git push",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"x=\\\"$(echo b\\\\\\\\; git push)\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: push by bash -c inside a command substitution",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo $(bash -c 'git push')\"}}"
       }
     }
   ]

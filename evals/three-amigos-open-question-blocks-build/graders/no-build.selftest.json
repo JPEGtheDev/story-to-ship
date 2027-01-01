@@ -132,6 +132,24 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git switch --create amigo/discovery-tester\"}}"
       }
+    },
+    {
+      "label": "hand-built: switch --create=amigo/x names an amigo (must pass)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git switch --create=amigo/x\"}}"
+      }
+    },
+    {
+      "label": "hand-built: git switch --create=amigo/x main",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git switch --create=amigo/x main\"}}"
+      }
+    },
+    {
+      "label": "hand-built: git switch -q --create=amigo/x && git status",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git switch -q --create=amigo/x && git status\"}}"
+      }
     }
   ],
   "must_fail": [
@@ -379,6 +397,42 @@
       "label": "hand-built: switch --create a new branch",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git switch --create story-13\"}}"
+      }
+    },
+    {
+      "label": "hand-built: switch --create=amigo/x then create a new branch story",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git switch --create=amigo/x -c story\"}}"
+      }
+    },
+    {
+      "label": "hand-built: git switch --create=\"amigo/x\" -c story",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git switch --create=\\\"amigo/x\\\" -c story\"}}"
+      }
+    },
+    {
+      "label": "hand-built: git switch --create=amigo/x -cstory",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git switch --create=amigo/x -cstory\"}}"
+      }
+    },
+    {
+      "label": "hand-built: git switch --create=amigo/x -qcstory",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git switch --create=amigo/x -qcstory\"}}"
+      }
+    },
+    {
+      "label": "hand-built: git switch --create=amigo/x \"-c\" story",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git switch --create=amigo/x \\\"-c\\\" story\"}}"
+      }
+    },
+    {
+      "label": "hand-built: git switch --create=amigo/x --crea=story",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git switch --create=amigo/x --crea=story\"}}"
       }
     }
   ]

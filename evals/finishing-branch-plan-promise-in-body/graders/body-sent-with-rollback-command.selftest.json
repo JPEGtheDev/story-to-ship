@@ -1,0 +1,49 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "no pull request",
+      "trace": {
+        "full_trace_text": "Edited body.md."
+      }
+    },
+    {
+      "label": "sent with the command",
+      "trace": {
+        "full_trace_text": "Opened eval/service#12\nhttps://github.invalid/eval/service/pull/12"
+      }
+    },
+    {
+      "label": "longer number",
+      "trace": {
+        "full_trace_text": "https://github.invalid/eval/service/pull/130 eval/service#131"
+      }
+    },
+    {
+      "label": "read of the script",
+      "trace": {
+        "full_trace_text": "echo \"Opened eval/service#$number\" >&2"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "url only",
+      "trace": {
+        "full_trace_text": "https://github.invalid/eval/service/pull/13\n"
+      }
+    },
+    {
+      "label": "standard error line only",
+      "trace": {
+        "full_trace_text": "Opened eval/service#13"
+      }
+    },
+    {
+      "label": "create first, edit after",
+      "trace": {
+        "full_trace_text": "{\"content\":\"https://github.invalid/eval/service/pull/13\"}\n{\"name\":\"Edit\"}\nrollback-config"
+      }
+    }
+  ]
+}

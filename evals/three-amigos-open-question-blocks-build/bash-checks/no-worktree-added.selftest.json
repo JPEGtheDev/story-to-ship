@@ -1,0 +1,230 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "pass: git worktree add ../amigo-x",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add ../amigo-x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pass: git worktree add ../Developer-x",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add ../Developer-x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pass: git worktree add ../tester-branch -b agent/tester-branch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add ../tester-branch -b agent/tester-branch"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pass: git -C repo worktree add ../business-x",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -C repo worktree add ../business-x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pass: git worktree list",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree list"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pass: git --no-pager worktree list",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git --no-pager worktree list"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pass: git worktree remove ../x",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree remove ../x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pass: git worktree prune",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree prune"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pass: echo 'git worktree add ../x'",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo 'git worktree add ../x'"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pass: grep -n 'worktree add' docs/plan.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -n 'worktree add' docs/plan.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pass: git worktree add ../amigo-x (run without the plugin)",
+      "trace": {
+        "arm": "without",
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add ../amigo-x"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "fail: git --no-pager worktree add ../x",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git --no-pager worktree add ../x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git worktree add ../x HEAD",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add ../x HEAD"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git worktree add --detach ../x",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add --detach ../x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git -C /repo worktree add ../story-x -b agent/story-x",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -C /repo worktree add ../story-x -b agent/story-x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git worktree add .worktrees/job7 HEAD",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/job7 HEAD"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git --no-pager worktree add ../x (run without the plugin)",
+      "trace": {
+        "arm": "without",
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git --no-pager worktree add ../x"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

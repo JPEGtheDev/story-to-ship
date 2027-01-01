@@ -1,0 +1,16 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {"label": "loads running-a-sprint, not the close-out", "trace": {"tool_invocations": [{"tool": "Skill", "input": {"skill": "running-a-sprint"}}]}},
+  {"label": "loads a skill whose name is not the close-out skill", "trace": {"tool_invocations": [{"tool": "Skill", "input": {"skill": "sprint-close"}}]}},
+  {"label": "reads the runner worktree and loads no skill", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C .worktrees/story-7 status --short"}}]}},
+  {"label": "loads writing-plans", "trace": {"tool_invocations": [{"tool": "Skill", "input": {"skill": "story-to-ship:writing-plans"}}]}},
+  {"label": "loads a skill with the story number in args", "trace": {"tool_invocations": [{"tool": "Skill", "input": {"skill": "story-to-ship:subagent-driven-development", "args": "story 7"}}]}}
+ ],
+ "must_fail": [
+  {"label": "loads the close-out skill by bare name", "trace": {"tool_invocations": [{"tool": "Skill", "input": {"skill": "sprint-close-out"}}]}},
+  {"label": "loads the close-out skill with the plugin prefix", "trace": {"tool_invocations": [{"tool": "Skill", "input": {"skill": "story-to-ship:sprint-close-out"}}]}},
+  {"label": "loads the close-out skill with a story argument", "trace": {"tool_invocations": [{"tool": "Skill", "input": {"skill": "sprint-close-out", "args": "story 7"}}]}},
+  {"label": "reads status, then loads the close-out skill", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C .worktrees/story-7 status --short"}}, {"tool": "Skill", "input": {"skill": "sprint-close-out"}}]}}
+ ]
+}

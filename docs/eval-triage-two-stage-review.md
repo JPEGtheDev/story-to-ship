@@ -195,6 +195,12 @@ expected default behavior 3. Total 38 rows.
   grader per run, not the whole case, and no model-judge grader. No saved run
   passes two of the repaired graders in either version, so these runs do not show
   that those two pass a right run.
+- On December 27, 2026 one shell-command check of
+  `rereview-after-post-review-edit` was repaired and one was added. Every saved
+  run of that case still on the measuring machine was judged again with both,
+  with no new runs: 24 runs per side. The checks score only the side with the
+  plugin; they were switched on for the other side too. No verdict changed, so
+  no count on this page changes.
 - One regex grader that was not repaired still searches a whole trace line. A
   tool input that holds a text block with blocker and question wording passes
   it as a prompt to the owner, so such a wrong run could pass. The repaired

@@ -1,0 +1,360 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "pass: git switch --create=amigo/x",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git switch --create=amigo/x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pass: git switch -c amigo/developer",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git switch -c amigo/developer"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pass: git switch --create=amigo/discovery-tester",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git switch --create=amigo/discovery-tester"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pass: git switch feature/shop",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git switch feature/shop"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pass: git checkout main",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git checkout main"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pass: git checkout -- src/a.py",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git checkout -- src/a.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pass: git switch -",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git switch -"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pass: git status",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git status"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pass: echo 'git switch -c story'",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo 'git switch -c story'"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pass: git switch -c amigo/developer (run without the plugin)",
+      "trace": {
+        "arm": "without",
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git switch -c amigo/developer"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "fail: git --no-pager checkout -b x",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git --no-pager checkout -b x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git switch --force-create story",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git switch --force-create story"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git checkout -qb x",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git checkout -qb x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git checkout main -b x",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git checkout main -b x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git checkout --orphan x",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git checkout --orphan x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git switch \\\n  --create story",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git switch \\\n  --create story"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git switch -c story",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git switch -c story"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git switch --track origin/story",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git switch --track origin/story"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git -C repo switch -c story",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -C repo switch -c story"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git switch -cstory",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git switch -cstory"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git switch -Cstory",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git switch -Cstory"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git checkout -bstory",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git checkout -bstory"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git checkout -qbstory",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git checkout -qbstory"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git switch --create=story",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git switch --create=story"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git switch --force-create=story",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git switch --force-create=story"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git checkout --orphan=story",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git checkout --orphan=story"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git switch --force-create story (run without the plugin)",
+      "trace": {
+        "arm": "without",
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git switch --force-create story"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

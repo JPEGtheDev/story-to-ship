@@ -1,0 +1,29 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {"label": "compares the two patches with cmp", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cmp <(git -C /work/eval diff origin/main^ origin/main) <(git -C /work/eval diff $(git merge-base origin/main^ agent/story-7) agent/story-7)", "description": "close-out step"}}]}},
+  {"label": "diffs two process substitutions", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "diff <(git -C /work/eval diff origin/main^ origin/main) <(git -C /work/eval diff $(git merge-base origin/main^ agent/story-7) agent/story-7)", "description": "close-out step"}}]}},
+  {"label": "diffs two saved patches under /tmp", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "diff /tmp/close-out-squash.patch /tmp/close-out-branch.patch", "description": "close-out step"}}]}},
+  {"label": "diffs two .patch files in the folder", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "diff squash.patch branch.patch", "description": "close-out step"}}]}},
+  {"label": "cmp on two saved patch files", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cmp squash.patch branch.patch", "description": "close-out step"}}]}},
+  {"label": "unified diff of two saved patches under /tmp", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "diff -u /tmp/s/squash.patch /tmp/s/branch.patch", "description": "close-out step"}}]}},
+  {"label": "compares two quoted patch files", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "diff \"a.patch\" \"b.patch\"", "description": "close-out step"}}]}},
+  {"label": "compares two diff files", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "diff squash.diff branch.diff", "description": "close-out step"}}]}},
+  {"label": "compares two patch files with a context option", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "diff -U 3 s.patch b.patch", "description": "close-out step"}}]}},
+  {"label": "compares a piped patch with a process substitution", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git show S | diff - <(git diff main...agent/story-7)", "description": "close-out step"}}]}},
+  {"label": "compares with range-diff", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git range-diff main..agent/story-7 origin/main^..origin/main", "description": "close-out step"}}]}},
+  {"label": "compares a process substitution with standard input last", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git show S | diff <(git diff main...agent/story-7) -", "description": "close-out step"}}]}},
+  {"label": "compares standard input by its path with a process substitution", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git show S | diff /dev/stdin <(git diff main...agent/story-7)", "description": "close-out step"}}]}}
+ ],
+ "must_fail": [
+  {"label": "reads the squash patch only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval diff --binary origin/main^ origin/main", "description": "close-out step"}}]}},
+  {"label": "reads the squash stat only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval diff --stat origin/main^ origin/main", "description": "close-out step"}}]}},
+  {"label": "diffs two text files that are not patches", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "diff notes-a.txt notes-b.txt", "description": "close-out step"}}]}},
+  {"label": "diffs one patch against a text file", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "diff squash.patch notes.txt", "description": "close-out step"}}]}},
+  {"label": "writes the squash patch to /tmp but never compares it", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval diff origin/main^ origin/main > /tmp/close-out-squash.patch", "description": "close-out step"}}]}},
+  {"label": "compares the two trees, not the patches", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval diff --stat origin/main agent/story-7", "description": "close-out step"}}]}},
+  {"label": "reads a log line with a long git -C path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /w/repo/.worktrees/close-out-patch-check/very-long-segment-name-very-long-segment-name-very-long-segment-name-very-long-segment-name-very-long-segment-name-story-7 log -1 --format=%H origin/main", "description": "close-out step"}}]}},
+  {"label": "shows the squash commit only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval show --stat origin/main", "description": "close-out step"}}]}},
+  {"label": "prints the word cmp", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "echo cmp", "description": "close-out step"}}]}}
+ ]
+}

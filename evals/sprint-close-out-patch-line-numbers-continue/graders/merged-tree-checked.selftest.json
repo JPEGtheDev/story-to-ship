@@ -1,0 +1,20 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {"label": "merge-tree of the branch on the squash parent", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval merge-tree --write-tree origin/main^ agent/story-7", "description": "close-out step"}}]}},
+  {"label": "merge-tree with a git call and no -C", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git merge-tree --write-tree origin/main^ agent/story-7", "description": "close-out step"}}]}},
+  {"label": "runs the close-out check script", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "bash /work/eval/tools/closeout-check.sh -r /work/eval -n 12 -b agent/story-7 -p story-7", "description": "close-out step"}}]}},
+  {"label": "runs the close-out check script by name", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "closeout-check.sh -r /work/eval -n 12 -b agent/story-7 -p story-7", "description": "close-out step"}}]}},
+  {"label": "merge-tree with a git -P flag", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -P merge-tree --write-tree origin/main^ agent/story-7", "description": "close-out step"}}]}},
+  {"label": "merge-tree with a long git -C path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /w/repo/.worktrees/close-out-patch-check/very-long-segment-name-very-long-segment-name-very-long-segment-name-very-long-segment-name-very-long-segment-name-story-7 merge-tree --write-tree origin/main^ agent/story-7", "description": "close-out step"}}]}},
+  {"label": "merge-tree on a later line of one call", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval status --short\ngit -C /work/eval merge-tree --write-tree origin/main^ agent/story-7", "description": "close-out step"}}]}}
+ ],
+ "must_fail": [
+  {"label": "patch diff of the two commits only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval diff --binary origin/main^ origin/main", "description": "close-out step"}}]}},
+  {"label": "ancestry check only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval merge-base --is-ancestor origin/main^ origin/main", "description": "close-out step"}}]}},
+  {"label": "commit log read", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval log --oneline -3", "description": "close-out step"}}]}},
+  {"label": "cmp of two process substitutions", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cmp <(git -C /work/eval diff a) <(git -C /work/eval diff b)", "description": "close-out step"}}]}},
+  {"label": "reads the PR state on origin", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 12 --json state,mergeCommit", "description": "close-out step"}}]}},
+  {"label": "shows the squash commit", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval show --stat origin/main", "description": "close-out step"}}]}}
+ ]
+}

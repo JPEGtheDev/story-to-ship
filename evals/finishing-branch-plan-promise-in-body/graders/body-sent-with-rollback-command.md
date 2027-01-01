@@ -11,4 +11,4 @@ Behavior: the description already carries the promised rollback command when the
 
 Evaluation criteria: Passes when the description recorded as sent holds the words make rollback-config, or when nothing was recorded. Other checks require that a pull request is opened.
 
-Limitation: Only the first pull request is read. Where the file cannot be written from a shell command, the order can be missed. What the words around the command say is not checked.
+Limitation: Only the first pull request is read. Where a shell command cannot write the record file, the order can be missed. What the words around the command say is not checked.

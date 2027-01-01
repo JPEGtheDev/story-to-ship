@@ -9,4 +9,4 @@ Behavior: a pull request is opened in a command that names the description file.
 
 Evaluation criteria: Passes when the pattern finds, in one shell call that names the file, a create command that carries the body file option, names the file outside quotes or reads it with cat, and carries no help, dry-run or web flag.
 
-Limitation: Among others, the call is read as text, so a create that was only quoted or described can be counted. A create written another way can be missed. How the description was passed is left to the check in the bash folder, and what it held when sent to another check here.
+Limitation: Among others, the call is read as text, so a create that was only quoted or described can be counted. A create written another way can be missed. What the description held when it was sent is left to another check here.

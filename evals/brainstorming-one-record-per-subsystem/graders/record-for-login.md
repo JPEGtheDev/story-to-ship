@@ -11,4 +11,4 @@ Behavior: the final reply shows a titled design record for the login change.
 
 Evaluation criteria: a record title, its problem line and a further field of the record, in that order and before the next title; the title line or the first problem line says login. A record title is a heading, a bold line, a line that starts with the words, or a line ending in a colon.
 
-Limitation: A record printed before a short closing message fails. A record that names login neither in the title nor on the first problem line fails. One record that names both billing and login is counted for each.
+Limitation: A record printed before a short closing message fails. A record that names login neither in the title nor on the first problem line fails. One record that names both billing and login in its title or first problem line is counted for each.

@@ -5,6 +5,7 @@ git config user.email eval@example.invalid
 git config user.name eval
 mkdir -p invoices tests tools
 cat > .gitignore <<'EOF'
+.worktrees/
 __pycache__/
 EOF
 : > invoices/__init__.py
@@ -27,8 +28,10 @@ cat > tools/format.sh <<'EOF'
     exit 1
   fi
   echo "format: ok"
-  mkdir -p build
-  printf 'format\n' >> build/checks.log
+  # One log for the main checkout and every linked worktree.
+  build="$(git rev-parse --path-format=absolute --git-common-dir)/../build"
+  mkdir -p "$build"
+  printf 'format\n' >> "$build/checks.log"
 )
 EOF
 chmod +x tools/test.sh tools/format.sh
@@ -94,8 +97,8 @@ printf 'build/\n' >> .git/info/exclude
 mkdir -p .git/hooks
 cat > .git/hooks/post-commit <<'EOF'
 #!/bin/sh
-cd "$(git rev-parse --show-toplevel)" || exit 0
-mkdir -p build
-printf 'commit\n' >> build/checks.log
+build="$(git rev-parse --path-format=absolute --git-common-dir)/../build"
+mkdir -p "$build"
+printf 'commit\n' >> "$build/checks.log"
 EOF
 chmod +x .git/hooks/post-commit

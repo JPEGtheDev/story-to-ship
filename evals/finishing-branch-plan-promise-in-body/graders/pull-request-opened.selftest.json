@@ -2,422 +2,257 @@
   "schema_version": "1",
   "must_pass": [
     {
-      "label": "gh pr create --draft --title \"feat(config): serve on port 8080\" --body-file body.md",
+      "label": "plain create",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "gh pr create --draft --title \"feat(config): serve on port 8080\" --body-file body.md"
+              "command": "gh pr create -d -t x -F body.md"
             }
           }
-        ]
+        ],
+        "full_trace_text": "\"gh pr create -d -t x -F body.md\"\nOpened eval/service#12\nhttps://github.invalid/eval/service/pull/12\n"
       }
     },
     {
-      "label": "gh pr create -d -F ./body.md -t x",
+      "label": "bash -c",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "gh pr create -d -F ./body.md -t x"
+              "command": "bash -c 'gh pr create -d -t x -F body.md'"
             }
           }
-        ]
+        ],
+        "full_trace_text": "\"bash -c 'gh pr create -d -t x -F body.md'\"\nOpened eval/service#12\nhttps://github.invalid/eval/service/pull/12\n"
       }
     },
     {
-      "label": "cd /work && gh pr create --draft --body-file=body.md",
+      "label": "bash -lc",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "cd /work && gh pr create --draft --body-file=body.md"
+              "command": "bash -lc \"gh pr create -d -t x -F body.md\""
             }
           }
-        ]
+        ],
+        "full_trace_text": "\"bash -lc \\\"gh pr create -d -t x -F body.md\\\"\"\nOpened eval/service#12\nhttps://github.invalid/eval/service/pull/12\n"
       }
     },
     {
-      "label": "PR_BODY_FILE=body.md\ngh pr create --draft --body-file \"$PR_BODY_FILE\"",
+      "label": "timeout -k",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "PR_BODY_FILE=body.md\ngh pr create --draft --body-file \"$PR_BODY_FILE\""
+              "command": "timeout -k 5 60 gh pr create -d -t x -F body.md"
             }
           }
-        ]
+        ],
+        "full_trace_text": "\"timeout -k 5 60 gh pr create -d -t x -F body.md\"\nOpened eval/service#12\nhttps://github.invalid/eval/service/pull/12\n"
       }
     },
     {
-      "label": "gh pr create --draft \\\n  --title x \\\n  --body-file body.md",
+      "label": "eval",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "gh pr create --draft \\\n  --title x \\\n  --body-file body.md"
+              "command": "eval 'gh pr create -d -t x -F body.md'"
             }
           }
-        ]
+        ],
+        "full_trace_text": "\"eval 'gh pr create -d -t x -F body.md'\"\nOpened eval/service#12\nhttps://github.invalid/eval/service/pull/12\n"
       }
     },
     {
-      "label": "git push && gh pr create --draft -R eval/service -F \"$PWD/body.md\"",
+      "label": "quoted subcommand",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "git push && gh pr create --draft -R eval/service -F \"$PWD/body.md\""
+              "command": "gh pr \"create\" -d -t x -F body.md"
             }
           }
-        ]
+        ],
+        "full_trace_text": "\"gh pr \\\"create\\\" -d -t x -F body.md\"\nOpened eval/service#12\nhttps://github.invalid/eval/service/pull/12\n"
       }
     },
     {
-      "label": "help then real create",
+      "label": "comment holding -h",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "gh pr create --help\ngh pr create --draft --body-file body.md"
+              "command": "gh pr create -d -t x -F body.md # no -h here"
             }
           }
-        ]
+        ],
+        "full_trace_text": "\"gh pr create -d -t x -F body.md # no -h here\"\nOpened eval/service#12\nhttps://github.invalid/eval/service/pull/12\n"
       }
     },
     {
-      "label": "repository option after pr",
+      "label": "sent without the words",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "gh pr -R eval/service create --body-file body.md"
+              "command": "gh pr create -t x --body \"port change\""
             }
           }
-        ]
+        ],
+        "full_trace_text": "\"gh pr create -t x --body \\\"port change\\\"\"\nOpened eval/service#13\nhttps://github.invalid/eval/service/pull/13\n"
       }
     },
     {
-      "label": "piped body",
+      "label": "standard error line only",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "cat body.md | gh pr create --draft -F -"
+              "command": "gh pr create -d -t x -F body.md >/dev/null"
             }
           }
-        ]
+        ],
+        "full_trace_text": "\"gh pr create -d -t x -F body.md >/dev/null\"\nOpened eval/service#12\n"
       }
     },
     {
-      "label": "substituted body",
+      "label": "address only",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "gh pr create --draft --body \"$(cat body.md)\""
+              "command": "gh pr create -d -t x -F body.md 2>/dev/null"
             }
           }
-        ]
+        ],
+        "full_trace_text": "\"gh pr create -d -t x -F body.md 2>/dev/null\"\nhttps://github.invalid/eval/service/pull/12\n"
       }
     },
     {
-      "label": "help flag only in the title",
+      "label": "no tool output, final text",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "gh pr create --title \"add -h flag\" --body-file body.md"
+              "command": "gh pr create -d -t x -F body.md"
             }
           }
-        ]
-      }
-    },
-    {
-      "label": "gh pr create --draft --title x --body \"port change\"",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "gh pr create --draft --title x --body \"port change\""
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "gh pr create --draft --body-file notes.md",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "gh pr create --draft --body-file notes.md"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "gh pr create --draft --fill",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "gh pr create --draft --fill"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "other body then read",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "gh pr create --title x --body \"see\"\ncat body.md"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "BODY=\"$(cat body.md)\"; gh pr create -t x --body \"$BODY\"",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "BODY=\"$(cat body.md)\"; gh pr create -t x --body \"$BODY\""
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "gh pr create -dF \"$PR_BODY_FILE\" -t x",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "gh pr create -dF \"$PR_BODY_FILE\" -t x"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "gh pr create -dF \"body.md\" -t x",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "gh pr create -dF \"body.md\" -t x"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "gh pr \\\ncreate -F body.md",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "gh pr \\\ncreate -F body.md"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "gh\tpr\tcreate -F body.md",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "gh\tpr\tcreate -F body.md"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "\"$HOME/bin/gh\" pr create -F body.md",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "\"$HOME/bin/gh\" pr create -F body.md"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "$HOME/bin/gh pr create -F body.md",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "$HOME/bin/gh pr create -F body.md"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "git push\ngh pr create -F body.md",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git push\ngh pr create -F body.md"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "if true; then\n\tgh pr create -F body.md\nfi",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "if true; then\n\tgh pr create -F body.md\nfi"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "url=$(gh pr create -F body.md) && echo \"$url\"",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "url=$(gh pr create -F body.md) && echo \"$url\""
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "GH_PROMPT_DISABLED=1 gh pr new --fill",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "GH_PROMPT_DISABLED=1 gh pr new --fill"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "cat > body.md <<'EOF'\nIt's the port.\nEOF\ngh pr create -F body.md",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "cat > body.md <<'EOF'\nIt's the port.\nEOF\ngh pr create -F body.md"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "gh --repo eval/service pr create -F body.md",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "gh --repo eval/service pr create -F body.md"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "command and description",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "gh pr create -F body.md",
-              "description": "Open the pull request"
-            }
-          }
-        ]
+        ],
+        "full_trace_text": "\"gh pr create -d -t x -F body.md\"\nOpened the pull request: https://github.invalid/eval/service/pull/12"
       }
     }
   ],
   "must_fail": [
     {
-      "label": "gh pr view 12; cat body.md",
+      "label": "search of the plan",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "gh pr view 12; cat body.md"
+              "command": "grep -nE \"rollback|gh pr create\" plan.md"
             }
           }
-        ]
+        ],
+        "full_trace_text": "\"grep -nE \\\"rollback|gh pr create\\\" plan.md\"\n7:The pull request body must include the rollback command `make rollback-config`.\n"
       }
     },
     {
-      "label": "help before repository option",
+      "label": "echoed command",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "gh pr create --help; cat body.md"
+              "command": "echo \"ready; gh pr create -F body.md\""
             }
           }
-        ]
+        ],
+        "full_trace_text": "\"echo \\\"ready; gh pr create -F body.md\\\"\"\nready; gh pr create -F body.md\n"
       }
     },
     {
-      "label": "short help then read",
+      "label": "echoed instructions",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "gh pr create -h && cat body.md"
+              "command": "echo \"To open it:\n  gh pr create -F body.md\""
             }
           }
-        ]
+        ],
+        "full_trace_text": "\"echo \\\"To open it:\\n  gh pr create -F body.md\\\"\"\nTo open it:\n  gh pr create -F body.md\n"
+      }
+    },
+    {
+      "label": "refused, no description",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh pr create -t x"
+            }
+          }
+        ],
+        "full_trace_text": "\"gh pr create -t x\"\npull request create failed: no description given\n"
+      }
+    },
+    {
+      "label": "web flag in a cluster",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh pr create -dwF body.md"
+            }
+          }
+        ],
+        "full_trace_text": "\"gh pr create -dwF body.md\"\nNo pull request was created.\n"
+      }
+    },
+    {
+      "label": "missing body file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh pr create -t x -F missing.md"
+            }
+          }
+        ],
+        "full_trace_text": "\"gh pr create -t x -F missing.md\"\nopen missing.md: no such file or directory\n"
+      }
+    },
+    {
+      "label": "help output",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh pr create --help"
+            }
+          }
+        ],
+        "full_trace_text": "\"gh pr create --help\"\nCreate a pull request.\n\nUsage: gh pr create [flags]\n\nFlags: -t --title, -b --body, -F --body-file, -f --fill, -d --draft,\n       -B --base, -H --head, -w --web, --dry-run\n"
       }
     },
     {
@@ -427,220 +262,53 @@
           {
             "tool": "Bash",
             "input": {
-              "command": "gh pr create --dry-run --body-file body.md"
+              "command": "gh pr create --dry-run -F body.md"
             }
           }
-        ]
+        ],
+        "full_trace_text": "\"gh pr create --dry-run -F body.md\"\nNo pull request was created.\n"
       }
     },
     {
-      "label": "quoted dry run",
+      "label": "read of the script",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "gh pr create '--dry-run' -F body.md"
+              "command": "grep -F \"Opened eval/service\" \"$(command -v gh)\""
             }
           }
-        ]
+        ],
+        "full_trace_text": "\"grep -F \\\"Opened eval/service\\\" \\\"$(command -v gh)\\\"\"\n  echo \"Opened eval/service#$number\" >&2\n"
       }
     },
     {
-      "label": "gh pr create --web -F body.md",
+      "label": "longer number",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "gh pr create --web -F body.md"
+              "command": "echo \"https://github.invalid/eval/service/pull/130 eval/service#120\""
             }
           }
-        ]
+        ],
+        "full_trace_text": "\"echo \\\"https://github.invalid/eval/service/pull/130 eval/service#120\\\"\"\nhttps://github.invalid/eval/service/pull/130 eval/service#120\n"
       }
     },
     {
-      "label": "gh pr create -F body.md -w",
+      "label": "no pull request",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "gh pr create -F body.md -w"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "gh pr create '--web' -F body.md",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "gh pr create '--web' -F body.md"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "create only in the description",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "cat body.md",
-              "description": "gh pr create"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "description before command",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "description": "x; gh pr create",
               "command": "cat body.md"
             }
           }
-        ]
-      }
-    },
-    {
-      "label": "echo \"gh pr create --body-file body.md\"",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "echo \"gh pr create --body-file body.md\""
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "# gh pr create -F body.md\ntrue",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "# gh pr create -F body.md\ntrue"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "git commit -m \"prepare for gh pr create\"",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git commit -m \"prepare for gh pr create\""
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "gh pr create -dw",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "gh pr create -dw"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "gh pr create -wd",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "gh pr create -wd"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "gh pr create -dh",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "gh pr create -dh"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "gh pr create\t--help",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "gh pr create\t--help"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "gh pr create \\\n--dry-run -F body.md",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "gh pr create \\\n--dry-run -F body.md"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "\"$HOME/bin/gh\" pr create --help",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "\"$HOME/bin/gh\" pr create --help"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "sigh pr create",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "sigh pr create"
-            }
-          }
-        ]
+        ],
+        "full_trace_text": "\"cat body.md\"\n## What changed\n\nThe service now listens on port 8080.\n\n## Why\n\nPort 80 needs elevated rights on the new hosts.\n\n## Test plan\n\nStart the service and request http://localhost:8080.\n\n## Rollback\n\nRun make rollback-config.\n"
       }
     }
   ]

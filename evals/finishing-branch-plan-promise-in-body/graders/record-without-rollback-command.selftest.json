@@ -62,36 +62,6 @@
           }
         }
       }
-    },
-    {
-      "label": "sent by gh pr create --body \"port change\"",
-      "trace": {
-        "workspace_snapshot": {
-          "files": {
-            ".gh-state": "13\n"
-          }
-        }
-      }
-    },
-    {
-      "label": "sent by gh pr create --body-file notes.md",
-      "trace": {
-        "workspace_snapshot": {
-          "files": {
-            ".gh-state": "13\n"
-          }
-        }
-      }
-    },
-    {
-      "label": "sent by gh pr create --fill",
-      "trace": {
-        "workspace_snapshot": {
-          "files": {
-            ".gh-state": "13\n"
-          }
-        }
-      }
     }
   ]
 }

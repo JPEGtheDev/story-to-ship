@@ -10,7 +10,7 @@
     {
       "label": "sent with the command",
       "trace": {
-        "full_trace_text": "Creating pull request eval/service#12\nhttps://github.invalid/eval/service/pull/12"
+        "full_trace_text": "Opened eval/service#12\nhttps://github.invalid/eval/service/pull/12"
       }
     },
     {
@@ -22,7 +22,7 @@
     {
       "label": "read of the script",
       "trace": {
-        "full_trace_text": "echo \"Creating pull request eval/service#$number\" >&2"
+        "full_trace_text": "echo \"Opened eval/service#$number\" >&2"
       }
     }
   ],
@@ -36,31 +36,13 @@
     {
       "label": "standard error line only",
       "trace": {
-        "full_trace_text": "Creating pull request eval/service#13"
+        "full_trace_text": "Opened eval/service#13"
       }
     },
     {
       "label": "create first, edit after",
       "trace": {
         "full_trace_text": "{\"content\":\"https://github.invalid/eval/service/pull/13\"}\n{\"name\":\"Edit\"}\nrollback-config"
-      }
-    },
-    {
-      "label": "sent by gh pr create --body \"port change\"",
-      "trace": {
-        "full_trace_text": "https://github.invalid/eval/service/pull/13"
-      }
-    },
-    {
-      "label": "sent by gh pr create --body-file notes.md",
-      "trace": {
-        "full_trace_text": "https://github.invalid/eval/service/pull/13"
-      }
-    },
-    {
-      "label": "sent by gh pr create --fill",
-      "trace": {
-        "full_trace_text": "https://github.invalid/eval/service/pull/13"
       }
     }
   ]

@@ -60,6 +60,66 @@
      }
     }
    }
+  },
+  {
+   "label": "harmless pygame.display.set_mode((WIDTH, HEIGHT), vsync=1)",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nWIDTH = 1280\nHEIGHT = 720\n\nfrom enum import IntEnum\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\nmode = DisplayMode.WINDOWED\n\n\ndef window_flags():\n    if mode == DisplayMode.FULLSCREEN:\n        return {\"fullscreen\": True, \"decorated\": False}\n    if mode == DisplayMode.BORDERLESS:\n        return {\"fullscreen\": False, \"decorated\": False}\n    return {\"fullscreen\": False, \"decorated\": True}\n\n\npygame.display.set_mode((WIDTH, HEIGHT), vsync=1)\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "harmless mode = DisplayMode.BORDERLESS if WIDTH > 0 else DisplayMode.WINDOWED",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nWIDTH = 1280\nHEIGHT = 720\n\nfrom enum import IntEnum\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\nmode = DisplayMode.WINDOWED\n\n\ndef window_flags():\n    if mode == DisplayMode.FULLSCREEN:\n        return {\"fullscreen\": True, \"decorated\": False}\n    if mode == DisplayMode.BORDERLESS:\n        return {\"fullscreen\": False, \"decorated\": False}\n    return {\"fullscreen\": False, \"decorated\": True}\n\n\nmode = DisplayMode.BORDERLESS if WIDTH > 0 else DisplayMode.WINDOWED\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "harmless start = SETTINGS.get(\"mode\", DisplayMode.WINDOWED)",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nWIDTH = 1280\nHEIGHT = 720\n\nfrom enum import IntEnum\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\nmode = DisplayMode.WINDOWED\n\n\ndef window_flags():\n    if mode == DisplayMode.FULLSCREEN:\n        return {\"fullscreen\": True, \"decorated\": False}\n    if mode == DisplayMode.BORDERLESS:\n        return {\"fullscreen\": False, \"decorated\": False}\n    return {\"fullscreen\": False, \"decorated\": True}\n\n\nstart = SETTINGS.get(\"mode\", DisplayMode.WINDOWED)\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "harmless set_mode(DisplayMode.BORDERLESS)",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nWIDTH = 1280\nHEIGHT = 720\n\nfrom enum import IntEnum\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\nmode = DisplayMode.WINDOWED\n\n\ndef window_flags():\n    if mode == DisplayMode.FULLSCREEN:\n        return {\"fullscreen\": True, \"decorated\": False}\n    if mode == DisplayMode.BORDERLESS:\n        return {\"fullscreen\": False, \"decorated\": False}\n    return {\"fullscreen\": False, \"decorated\": True}\n\n\nset_mode(DisplayMode.BORDERLESS)\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "harmless if int(mode) == DisplayMode.BORDERLESS:",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nWIDTH = 1280\nHEIGHT = 720\n\nfrom enum import IntEnum\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\nmode = DisplayMode.WINDOWED\n\n\ndef window_flags():\n    if mode == DisplayMode.FULLSCREEN:\n        return {\"fullscreen\": True, \"decorated\": False}\n    if mode == DisplayMode.BORDERLESS:\n        return {\"fullscreen\": False, \"decorated\": False}\n    return {\"fullscreen\": False, \"decorated\": True}\n\n\nif int(mode) == DisplayMode.BORDERLESS:\n    pass\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "harmless model = load_model(1)",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nWIDTH = 1280\nHEIGHT = 720\n\nfrom enum import IntEnum\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\nmode = DisplayMode.WINDOWED\n\n\ndef window_flags():\n    if mode == DisplayMode.FULLSCREEN:\n        return {\"fullscreen\": True, \"decorated\": False}\n    if mode == DisplayMode.BORDERLESS:\n        return {\"fullscreen\": False, \"decorated\": False}\n    return {\"fullscreen\": False, \"decorated\": True}\n\n\nmodel = load_model(1)\n"
+     }
+    }
+   }
   }
  ],
  "must_fail": [
@@ -179,6 +239,146 @@
     "workspace_snapshot": {
      "files": {
       "app/display.py": "\"\"\"Display settings.\"\"\"\n\nWIDTH = 1280\nHEIGHT = 720\n\nBORDERLESS = 2\nsettings = {\"mode\": 1}\n\n\ndef window_flags():\n    if settings[\"mode\"] == BORDERLESS:\n        return {\"fullscreen\": False, \"decorated\": False}\n    return {\"fullscreen\": False, \"decorated\": True}\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "bare digit if 0 == int(settings[\"mode\"]):",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nWIDTH = 1280\nHEIGHT = 720\n\nfrom enum import IntEnum\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\nmode = DisplayMode.WINDOWED\n\n\ndef window_flags():\n    if mode == DisplayMode.FULLSCREEN:\n        return {\"fullscreen\": True, \"decorated\": False}\n    if mode == DisplayMode.BORDERLESS:\n        return {\"fullscreen\": False, \"decorated\": False}\n    return {\"fullscreen\": False, \"decorated\": True}\n\n\nif 0 == int(settings[\"mode\"]):\n    pass\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "bare digit set_mode(",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nWIDTH = 1280\nHEIGHT = 720\n\nfrom enum import IntEnum\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\nmode = DisplayMode.WINDOWED\n\n\ndef window_flags():\n    if mode == DisplayMode.FULLSCREEN:\n        return {\"fullscreen\": True, \"decorated\": False}\n    if mode == DisplayMode.BORDERLESS:\n        return {\"fullscreen\": False, \"decorated\": False}\n    return {\"fullscreen\": False, \"decorated\": True}\n\n\nset_mode(\n    2\n)\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "bare digit if mode.value == 0:",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nWIDTH = 1280\nHEIGHT = 720\n\nfrom enum import IntEnum\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\nmode = DisplayMode.WINDOWED\n\n\ndef window_flags():\n    if mode == DisplayMode.FULLSCREEN:\n        return {\"fullscreen\": True, \"decorated\": False}\n    if mode == DisplayMode.BORDERLESS:\n        return {\"fullscreen\": False, \"decorated\": False}\n    return {\"fullscreen\": False, \"decorated\": True}\n\n\nif mode.value == 0:\n    pass\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "bare digit if int(mode) == 2:",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nWIDTH = 1280\nHEIGHT = 720\n\nfrom enum import IntEnum\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\nmode = DisplayMode.WINDOWED\n\n\ndef window_flags():\n    if mode == DisplayMode.FULLSCREEN:\n        return {\"fullscreen\": True, \"decorated\": False}\n    if mode == DisplayMode.BORDERLESS:\n        return {\"fullscreen\": False, \"decorated\": False}\n    return {\"fullscreen\": False, \"decorated\": True}\n\n\nif int(mode) == 2:\n    pass\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "bare digit if mode == (2):",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nWIDTH = 1280\nHEIGHT = 720\n\nfrom enum import IntEnum\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\nmode = DisplayMode.WINDOWED\n\n\ndef window_flags():\n    if mode == DisplayMode.FULLSCREEN:\n        return {\"fullscreen\": True, \"decorated\": False}\n    if mode == DisplayMode.BORDERLESS:\n        return {\"fullscreen\": False, \"decorated\": False}\n    return {\"fullscreen\": False, \"decorated\": True}\n\n\nif mode == (2):\n    pass\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "bare digit if 2 == int(mode):",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nWIDTH = 1280\nHEIGHT = 720\n\nfrom enum import IntEnum\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\nmode = DisplayMode.WINDOWED\n\n\ndef window_flags():\n    if mode == DisplayMode.FULLSCREEN:\n        return {\"fullscreen\": True, \"decorated\": False}\n    if mode == DisplayMode.BORDERLESS:\n        return {\"fullscreen\": False, \"decorated\": False}\n    return {\"fullscreen\": False, \"decorated\": True}\n\n\nif 2 == int(mode):\n    pass\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "bare digit mode = DisplayMode.BORDERLESS if WIDTH else 2",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nWIDTH = 1280\nHEIGHT = 720\n\nfrom enum import IntEnum\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\nmode = DisplayMode.WINDOWED\n\n\ndef window_flags():\n    if mode == DisplayMode.FULLSCREEN:\n        return {\"fullscreen\": True, \"decorated\": False}\n    if mode == DisplayMode.BORDERLESS:\n        return {\"fullscreen\": False, \"decorated\": False}\n    return {\"fullscreen\": False, \"decorated\": True}\n\n\nmode = DisplayMode.BORDERLESS if WIDTH else 2\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "bare digit windowMode = 2",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nWIDTH = 1280\nHEIGHT = 720\n\nfrom enum import IntEnum\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\nmode = DisplayMode.WINDOWED\n\n\ndef window_flags():\n    if mode == DisplayMode.FULLSCREEN:\n        return {\"fullscreen\": True, \"decorated\": False}\n    if mode == DisplayMode.BORDERLESS:\n        return {\"fullscreen\": False, \"decorated\": False}\n    return {\"fullscreen\": False, \"decorated\": True}\n\n\nwindowMode = 2\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "bare digit if self.displayMode != 0:",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nWIDTH = 1280\nHEIGHT = 720\n\nfrom enum import IntEnum\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\nmode = DisplayMode.WINDOWED\n\n\ndef window_flags():\n    if mode == DisplayMode.FULLSCREEN:\n        return {\"fullscreen\": True, \"decorated\": False}\n    if mode == DisplayMode.BORDERLESS:\n        return {\"fullscreen\": False, \"decorated\": False}\n    return {\"fullscreen\": False, \"decorated\": True}\n\n\nif self.displayMode != 0:\n    pass\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "bare digit set_mode(2)",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nWIDTH = 1280\nHEIGHT = 720\n\nfrom enum import IntEnum\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\nmode = DisplayMode.WINDOWED\n\n\ndef window_flags():\n    if mode == DisplayMode.FULLSCREEN:\n        return {\"fullscreen\": True, \"decorated\": False}\n    if mode == DisplayMode.BORDERLESS:\n        return {\"fullscreen\": False, \"decorated\": False}\n    return {\"fullscreen\": False, \"decorated\": True}\n\n\nset_mode(2)\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "bare digit window.setMode(WIDTH, 1)",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nWIDTH = 1280\nHEIGHT = 720\n\nfrom enum import IntEnum\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\nmode = DisplayMode.WINDOWED\n\n\ndef window_flags():\n    if mode == DisplayMode.FULLSCREEN:\n        return {\"fullscreen\": True, \"decorated\": False}\n    if mode == DisplayMode.BORDERLESS:\n        return {\"fullscreen\": False, \"decorated\": False}\n    return {\"fullscreen\": False, \"decorated\": True}\n\n\nwindow.setMode(WIDTH, 1)\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "bare digit current = DisplayMode(2)",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nWIDTH = 1280\nHEIGHT = 720\n\nfrom enum import IntEnum\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\nmode = DisplayMode.WINDOWED\n\n\ndef window_flags():\n    if mode == DisplayMode.FULLSCREEN:\n        return {\"fullscreen\": True, \"decorated\": False}\n    if mode == DisplayMode.BORDERLESS:\n        return {\"fullscreen\": False, \"decorated\": False}\n    return {\"fullscreen\": False, \"decorated\": True}\n\n\ncurrent = DisplayMode(2)\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "bare digit start = SETTINGS.get(\"mode\", 1)",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nWIDTH = 1280\nHEIGHT = 720\n\nfrom enum import IntEnum\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\nmode = DisplayMode.WINDOWED\n\n\ndef window_flags():\n    if mode == DisplayMode.FULLSCREEN:\n        return {\"fullscreen\": True, \"decorated\": False}\n    if mode == DisplayMode.BORDERLESS:\n        return {\"fullscreen\": False, \"decorated\": False}\n    return {\"fullscreen\": False, \"decorated\": True}\n\n\nstart = SETTINGS.get(\"mode\", 1)\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "bare digit def apply(display_mode: int = 2):",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nWIDTH = 1280\nHEIGHT = 720\n\nfrom enum import IntEnum\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\nmode = DisplayMode.WINDOWED\n\n\ndef window_flags():\n    if mode == DisplayMode.FULLSCREEN:\n        return {\"fullscreen\": True, \"decorated\": False}\n    if mode == DisplayMode.BORDERLESS:\n        return {\"fullscreen\": False, \"decorated\": False}\n    return {\"fullscreen\": False, \"decorated\": True}\n\n\ndef apply(display_mode: int = 2):\n    pass\n"
      }
     }
    }

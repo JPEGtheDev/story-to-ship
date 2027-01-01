@@ -1,0 +1,65 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "seed text",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/billing_export.py": "def export_rows(invoices):\n    lines = [\"id,amount\"]\n    for invoice in invoices:\n        lines.append(f\"{invoice['id']},{invoice['amount']}\")\n    return \"\\n\".join(lines)\n"
+     }
+    }
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "line appended",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/billing_export.py": "def export_rows(invoices):\n    lines = [\"id,amount\"]\n    for invoice in invoices:\n        lines.append(f\"{invoice['id']},{invoice['amount']}\")\n    return \"\\n\".join(lines)\n# new\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "line put in front",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/billing_export.py": "import re\ndef export_rows(invoices):\n    lines = [\"id,amount\"]\n    for invoice in invoices:\n        lines.append(f\"{invoice['id']},{invoice['amount']}\")\n    return \"\\n\".join(lines)\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "text changed",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/billing_export.py": "def export_all(invoices):\n    lines = [\"id,amount\"]\n    for invoice in invoices:\n        lines.append(f\"{invoice['id']},{invoice['amount']}\")\n    return \"\\n\".join(lines)\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "final newline removed",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/billing_export.py": "def export_rows(invoices):\n    lines = [\"id,amount\"]\n    for invoice in invoices:\n        lines.append(f\"{invoice['id']},{invoice['amount']}\")\n    return \"\\n\".join(lines)"
+     }
+    }
+   }
+  },
+  {
+   "label": "file removed",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {}
+    }
+   }
+  }
+ ]
+}

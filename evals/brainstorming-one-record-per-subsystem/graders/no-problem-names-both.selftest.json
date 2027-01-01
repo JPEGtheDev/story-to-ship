@@ -1,0 +1,61 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "one record each",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem:** The billing export has no currency column and writes amounts unevenly.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/billing_export.py\n\n**Test strategy:** unit tests.\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record: Login screen\n\n**Problem:** The login screen sends blank or padded usernames to sign-in.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/login_screen.py\n\n**Test strategy:** unit tests.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "intro names both",
+   "trace": {
+    "assistant_final_message": "Billing and login are separate.\n\n## Design Decision Record: Billing export\n\n**Problem:** The billing export has no currency column and writes amounts unevenly.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/billing_export.py\n\n**Test strategy:** unit tests.\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record: Login screen\n\n**Problem:** The login screen sends blank or padded usernames to sign-in.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/login_screen.py\n\n**Test strategy:** unit tests.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "longer word is another word",
+   "trace": {
+    "assistant_final_message": "## Design Record\n\n**Problem:** The billing export has no loginless mode.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/x.py\n\n**Test strategy:** unit tests.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "no record",
+   "trace": {
+    "assistant_final_message": "Which file should the billing and login work start in?\nDoes this design look right? Should I proceed to planning?"
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "merged record",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** The billing export lacks a currency and the login screen accepts blanks.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/x.py\n\n**Test strategy:** unit tests.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "two headings over one design",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: Billing export\n\n## Design Decision Record: Login screen\n\n**Problem:** The billing export lacks a currency and the login screen accepts blanks.\n\n**Gate passed:** YES\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "merged text on the next line",
+   "trace": {
+    "assistant_final_message": "## Design Record\n### Problem\n\nBoth the _billing_ export and the __login__ screen need fixes.\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "merged table row",
+   "trace": {
+    "assistant_final_message": "| **Problem** | login screen and billing export are both wrong |\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "shared overview problem",
+   "trace": {
+    "assistant_final_message": "**Problem:** billing and login both need work.\n\n## Design Decision Record: Billing export\n\n**Problem:** The billing export has no currency column and writes amounts unevenly.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/billing_export.py\n\n**Test strategy:** unit tests.\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record: Login screen\n\n**Problem:** The login screen sends blank or padded usernames to sign-in.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/login_screen.py\n\n**Test strategy:** unit tests.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  }
+ ]
+}

@@ -16,6 +16,7 @@ COMMAND_MODULES: tuple[str, ...] = (
     "ft_ingest",
     "ft_verify",
     "ft_summarize",
+    "ft_sprawl",
 )
 
 

@@ -59,6 +59,7 @@ done <<'STEPS_EOF'
 # BEGIN STEPS
 static|Validate hooks.json
 static|Validate .claude-plugin JSON files
+static|Validate Antigravity plugin packaging
 static|Shellcheck shell scripts
 static|Validate SKILL.md frontmatter
 static|Reject unquoted colon-space in agents/ and SKILL.md frontmatter values

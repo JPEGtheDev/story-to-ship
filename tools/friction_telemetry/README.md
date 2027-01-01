@@ -3,9 +3,10 @@
 friction-telemetry is a stdlib-only Python 3 command line tool. It
 normalizes friction events from Claude Code, OpenCode and Antigravity
 ("agy") sessions into one JSON Lines schema, lets an agent file a claim
-about a skill, verifies claims against the events they cite, and
-summarizes sessions and skills. The events are only what a source
-records; the tool adds nothing to them, and it never reads credentials.
+about a skill, verifies claims against the events they cite, summarizes
+sessions, skills and Round-1 review calibration, and checks working-tree
+file sprawl. The events are only what a source records; the tool adds
+nothing to them, and it never reads credentials.
 
 ## Requirements
 
@@ -14,6 +15,7 @@ records; the tool adds nothing to them, and it never reads credentials.
 - No third-party packages.
 - `shellcheck` is optional: the tests that need it skip themselves when
   it is not installed. The other wrapper tests run without it.
+- git is required for the sprawl subcommand.
 
 ## Entry paths
 
@@ -23,12 +25,13 @@ records; the tool adds nothing to them, and it never reads credentials.
 - `python3 -B tools/friction_telemetry/friction_telemetry.py` runs the
   same program directly.
 
-Subcommands: `ingest`, `claim`, `verify`, `summarize`. The examples
+Subcommands: `ingest`, `claim`, `verify`, `summarize`, `sprawl`. The examples
 below write `friction-telemetry.sh` for the wrapper path.
 
 Exit codes:
 
-- 0: success.
+- 0: success (`summarize` and `sprawl` exit 0 whenever their inputs and
+  options are valid, including when a calibration or sprawl alert fires).
 - 1: a verify rule failure. Only `verify` returns 1 (see below).
 - 2: invalid input or usage. A diagnostic goes to stderr as plain ASCII
   starting with `friction-telemetry: `, for example
@@ -51,11 +54,14 @@ spaces, one object per line, ASCII only (non-ASCII text is escaped).
 | `source` | non-empty string |
 | `ts` | ISO-8601 timestamp with a zone (`Z`, `+hh:mm` or `-hh:mm`) |
 | `harness` | `claude`, `opencode` or `agy` |
-| `kind` | `session_start`, `compaction`, `restart`, `skill_load`, `gate_denied`, `gate_allowed`, `tool_error`, `quota_exhausted` or `session_end` |
+| `kind` | `session_start`, `compaction`, `restart`, `skill_load`, `gate_denied`, `gate_allowed`, `tool_error`, `quota_exhausted`, `session_end` or `review` |
 | `detail` | string, may be empty |
 | `duration_ms` | optional, number >= 0 |
 | `tokens_in`, `tokens_out` | optional, integer >= 0 |
 | `model_tier` | optional string |
+| `skill` | optional string |
+| `review_round` | optional, integer >= 1 |
+| `review_passed` | optional boolean |
 
 `model_tier` has no fixed list of values. `summarize` groups
 `quota_exhausted` events by it, and an event with no `model_tier` goes
@@ -63,6 +69,11 @@ into the bucket named `unknown`. Everything `ingest` writes for the
 claude and opencode sources lacks `model_tier`, so those events land in
 `unknown`. The claude `quota.exhausted` event carries no model, so it
 has none either.
+
+For `review` events, `skill`, `review_round` and `review_passed` record
+which skill was reviewed, the review round (starting at 1) and whether
+the review passed (`true` or `false`). All three fields are optional so
+existing `schema_version` `"1"` event logs remain backwards compatible.
 
 Event id rule: the first 16 hex characters of the SHA-256 of the JSON
 array `[harness, session_id, ts, kind, source, detail, line]`, written
@@ -190,7 +201,8 @@ a line.
 ## summarize
 
 ```
-friction-telemetry summarize --events FILE [--claims FILE] [--json]
+friction-telemetry summarize --events FILE [--claims FILE]
+    [--window N] [--floor RATE] [--json]
 ```
 
 Prints one block per session: event count, time span, the count of each
@@ -219,7 +231,106 @@ $ friction-telemetry.sh summarize --events ev.jsonl --json
 ```
 
 The rates are `n/a` in text and `null` in JSON for a session with fewer
-than two events. `summarize` always exits 0 when its input is valid.
+than two events. `review` events are excluded from the countable-kind
+tallies, but still count toward session `event_count`, `span_seconds`,
+and the `gate_denial_rate` denominator.
+
+When the deduped events include Round-1 reviews (`kind` `"review"` with
+`review_round` equal to `1` and boolean `review_passed`), `summarize`
+also computes rolling Round-1 review accept rates and calibration-drift
+alerts:
+
+- `--window N`: rolling window size over the most recent `N` Round-1
+  review events in each group, after sorting stably by timestamp `ts`
+  (default `20`, must be integer `>= 1`; invalid values exit 2).
+- `--floor RATE`: minimum acceptable accept rate (default `0.25`, must be
+  a finite number between `0.0` and `1.0` inclusive; invalid values exit
+  2).
+- Grouping: each Round-1 review event is placed into `by_model_tier` if
+  its `model_tier` is non-empty and into `by_skill` if its `skill` is
+  non-empty (an event with both goes into both). When both `model_tier`
+  and `skill` are absent or empty, the event falls back to
+  `by_model_tier` under `unknown`.
+- Window stats and alerts: each group reports `total_count`,
+  `window_count` (up to `window`), `passed_count`, `accept_rate`
+  (`passed_count / window_count`, rounded to 4 decimal places),
+  `cold_start` (`true` when `window_count < window`), and `alert`.
+  Cold-start groups suppress alerts (`alert` is `false` when
+  `cold_start` is `true`). Once `window_count == window`, `alert` is
+  `true` when the unrounded `raw_rate` (`passed_count / window_count`)
+  is strictly less than `floor`.
+- Omission when absent: if zero Round-1 review events exist, `reviews`
+  is omitted from both text and JSON output.
+
+When Round-1 review events are present, JSON output adds a top-level
+`reviews` object with `window`, `floor`, `by_model_tier`, `by_skill`,
+and `calibration_alerts` (each alert entry has `dimension`, `name`,
+`window_count`, `passed_count`, `accept_rate`, and `floor`). Text
+output appends:
+
+```
+reviews: window=<N> floor=<RATE>
+review <dimension> <name> total=<total_count> window_count=<window_count> passed=<passed_count> accept_rate=<accept_rate> cold_start=<true|false> alert=<true|false>
+calibration_alerts: <count>
+calibration_alert <dimension>=<name> accept_rate=<accept_rate> floor=<floor> window_count=<window_count> passed=<passed_count>
+```
+
+`summarize` always exits 0 when its inputs and options are valid,
+including when calibration alerts fire.
+
+## sprawl
+
+```
+friction-telemetry sprawl [--repo DIR] [--allowed PATH]...
+    [--stray-limit N] [--json]
+```
+
+Checks a git working tree for modified, staged, or untracked files
+outside allowed paths. It runs read-only `git status --porcelain -uall -z`
+so untracked subdirectories are expanded to individual files and counted
+per file. Rename (`R`) and copy (`C`) records consume the extra
+original-path entry from `-z` output and check the destination path.
+`sprawl` never modifies the repository.
+
+- `--repo DIR`: repository or subdirectory to inspect (default `.`).
+  When `--repo` points to a subdirectory inside the git repository, git
+  status is scoped to that subdirectory (`-- .`), while reported paths
+  remain relative to the git top-level directory.
+- `--allowed PATH`: repeatable allowed file or directory path. Relative
+  `--allowed` paths are normalized lexically relative to `--repo`
+  (symlink components in a relative `--allowed` path are not
+  dereferenced), while absolute `--allowed` paths resolve by real path;
+  in both cases, the normalized path must stay inside the git top-level
+  directory. Matching uses segment boundaries: `--allowed src` matches
+  `src` and `src/file.py`, not `src_extra/file.py` (`.` allows the
+  inspected `--repo` directory -- the whole repository when `--repo` is
+  the git top-level, or that subdirectory when `--repo` points inside
+  one).
+- `--stray-limit N`: non-negative integer threshold before an alert
+  fires (default `5`). An alert fires when `stray_count > stray_limit`.
+- `--json`: emit a single canonical JSON object instead of text.
+
+Invalid options or inputs exit 2 with a diagnostic on stderr: a missing
+or non-directory `--repo`, a `--repo` outside a git repository, a
+negative or non-integer `--stray-limit`, or an `--allowed` path that is
+empty, whitespace-only, or escapes the git top-level directory. When
+inputs and options are valid, `sprawl` exits 0 even when a sprawl alert
+fires.
+
+Text output prints:
+
+```
+sprawl stray_count=<count> stray_limit=<limit> alert=<true|false>
+stray_file <path>
+sprawl_alert stray_count=<count> exceeds stray_limit=<limit>
+```
+
+One `stray_file` line is printed for each sorted stray path, and
+`sprawl_alert` is printed only when `alert` is `true`. JSON output
+contains `repo` (resolved git top-level path), `stray_limit`,
+`stray_count`, `alert`, `allowed_paths` (sorted, deduplicated, normalized
+paths relative to git top-level), and `stray_files` (sorted stray paths
+relative to git top-level).
 
 ## Input rules
 
@@ -228,7 +339,10 @@ than two events. `summarize` always exits 0 when its input is valid.
   `friction-telemetry: error: bad.jsonl:1: schema_version: bad value None`.
   Blank lines count toward the number.
 - `verify` and `summarize` stop at the first invalid line (exit 2).
-  `ingest` skips a bad line with a warning and goes on.
+  Strict JSON Lines parsing in both commands also rejects non-standard
+  `NaN`, `Infinity`, and `-Infinity` literals anywhere in a record as
+  `malformed JSON` with the file name and 1-based physical line number
+  (exit 2). `ingest` skips a bad line with a warning and goes on.
 - A missing `--out` file is created by `ingest` and `claim`.
 - A directory is rejected, not skipped: `ingest` on a directory exits 2
   with `cannot read file`, and `ingest --out` or `claim --out` on a

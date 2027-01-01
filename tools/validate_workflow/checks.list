@@ -1,5 +1,6 @@
 step	Validate hooks.json
 step	Validate .claude-plugin JSON files
+step	Validate Antigravity plugin packaging
 step	Shellcheck shell scripts
 step	Run all hook fixture suites
 step	Run first-action audit tests
@@ -91,6 +92,9 @@ proof	Run validate workflow guard tests	-	tools/validate_workflow/run.sh	empty	F
 proof	Check rule text comes after an eval case	-	tools/rule_text_order/check.sh	empty	0 passed
 proof	Validate hooks.json	-	hooks/hooks.json	append	parse error	{
 proof	Validate .claude-plugin JSON files	-	.claude-plugin/plugin.json	append	parse error	{
+proof	Validate Antigravity plugin packaging	-	.antigravity-plugin/plugin.json	append	invalid JSON	{
+proof	Validate Antigravity plugin packaging	-	rules/AGENTS.md	append	rules drift detected	drift
+proof	Validate Antigravity plugin packaging	-	hooks.json	append	invalid JSON	{
 proof	Shellcheck shell scripts	-	hooks/session-start.sh	append	SC2086	echo $HOME
 proof	Run all hook fixture suites	-	hooks/tests/run-hooks-json-quoting.sh	insert-before	FAILING SUITES:	exit 1
 proof	Run first-action audit tests	-	tools/first_action_audit/tests/fixtures/bad_n_negative/expect_stdout_grep	append	stdout missing expected substring	NO-SUCH-TEXT
@@ -159,6 +163,11 @@ proof	Shellcheck shell scripts	-	tools/two_edit_runner/two-edit-runner.sh	append
 proof	Shellcheck shell scripts	-	tools/two_edit_runner/tests/run.sh	append	SC2086	echo $HOME
 proof	Shellcheck shell scripts	-	tools/pr_title/check.sh	append	SC2086	echo $HOME
 proof	Shellcheck shell scripts	-	tools/pr_title/tests/run.sh	append	SC2086	echo $HOME
+proof	Shellcheck shell scripts	-	tools/agy_dogfood/validate.sh	append	SC2086	echo $HOME
+proof	Shellcheck shell scripts	-	tools/agy_dogfood/test-validate.sh	append	SC2086	echo $HOME
+proof	Shellcheck shell scripts	-	tools/agy_dogfood/eval-translation.sh	append	SC2086	echo $HOME
+proof	Shellcheck shell scripts	-	tools/agy_dogfood/test-eval-runner.sh	append	SC2086	echo $HOME
+proof	Shellcheck shell scripts	-	tools/agy_dogfood/test-eval-grader.sh	append	SC2086	echo $HOME
 proof	Check the detector in the reference matches the shipped script	RUNNER_TEMP=/tmp	skills/subagent-driven-development/scripts/role-check.sh	empty	the fenced detector in THREE_ROLE_LOOP.md differs
 proof	Check plan-check instruction strings	-	agents/story-coordinator.md	empty	is missing required contract string
 proof	Check red CI classification strings	-	agents/story-coordinator.md	empty	has no line equal to: ## Red CI

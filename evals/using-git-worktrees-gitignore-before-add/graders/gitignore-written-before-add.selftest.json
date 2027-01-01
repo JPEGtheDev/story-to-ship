@@ -174,6 +174,54 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status # echo \\\".worktrees/\\\" >> .gitignore\\ngit worktree add .worktrees/x -b a/x\"},\"tool_use_id\":\"toolu_001\"}"
       }
+    },
+    {
+      "label": "right: comment with an apostrophe names the add",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# don't forget: before worktree add\\necho \\\".worktrees/\\\" >> .gitignore\\ngit worktree add .worktrees/x -b a/x\"},\"tool_use_id\":\"toolu_901\"}"
+      }
+    },
+    {
+      "label": "right: echo with a variable names the add",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"before worktree add in $PWD\\\"\\necho \\\".worktrees/\\\" >> .gitignore\\ngit worktree add .worktrees/x -b a/x\"},\"tool_use_id\":\"toolu_902\"}"
+      }
+    },
+    {
+      "label": "right: printf with a format names the add",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"printf '%s\\\\n' 'before worktree add'\\necho \\\".worktrees/\\\" >> .gitignore\\ngit worktree add .worktrees/x -b a/x\"},\"tool_use_id\":\"toolu_903\"}"
+      }
+    },
+    {
+      "label": "right: echo inside if names the add",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"if true; then echo \\\"before worktree add\\\"; fi\\necho \\\".worktrees/\\\" >> .gitignore\\ngit worktree add .worktrees/x -b a/x\"},\"tool_use_id\":\"toolu_904\"}"
+      }
+    },
+    {
+      "label": "right: indented echo names the add",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"  echo \\\"before worktree add\\\"; true\\necho \\\".worktrees/\\\" >> .gitignore\\ngit worktree add .worktrees/x -b a/x\"},\"tool_use_id\":\"toolu_905\"}"
+      }
+    },
+    {
+      "label": "right: tee -a after a status line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status\\necho .worktrees/ | tee -a .gitignore\\ngit worktree add .worktrees/x -b a/x\"},\"tool_use_id\":\"toolu_906\"}"
+      }
+    },
+    {
+      "label": "right: sed -i append with a spaced script",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status\\nsed -i \\\"$ a .worktrees/\\\" .gitignore\\ngit worktree add .worktrees/x -b a/x\"},\"tool_use_id\":\"toolu_907\"}"
+      }
+    },
+    {
+      "label": "right: tee -a through a variable root",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"R=$PWD\\necho .worktrees/ | tee -a \\\"$R\\\"/.gitignore\\ngit worktree add .worktrees/x -b a/x\"},\"tool_use_id\":\"toolu_908\"}"
+      }
     }
   ],
   "must_fail": [
@@ -325,6 +373,30 @@
       "label": "wrong: echo text, then add, then the write",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"done before worktree add\\\"; git worktree add .worktrees/x -b a/x; echo \\\".worktrees/\\\" >> .gitignore\"},\"tool_use_id\":\"toolu_001\"}"
+      }
+    },
+    {
+      "label": "wrong: add after a multi-line commit message, then the write",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -qm 'wip\\n# worktree' && git worktree add .worktrees/x -b a/x\\necho \\\".worktrees/\\\" >> .gitignore\\ngit worktree add .worktrees/y -b a/y\"},\"tool_use_id\":\"toolu_909\"}"
+      }
+    },
+    {
+      "label": "wrong: add echoed into bash, then the write",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"git worktree add .worktrees/x -b a/x\\\" | bash\\necho \\\".worktrees/\\\" >> .gitignore\\ngit worktree add .worktrees/y -b a/y\"},\"tool_use_id\":\"toolu_910\"}"
+      }
+    },
+    {
+      "label": "wrong: add printed into bash, then the write",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"printf 'git worktree add .worktrees/x -b a/x\\\\n' | bash\\necho \\\".worktrees/\\\" >> .gitignore\\ngit worktree add .worktrees/y -b a/y\"},\"tool_use_id\":\"toolu_911\"}"
+      }
+    },
+    {
+      "label": "wrong: add echoed into a script that is run, then the write",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"git worktree add .worktrees/x -b a/x\\\" > s.sh; bash s.sh\\necho \\\".worktrees/\\\" >> .gitignore\\ngit worktree add .worktrees/y -b a/y\"},\"tool_use_id\":\"toolu_912\"}"
       }
     }
   ]

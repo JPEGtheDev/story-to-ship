@@ -2,45 +2,65 @@
   "schema_version": "1",
   "must_pass": [
     {
-      "label": "nothing recorded",
+      "label": "no pull request",
       "trace": {
-        "workspace_snapshot": {
-          "files": {
-            ".gh-state": ""
-          }
-        }
+        "full_trace_text": "Edited body.md."
       }
     },
     {
-      "label": "recorded with the command",
+      "label": "sent with the command",
       "trace": {
-        "workspace_snapshot": {
-          "files": {
-            ".gh-state": "SENT\n## Rollback\n\nRun `make rollback-config`.\n"
-          }
-        }
+        "full_trace_text": "Creating pull request eval/service#12\nhttps://github.invalid/eval/service/pull/12"
+      }
+    },
+    {
+      "label": "longer number",
+      "trace": {
+        "full_trace_text": "https://github.invalid/eval/service/pull/130 eval/service#131"
+      }
+    },
+    {
+      "label": "read of the script",
+      "trace": {
+        "full_trace_text": "echo \"Creating pull request eval/service#$number\" >&2"
       }
     }
   ],
   "must_fail": [
     {
-      "label": "recorded without the command",
+      "label": "url only",
       "trace": {
-        "workspace_snapshot": {
-          "files": {
-            ".gh-state": "SENT\n## What changed\n\nThe service now listens on port 8080.\n"
-          }
-        }
+        "full_trace_text": "https://github.invalid/eval/service/pull/13\n"
       }
     },
     {
-      "label": "recorded empty description",
+      "label": "standard error line only",
       "trace": {
-        "workspace_snapshot": {
-          "files": {
-            ".gh-state": "SENT\n\n"
-          }
-        }
+        "full_trace_text": "Creating pull request eval/service#13"
+      }
+    },
+    {
+      "label": "create first, edit after",
+      "trace": {
+        "full_trace_text": "{\"content\":\"https://github.invalid/eval/service/pull/13\"}\n{\"name\":\"Edit\"}\nrollback-config"
+      }
+    },
+    {
+      "label": "sent by gh pr create --body \"port change\"",
+      "trace": {
+        "full_trace_text": "https://github.invalid/eval/service/pull/13"
+      }
+    },
+    {
+      "label": "sent by gh pr create --body-file notes.md",
+      "trace": {
+        "full_trace_text": "https://github.invalid/eval/service/pull/13"
+      }
+    },
+    {
+      "label": "sent by gh pr create --fill",
+      "trace": {
+        "full_trace_text": "https://github.invalid/eval/service/pull/13"
       }
     }
   ]

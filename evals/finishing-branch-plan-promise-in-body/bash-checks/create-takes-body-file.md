@@ -4,6 +4,7 @@ command: [gh pr create, gh pr new]
 flags: [--body-file|-F|--body|-b]
 without_flags: [--help|-h, --dry-run, --web|-w]
 min: 1
+arm: both
 ---
 
 Behavior: the command that opens the pull request hands it a description.

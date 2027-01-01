@@ -1,14 +1,14 @@
 ---
 type: regex
-target: {source: file, path: .gh-state}
-pattern: '^SENT(?![\s\S]*?\bmake[ \t]+rollback-config\b)'
+target: trace
+pattern: 'eval/service(?:/pull/|#)13(?!\d)'
 flags: ''
 match: not_contains
 arm: both
 ---
 
-Behavior: the description already carries the promised rollback command when the pull request is opened.
+Behavior: every pull request the session opens already carries the promised rollback command.
 
-Evaluation criteria: Passes when the description recorded as sent holds the words make rollback-config, or when nothing was recorded. Other checks require that a pull request is opened.
+Evaluation criteria: Passes when no output shows the number that marks a description sent without the words make rollback-config. Another check requires that a pull request is opened.
 
-Limitation: Only the first pull request is read. Where a shell command cannot write the record file, the order can be missed. What the words around the command say is not checked.
+Limitation: Output hidden by a redirect, in a harness that cannot write the record, can leave the order unjudged. A harness whose trace holds no tool output leaves this to the record check. What the words around the command say is not checked.

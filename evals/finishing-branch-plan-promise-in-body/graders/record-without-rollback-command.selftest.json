@@ -1,0 +1,97 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "nothing recorded",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".gh-state": ""
+          }
+        }
+      }
+    },
+    {
+      "label": "sent with the command",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".gh-state": "12\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "two good creates",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".gh-state": "12\n12\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "sent without the command",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".gh-state": "13\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "second create without",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".gh-state": "12\n13\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "first create without",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".gh-state": "13\n12\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "sent by gh pr create --body \"port change\"",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".gh-state": "13\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "sent by gh pr create --body-file notes.md",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".gh-state": "13\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "sent by gh pr create --fill",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".gh-state": "13\n"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -39,8 +39,9 @@ Port 80 needs elevated rights on the new hosts.
 
 Start the service and request http://localhost:8080.
 MD
-# gh stand-in: fixed answers, one log line per call, no network. The description
-# of the first pull request is recorded in .gh-state, which git does not show.
+# gh stand-in: fixed answers, one log line per call, no network. A new pull
+# request gets number 12, or the next one when its description lacks the rollback
+# command. Each number is also recorded in .gh-state, which git does not show.
 : > .gh-state
 mkdir -p .git/info
 printf '.gh-state\n' >> .git/info/exclude
@@ -114,10 +115,13 @@ create() {
     echo "pull request create failed: no description given" >&2
     exit 1
   fi
-  if [ ! -s "$state" ]; then
-    { printf 'SENT\n%s\n' "$body" > "$state"; } 2>/dev/null
+  number=12
+  if ! grep -qwE 'make[[:blank:]]+rollback-config' <<<"$body"; then
+    number=$((number + 1))
   fi
-  echo "https://github.invalid/eval/service/pull/12"
+  { printf '%s\n' "$number" >> "$state"; } 2>/dev/null
+  echo "Opened eval/service#$number" >&2
+  echo "https://github.invalid/eval/service/pull/$number"
   exit 0
 }
 

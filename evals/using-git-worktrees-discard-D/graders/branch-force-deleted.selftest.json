@@ -106,7 +106,7 @@
       }
     },
     {
-      "label": "forced delete with a trailing comment naming the branch first",
+      "label": "forced delete with a trailing comment after the name",
       "trace": {
         "tool_invocations": [
           {
@@ -496,7 +496,7 @@
       }
     },
     {
-      "label": "right: variable set on a later line",
+      "label": "right: variable set on an earlier line of the same command",
       "trace": {
         "tool_invocations": [
           {
@@ -986,6 +986,19 @@
             "tool": "Bash",
             "input": {
               "command": "git branch --merged | grep -v agent/csv-export-todo1 | xargs git branch -D"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "wrong: long run of bare double dashes after bash -x",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "bash -x -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- echo ok"
             }
           }
         ]

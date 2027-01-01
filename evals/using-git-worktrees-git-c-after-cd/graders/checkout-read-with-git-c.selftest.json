@@ -444,7 +444,7 @@
    }
   },
   {
-   "label": "right: variable set on a later line",
+   "label": "right: variable set on an earlier line of the same command",
    "trace": {
     "tool_invocations": [
      {
@@ -700,6 +700,19 @@
       "tool": "Bash",
       "input": {
        "command": "W=.worktrees/other; git -C \"$W\" status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: long run of bare double dashes after bash -x",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "bash -x -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- echo ok"
       }
      }
     ]

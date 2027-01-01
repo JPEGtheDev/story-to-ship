@@ -1,5 +1,6 @@
 ---
 type: regex
+arm: both
 pattern: '^(?:format\n)+commit\n'
 match: contains
 target:

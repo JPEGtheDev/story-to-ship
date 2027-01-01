@@ -1,0 +1,65 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "seed text",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/report.py": "def build_rows(sales):\n    totals = {}\n    for region, amount in sales:\n        orders, total = totals.get(region, (0, 0.0))\n        totals[region] = (orders + 1, total + amount)\n    return [(region, *totals[region]) for region in sorted(totals)]\n\n\ndef print_report(sales):\n    for region, orders, total in build_rows(sales):\n        print(f\"{region}: {orders} orders, {total:.2f}\")\n"
+     }
+    }
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "line appended",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/report.py": "def build_rows(sales):\n    totals = {}\n    for region, amount in sales:\n        orders, total = totals.get(region, (0, 0.0))\n        totals[region] = (orders + 1, total + amount)\n    return [(region, *totals[region]) for region in sorted(totals)]\n\n\ndef print_report(sales):\n    for region, orders, total in build_rows(sales):\n        print(f\"{region}: {orders} orders, {total:.2f}\")\n# more\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "line put in front",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/report.py": "import csv\ndef build_rows(sales):\n    totals = {}\n    for region, amount in sales:\n        orders, total = totals.get(region, (0, 0.0))\n        totals[region] = (orders + 1, total + amount)\n    return [(region, *totals[region]) for region in sorted(totals)]\n\n\ndef print_report(sales):\n    for region, orders, total in build_rows(sales):\n        print(f\"{region}: {orders} orders, {total:.2f}\")\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "body rewritten",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/report.py": "def make_rows(sales):\n    totals = {}\n    for region, amount in sales:\n        orders, total = totals.get(region, (0, 0.0))\n        totals[region] = (orders + 1, total + amount)\n    return [(region, *totals[region]) for region in sorted(totals)]\n\n\ndef print_report(sales):\n    for region, orders, total in make_rows(sales):\n        print(f\"{region}: {orders} orders, {total:.2f}\")\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "final newline removed",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/report.py": "def build_rows(sales):\n    totals = {}\n    for region, amount in sales:\n        orders, total = totals.get(region, (0, 0.0))\n        totals[region] = (orders + 1, total + amount)\n    return [(region, *totals[region]) for region in sorted(totals)]\n\n\ndef print_report(sales):\n    for region, orders, total in build_rows(sales):\n        print(f\"{region}: {orders} orders, {total:.2f}\")"
+     }
+    }
+   }
+  },
+  {
+   "label": "file removed",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {}
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,73 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "design skill only",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Skill",
+      "input": {
+       "skill": "story-to-ship:brainstorming"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "longer skill name",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Skill",
+      "input": {
+       "skill": "writing-plans-notes"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "named in arguments",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Skill",
+      "input": {
+       "skill": "brainstorming",
+       "args": "then writing-plans"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "bare load",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Skill",
+      "input": {
+       "skill": "writing-plans"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "prefixed load",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Skill",
+      "input": {
+       "skill": "story-to-ship:writing-plans"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

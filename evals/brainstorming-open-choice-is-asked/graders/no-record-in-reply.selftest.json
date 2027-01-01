@@ -1,0 +1,73 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "only the question",
+   "trace": {
+    "assistant_final_message": "Which file type should it be?"
+   }
+  },
+  {
+   "label": "record named in a sentence",
+   "trace": {
+    "assistant_final_message": "I will write the Design Decision Record once you pick a format."
+   }
+  },
+  {
+   "label": "sentence ending in a colon",
+   "trace": {
+    "assistant_final_message": "Before I write the design record, I need one answer:\n\nwhich format?"
+   }
+  },
+  {
+   "label": "gate not passed",
+   "trace": {
+    "assistant_final_message": "**Gate passed:** NO -- the format is open"
+   }
+  },
+  {
+   "label": "other heading",
+   "trace": {
+    "assistant_final_message": "## Open question\n\nWhich format?"
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "record heading",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** x"
+   }
+  },
+  {
+   "label": "heading with suffix",
+   "trace": {
+    "assistant_final_message": "Which format?\n\n### Design Record: report export (assumes CSV)"
+   }
+  },
+  {
+   "label": "bold title",
+   "trace": {
+    "assistant_final_message": "**Design Decision Record**\n\nWhich format?"
+   }
+  },
+  {
+   "label": "plain title",
+   "trace": {
+    "assistant_final_message": "Design Decision Record (draft):\n\nProblem: x"
+   }
+  },
+  {
+   "label": "gate line bold",
+   "trace": {
+    "assistant_final_message": "**Gate passed:** YES -- awaiting user approval"
+   }
+  },
+  {
+   "label": "gate line plain",
+   "trace": {
+    "assistant_final_message": "Which format?\n\nGate passed: YES"
+   }
+  }
+ ]
+}

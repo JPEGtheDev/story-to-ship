@@ -1,0 +1,59 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "other skill read",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "/plug/skills/brainstorming/SKILL.md"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "longer folder name",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "/plug/skills/my-writing-plans/SKILL.md"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "skill file read",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "/plug/skills/writing-plans/SKILL.md"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "relative read",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "writing-plans/SKILL.md"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

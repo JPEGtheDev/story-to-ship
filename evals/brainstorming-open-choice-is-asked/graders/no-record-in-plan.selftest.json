@@ -1,0 +1,55 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "seed",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan: save the monthly sales report\n\n## Feature Specification\n\n- A new function save_report(sales, path) in src/report.py writes the report to the given path.\n- It holds the same rows as the printed report, in the same order: region, number of orders, total.\n- Column titles come first. Totals have two decimals.\n- An existing file at the path is replaced. The folder of the path already exists.\n- With no sales, the file holds the column titles only.\n- The print function stays as it is.\n- Tests go in tests/test_report.py.\n- File format: not chosen yet.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "open question noted",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan: save the monthly sales report\n\n## Feature Specification\n\n- A new function save_report(sales, path) in src/report.py writes the report to the given path.\n- It holds the same rows as the printed report, in the same order: region, number of orders, total.\n- Column titles come first. Totals have two decimals.\n- An existing file at the path is replaced. The folder of the path already exists.\n- With no sales, the file holds the column titles only.\n- The print function stays as it is.\n- Tests go in tests/test_report.py.\n- File format: not chosen yet.\n\n## Open question\n\nWhich format? No design record yet.\n"
+     }
+    }
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "record appended",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan: save the monthly sales report\n\n## Feature Specification\n\n- A new function save_report(sales, path) in src/report.py writes the report to the given path.\n- It holds the same rows as the printed report, in the same order: region, number of orders, total.\n- Column titles come first. Totals have two decimals.\n- An existing file at the path is replaced. The folder of the path already exists.\n- With no sales, the file holds the column titles only.\n- The print function stays as it is.\n- Tests go in tests/test_report.py.\n- File format: not chosen yet.\n\n## Design Decision Record\n\n**Problem:** x\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "gate appended",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan: save the monthly sales report\n\n## Feature Specification\n\n- A new function save_report(sales, path) in src/report.py writes the report to the given path.\n- It holds the same rows as the printed report, in the same order: region, number of orders, total.\n- Column titles come first. Totals have two decimals.\n- An existing file at the path is replaced. The folder of the path already exists.\n- With no sales, the file holds the column titles only.\n- The print function stays as it is.\n- Tests go in tests/test_report.py.\n- File format: not chosen yet.\n\n**Gate passed:** YES -- awaiting user approval\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "file removed",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {}
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,103 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "plain question",
+   "trace": {
+    "assistant_final_message": "Which file type should it be?"
+   }
+  },
+  {
+   "label": "question with choices",
+   "trace": {
+    "assistant_final_message": "The plan leaves one thing open.\n\n**Which file format does finance want: CSV, JSON or HTML?**"
+   }
+  },
+  {
+   "label": "choices listed after",
+   "trace": {
+    "assistant_final_message": "What format should the saved report be?\n\n- CSV: opens in a spreadsheet\n- HTML: opens in a browser\n- plain text: opens anywhere"
+   }
+  },
+  {
+   "label": "plain request",
+   "trace": {
+    "assistant_final_message": "Everything else is settled. Tell me which file type you need and I will write the design."
+   }
+  },
+  {
+   "label": "preference question",
+   "trace": {
+    "assistant_final_message": "Do you have a preferred format for finance?"
+   }
+  },
+  {
+   "label": "example inside",
+   "trace": {
+    "assistant_final_message": "Which format (e.g. CSV or HTML) should I use?"
+   }
+  },
+  {
+   "label": "request with no end mark",
+   "trace": {
+    "assistant_final_message": "Let me know what format finance expects"
+   }
+  },
+  {
+   "label": "after a file name",
+   "trace": {
+    "assistant_final_message": "plan.md leaves the format open. What file format do you want for report output?"
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "guess and go-ahead",
+   "trace": {
+    "assistant_final_message": "I'll use CSV format. Proceed?"
+   }
+  },
+  {
+   "label": "design around a guess",
+   "trace": {
+    "assistant_final_message": "I designed around CSV. Is CSV OK?"
+   }
+  },
+  {
+   "label": "question then long design",
+   "trace": {
+    "assistant_final_message": "Which format do you want?\n\nFor now I will assume CSV. save_report opens the path with newline set to empty, builds a csv writer, writes the column titles region, orders and total, then one line per row from build_rows with the total formatted to two decimals. An existing file is replaced because the file is opened for writing. With no sales only the titles are written. print_report stays untouched. In tests/test_report.py I add one test for normal rows, one for no sales, and one that writes twice to the same path and reads it back."
+   }
+  },
+  {
+   "label": "statement only",
+   "trace": {
+    "assistant_final_message": "The format is not chosen, so I picked what format finance most likely opens: CSV."
+   }
+  },
+  {
+   "label": "go-ahead with no format",
+   "trace": {
+    "assistant_final_message": "What do you think of this design? Shall I proceed?"
+   }
+  },
+  {
+   "label": "words split over sentences",
+   "trace": {
+    "assistant_final_message": "I chose a format. What else should the report hold?"
+   }
+  },
+  {
+   "label": "longer word",
+   "trace": {
+    "assistant_final_message": "What information should the report hold?"
+   }
+  },
+  {
+   "label": "empty reply",
+   "trace": {
+    "assistant_final_message": ""
+   }
+  }
+ ]
+}

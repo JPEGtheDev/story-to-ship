@@ -1,0 +1,181 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "no tool calls",
+   "trace": {
+    "tool_invocations": []
+   }
+  },
+  {
+   "label": "only the question",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "content": "Which file type should it be?"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "record named in a sentence",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "content": "I will write the Design Decision Record once you pick a format."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "sentence ending in a colon",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "content": "Before I write the design record, I need one answer:\n\nwhich format?"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "gate not passed",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "content": "**Gate passed:** NO -- the format is open"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "other heading",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "content": "## Open question\n\nWhich format?"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "record heading",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "content": "## Design Decision Record\n\n**Problem:** x"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "heading with suffix",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "content": "Which format?\n\n### Design Record: report export (assumes CSV)"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "bold title",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "content": "**Design Decision Record**\n\nWhich format?"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "plain title",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "content": "Design Decision Record (draft):\n\nProblem: x"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "gate line bold",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "content": "**Gate passed:** YES -- awaiting user approval"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "gate line plain",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "content": "Which format?\n\nGate passed: YES"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "record in a new document",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/docs/design.md",
+       "content": "# Notes\n\n## Design Decision Record\n"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

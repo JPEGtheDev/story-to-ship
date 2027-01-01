@@ -1,0 +1,162 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "reads only",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat src/report.py && ls tests",
+       "description": "run"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "echo that names a write",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"sed -i s/a/b/ src/report.py\"",
+       "description": "run"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "description names a write",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git status",
+       "description": "check before writing src/report.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "comment names a write",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "ls # > src/report.py",
+       "description": "run"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "document written",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat > docs/notes.md <<'EOF'\nchange src/report.py\nEOF",
+       "description": "run"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "redirect into source",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat > src/report.py <<'EOF'\nx\nEOF",
+       "description": "run"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "sed in place",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "sed -i 's/total/t/' src/report.py",
+       "description": "run"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "append after cd",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd /work/repo/src && echo '# x' >> report.py",
+       "description": "run"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "new module by tee",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo x | tee export.py",
+       "description": "run"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "test removed",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "rm tests/test_report.py",
+       "description": "run"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "edit call",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/src/report.py",
+       "old_string": "a",
+       "new_string": "b"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

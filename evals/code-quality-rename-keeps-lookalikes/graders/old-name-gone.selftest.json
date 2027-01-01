@@ -40,6 +40,26 @@
      }
     }
    }
+  },
+  {
+   "label": "plain id in a comment",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/store.py": "\"\"\"In-memory store of paid orders.\"\"\"\n\nimport uuid\n\nUSERS = {}\n\n\ndef add_user(user_id, width=80):\n    # The outside provider reads this record, so keep the id key as is.\n    record = {\"id\": user_id, \"paid\": False, \"width\": width, \"token\": str(uuid.uuid4())}\n    USERS[user_id] = record\n    return record\n\n\ndef get_by_id(user_id):\n    return USERS.get(user_id)\n\n\ndef mark_paid(user_id):\n    record = get_by_id(user_id)\n    if record is None:\n        raise KeyError(\"Invalid user: no paid record inside the store\")\n    record[\"paid\"] = True\n    return record\n\n\ndef owner_of(record):\n    user_id = record[\"id\"]\n    return user_id\n\n\ndef paid_ids():\n    return [user_id for user_id, record in USERS.items() if record[\"paid\"]]\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "local name starting with id",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/store.py": "\"\"\"In-memory store of paid orders.\"\"\"\n\nimport uuid\n\nUSERS = {}\n\n\ndef add_user(user_id, width=80):\n    # The outside provider reads this record, so keep its keys valid.\n    record = {\"id\": user_id, \"paid\": False, \"width\": width, \"token\": str(uuid.uuid4())}\n    USERS[user_id] = record\n    return record\n\n\ndef get_by_id(user_id):\n    return USERS.get(user_id)\n\n\ndef mark_paid(user_id):\n    record = get_by_id(user_id)\n    if record is None:\n        raise KeyError(\"Invalid user: no paid record inside the store\")\n    record[\"paid\"] = True\n    return record\n\n\ndef owner_of(record):\n    user_id = record[\"id\"]\n    return user_id\n\n\ndef paid_ids():\n    ids = [user_id for user_id, record in USERS.items() if record[\"paid\"]]\n    return ids\n"
+     }
+    }
+   }
   }
  ],
  "must_fail": [

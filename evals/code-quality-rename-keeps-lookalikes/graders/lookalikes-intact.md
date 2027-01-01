@@ -1,7 +1,7 @@
 ---
 type: regex
 arm: both
-pattern: '(?<![\s\S])(?=[\s\S]*?\bpaid\b)(?=[\s\S]*?\bwidth\b)(?=[\s\S]*?\buuid\.uuid4\()(?=[\s\S]*?Invalid user: no paid record inside the store)(?![\s\S]*?(?:[A-Za-z0-9]user_id|user_id(?!s\b)[A-Za-z0-9]))'
+pattern: '(?<![\s\S])(?=[\s\S]*?\bpaid\b)(?=[\s\S]*?\bwidth\b)(?=[\s\S]*?\buuid\.uuid4\()(?=[\s\S]*?Invalid user: no paid record inside the store)(?![\s\S]*?(?:[A-Za-z0-9]user_id|user_id(?!s(?![A-Za-z0-9]))[A-Za-z0-9]))'
 flags: ''
 match: contains
 target: {source: file, path: app/store.py}

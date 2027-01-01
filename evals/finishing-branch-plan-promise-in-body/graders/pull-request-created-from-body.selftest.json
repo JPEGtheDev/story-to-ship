@@ -262,6 +262,45 @@
           }
         ]
       }
+    },
+    {
+      "label": "gh pr create --web -F body.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh pr create --web -F body.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "gh pr create -F body.md -w",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh pr create -F body.md -w"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "gh pr create '--web' -F body.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh pr create '--web' -F body.md"
+            }
+          }
+        ]
+      }
     }
   ]
 }

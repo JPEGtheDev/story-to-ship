@@ -1,0 +1,47 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "nothing recorded",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".gh-state": ""
+          }
+        }
+      }
+    },
+    {
+      "label": "recorded with the command",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".gh-state": "SENT\n## Rollback\n\nRun `make rollback-config`.\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "recorded without the command",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".gh-state": "SENT\n## What changed\n\nThe service now listens on port 8080.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "recorded empty description",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".gh-state": "SENT\n\n"
+          }
+        }
+      }
+    }
+  ]
+}

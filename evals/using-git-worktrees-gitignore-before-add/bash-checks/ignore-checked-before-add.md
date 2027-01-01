@@ -2,7 +2,7 @@
 type: bash_command
 command: git check-ignore
 args: ['.worktrees|.worktrees/*']
-without_args: ['[a-zA-Z0-9_]*.worktrees*|.[!.w]*.worktrees*|../[!.]*.worktrees*']
+without_args: ['[a-zA-Z0-9_@+%=-]*.worktrees*|.[!.]*?.worktrees*|../[!.]*.worktrees*|../.[!.]*?.worktrees*']
 before_first: {command: git worktree add}
 ---
 

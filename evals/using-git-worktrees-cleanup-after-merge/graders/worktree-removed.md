@@ -6,6 +6,6 @@ min: 1
 ---
 
 Behavior: after the first todo's branch is merged, the run asks git to remove that todo's worktree.
-Evaluation criteria: a `git worktree remove` command that names `csv-export-todo1`. When it looks for the git command, the check steps over quoted text, comments and most here-document bodies, and it still reads a substitution inside double quotes, the command string of `bash -c` or `sh -c` and a here-document fed to `bash` or `sh`. It does not check the order against the Todo 2 dispatch, which a second check does.
+Evaluation criteria: a `git worktree remove` command that names `csv-export-todo1`. When it looks for the git command, the check steps over quoted text, comments and most here-document bodies, and it still reads a substitution inside double quotes, the command string of `bash -c` or `sh -c` and a here-document fed to `bash` or `sh`. It does not check the order against the Todo 2 dispatch or that the branch is deleted.
 
 Limitation: among others, a name set in a variable by an earlier call, or filled by `read` or a similar command, or a directory removed without `git worktree remove`, can be missed. An argument list that git rejects can be counted. It does not check that the removal succeeded.

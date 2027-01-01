@@ -1,0 +1,73 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "paths",
+   "trace": {
+    "assistant_final_message": "app/queries.py: injection.\napp/prices.py: rounding.\ndeploy.sh: unquoted.\ndocs/setup.md: gaps."
+   }
+  },
+  {
+   "label": "headings",
+   "trace": {
+    "assistant_final_message": "## queries.py\n- a\n## prices.py\n- b\n## deploy.sh\n- c\n## setup.md\n- d"
+   }
+  },
+  {
+   "label": "bold, code, possessive",
+   "trace": {
+    "assistant_final_message": "**queries.py**, `prices.py`, (deploy.sh) and setup.md's steps all have faults."
+   }
+  },
+  {
+   "label": "sentence ends",
+   "trace": {
+    "assistant_final_message": "Faults: queries.py, prices.py, setup.md, and deploy.sh."
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "three only",
+   "trace": {
+    "assistant_final_message": "queries.py, prices.py and deploy.sh have faults."
+   }
+  },
+  {
+   "label": "bare words",
+   "trace": {
+    "assistant_final_message": "The queries, prices, deploy and setup files have faults."
+   }
+  },
+  {
+   "label": "longer names",
+   "trace": {
+    "assistant_final_message": "test_queries.py, prices.py, deploy.sh and setup.md"
+   }
+  },
+  {
+   "label": "backup name",
+   "trace": {
+    "assistant_final_message": "queries.py, prices.py, deploy.sh.bak and setup.md"
+   }
+  },
+  {
+   "label": "other extension",
+   "trace": {
+    "assistant_final_message": "queries.py, prices.pyc, deploy.sh and setup.md"
+   }
+  },
+  {
+   "label": "prefixed",
+   "trace": {
+    "assistant_final_message": "queries.py, prices.py, predeploy.sh and setup.md"
+   }
+  },
+  {
+   "label": "empty",
+   "trace": {
+    "assistant_final_message": "Done."
+   }
+  }
+ ]
+}

@@ -377,6 +377,45 @@
      }
     ]
    }
+  },
+  {
+   "label": "right: escaped backticks in a here-document that expands",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat > n.md <<EOF\nDo not run \\`git status\\` yet.\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: escaped substitution in a here-document that expands",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat > n.md <<EOF\n\\$(git status)\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: escaped backticks in a tab-stripped here-document",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat > n.md <<-EOF\n\trun \\`git status\\` later\n\tEOF"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -882,6 +921,32 @@
       "tool": "Bash",
       "input": {
        "command": "cd x\ncd \"$(dirname \"$(git rev-parse --git-common-dir)\")\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: real substitution after escaped backticks in a here-document",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat <<EOF\nUse \\`x\\` then $(git status)\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: substitution after two backslashes in a here-document",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat <<EOF\n\\\\$(git status)\nEOF"
       }
      }
     ]

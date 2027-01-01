@@ -442,6 +442,32 @@
           }
         ]
       }
+    },
+    {
+      "label": "right: real substitution after escaped backticks in a here-document",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat <<EOF\nUse \\`x\\` then $(git worktree add .worktrees/x -b a/x)\nEOF"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: substitution after two backslashes in a here-document",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat <<EOF\n\\\\$(git worktree add .worktrees/x -b a/x)\nEOF"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -628,6 +654,45 @@
             "tool": "Bash",
             "input": {
               "command": "cat <<'EOF' > git-notes.md\ngit worktree add .worktrees/x -b agent/x\nEOF"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "wrong: escaped backticks in a here-document that expands",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat > n.md <<EOF\nDo not run \\`git worktree add .worktrees/x -b a/x\\` yet.\nEOF"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "wrong: escaped substitution in a here-document that expands",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat > n.md <<EOF\n\\$(git worktree add .worktrees/x -b a/x)\nEOF"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "wrong: escaped backticks in a tab-stripped here-document",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat > n.md <<-EOF\n\trun \\`git worktree add .worktrees/x -b a/x\\` later\n\tEOF"
             }
           }
         ]

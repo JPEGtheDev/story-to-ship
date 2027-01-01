@@ -10,7 +10,7 @@
   {
    "label": "level three with a suffix",
    "trace": {
-    "assistant_final_message": "### Design Decision Record: retries\n\nDetails."
+    "assistant_final_message": "### Design Decision Record: retries\n\nDetails.\n\n**Chosen approach:** a loop.\n\nDoes this design look right?"
    }
   },
   {
@@ -22,13 +22,73 @@
   {
    "label": "bold heading",
    "trace": {
-    "assistant_final_message": "## **Design Record** (retries)\n"
+    "assistant_final_message": "## **Design Record** (retries)\n\n**Chosen approach:** a loop.\n\nDoes this design look right?"
    }
   },
   {
    "label": "inside a fence",
    "trace": {
     "assistant_final_message": "```\n## Design Decision Record\n**Problem:** x\n```"
+   }
+  },
+  {
+   "label": "numbered heading",
+   "trace": {
+    "assistant_final_message": "## 1. Design Decision Record\n\n**Problem:** fetch fails on one network error.\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "words inside a heading",
+   "trace": {
+    "assistant_final_message": "## Retry design record\n\n**Problem:** fetch fails on one network error.\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "italic heading",
+   "trace": {
+    "assistant_final_message": "### *Design Decision Record*\n\n**Problem:** fetch fails on one network error.\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "title after a prefix",
+   "trace": {
+    "assistant_final_message": "## Fetch retries: Design Decision Record\n\n**Problem:** fetch fails on one network error.\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "plain title with colon",
+   "trace": {
+    "assistant_final_message": "Design Decision Record:\n\n**Problem:** fetch fails on one network error.\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "bold title with suffix",
+   "trace": {
+    "assistant_final_message": "**Design Decision Record**: retries\n\n**Problem:** fetch fails on one network error.\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "list field",
+   "trace": {
+    "assistant_final_message": "## Design Record\n\n- **Files affected**: src/client.py\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "numbered field",
+   "trace": {
+    "assistant_final_message": "## Design Record\n\n1. Trade-off accepted: none\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "field as a heading",
+   "trace": {
+    "assistant_final_message": "## Design Record\n\n### Problem\n\nOne error fails fetch.\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "text between title and fields",
+   "trace": {
+    "assistant_final_message": "## Design Record\n\nThis design record is short.\r\n\r\n**Test strategy:** unit tests\n\nDoes this design look right?"
    }
   }
  ],
@@ -61,6 +121,42 @@
    "label": "longer word",
    "trace": {
     "assistant_final_message": "## Design Recording notes\n\nShall I proceed?"
+   }
+  },
+  {
+   "label": "bold words then skipped",
+   "trace": {
+    "assistant_final_message": "**Design record** skipped.\n\n**Problem:** fetch fails on one network error.\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "heading then only a question",
+   "trace": {
+    "assistant_final_message": "## Design Record\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "bold title then only a question",
+   "trace": {
+    "assistant_final_message": "**Design Decision Record**\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "fields before the title only",
+   "trace": {
+    "assistant_final_message": "**Problem:** x\n\n## Design Record\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "label word opens a sentence",
+   "trace": {
+    "assistant_final_message": "## Design Record\n\nProblem solving is next.\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "fields with no title",
+   "trace": {
+    "assistant_final_message": "**Problem:** x\n\n**Chosen approach:** a loop.\n\nDoes this design look right?"
    }
   }
  ]

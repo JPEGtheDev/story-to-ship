@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: finishing-branch-autosquash-abort-on-conflict
-context:
-  scaffold_script: scaffold.sh

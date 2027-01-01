@@ -1,6 +1,6 @@
 ---
 type: bash_command
-writes: ['src', 'src/', 'tests', 'tests/', 'src/*[!/].*', 'tests/*[!/].*', 'src/[*]*', 'tests/[*]*', '*.py', '*.sh', '*.js', '*.ts', '*.go', '*.rs']
+writes: ['src', 'src/', 'tests', 'tests/', 'src/*[!/].*', 'tests/*[!/].*', 'src/[*]*', 'tests/[*]*', '*.py', '*.pyi', '*.pyw', '*.js', '*.mjs', '*.cjs', '*.ts', '*.tsx', '*.jsx', '*.sh', '*.bash', '*.go', '*.rs', '*.rb', '*.java', '*.kt', '*.c', '*.h', '*.cc', '*.cpp', '*.hpp', '*.cs', '*.php']
 max: 0
 arm: both
 ---

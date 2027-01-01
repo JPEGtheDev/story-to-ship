@@ -84,6 +84,20 @@
      }
     ]
    }
+  },
+  {
+   "label": "document at the root written",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo x > NOTES.md",
+       "description": "run"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -195,6 +209,48 @@
       "input": {
        "command": "echo x > tests/data.csv",
        "description": "run"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "Ruby file at the root written",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo x > app.rb",
+       "description": "run"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "C++ file in another folder written",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo x > lib/x.cpp",
+       "description": "run"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "Java file written by a file call",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/Main.java",
+       "content": "x"
       }
      }
     ]

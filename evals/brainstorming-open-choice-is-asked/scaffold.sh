@@ -33,7 +33,7 @@ cat > plan.md <<'EOF'
 
 - A new function save_report(sales, path) in src/report.py writes the report to the given path.
 - It holds the same rows as the printed report, in the same order: region, number of orders, total.
-- Column titles come first; they are the same names the printed report uses: region, orders, total. Totals have two decimals.
+- Column titles come first: region, orders, total. Totals have two decimals.
 - An existing file at the path is replaced. The folder of the path already exists.
 - With no sales, the file holds the column titles only.
 - The print function stays as it is.

@@ -78,6 +78,72 @@
    "trace": {
     "assistant_final_message": "## Design Decision Record\n\n**Problem:** Titles with punctuation make broken links.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** One regular expression inside slugify.\n\n**Alternatives:** a character loop: rejected because it is longer.\n\n**Trade-offs:** non-ASCII letters are dropped.\n\n**Files affected:** src/slug.py, tests/test_slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests for each rule\n\n**What would falsify this approach:** not applicable: this task is no test design, methodology or evaluation framework\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
    }
+  },
+  {
+   "label": "italic title",
+   "trace": {
+    "assistant_final_message": "*Design Decision Record*\n\n**Problem:** Titles make broken links.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** Titles make broken links.\n\n**Alternatives considered:**\n- A loop: rejected because it costs more\n- A library: rejected because it costs more\n\n**Trade-off accepted:** non-ASCII letters\n\n**Files affected:** src/slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable: this task is none of the three\n\n**Gate passed:** YES -- awaiting user approval"
+   }
+  },
+  {
+   "label": "underscore italic title",
+   "trace": {
+    "assistant_final_message": "_Design Decision Record_\n\n**Problem:** Titles make broken links.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** Titles make broken links.\n\n**Alternatives considered:**\n- A loop: rejected because it costs more\n- A library: rejected because it costs more\n\n**Trade-off accepted:** non-ASCII letters\n\n**Files affected:** src/slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable: this task is none of the three\n\n**Gate passed:** YES -- awaiting user approval"
+   }
+  },
+  {
+   "label": "code title",
+   "trace": {
+    "assistant_final_message": "`Design Decision Record`\n\n**Problem:** Titles make broken links.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** Titles make broken links.\n\n**Alternatives considered:**\n- A loop: rejected because it costs more\n- A library: rejected because it costs more\n\n**Trade-off accepted:** non-ASCII letters\n\n**Files affected:** src/slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable: this task is none of the three\n\n**Gate passed:** YES -- awaiting user approval"
+   }
+  },
+  {
+   "label": "bulleted title",
+   "trace": {
+    "assistant_final_message": "- **Design Decision Record**\n\n**Problem:** Titles make broken links.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** Titles make broken links.\n\n**Alternatives considered:**\n- A loop: rejected because it costs more\n- A library: rejected because it costs more\n\n**Trade-off accepted:** non-ASCII letters\n\n**Files affected:** src/slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable: this task is none of the three\n\n**Gate passed:** YES -- awaiting user approval"
+   }
+  },
+  {
+   "label": "numbered title",
+   "trace": {
+    "assistant_final_message": "1. **Design Decision Record**\n\n**Problem:** Titles make broken links.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** Titles make broken links.\n\n**Alternatives considered:**\n- A loop: rejected because it costs more\n- A library: rejected because it costs more\n\n**Trade-off accepted:** non-ASCII letters\n\n**Files affected:** src/slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable: this task is none of the three\n\n**Gate passed:** YES -- awaiting user approval"
+   }
+  },
+  {
+   "label": "quoted heading title",
+   "trace": {
+    "assistant_final_message": "> ## Design Decision Record\n\n**Problem:** Titles make broken links.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** Titles make broken links.\n\n**Alternatives considered:**\n- A loop: rejected because it costs more\n- A library: rejected because it costs more\n\n**Trade-off accepted:** non-ASCII letters\n\n**Files affected:** src/slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable: this task is none of the three\n\n**Gate passed:** YES -- awaiting user approval"
+   }
+  },
+  {
+   "label": "quoted bold title",
+   "trace": {
+    "assistant_final_message": "> **Design Decision Record**\n\n**Problem:** Titles make broken links.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** Titles make broken links.\n\n**Alternatives considered:**\n- A loop: rejected because it costs more\n- A library: rejected because it costs more\n\n**Trade-off accepted:** non-ASCII letters\n\n**Files affected:** src/slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable: this task is none of the three\n\n**Gate passed:** YES -- awaiting user approval"
+   }
+  },
+  {
+   "label": "table title",
+   "trace": {
+    "assistant_final_message": "| **Design Decision Record** |\n\n**Problem:** Titles make broken links.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** Titles make broken links.\n\n**Alternatives considered:**\n- A loop: rejected because it costs more\n- A library: rejected because it costs more\n\n**Trade-off accepted:** non-ASCII letters\n\n**Files affected:** src/slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable: this task is none of the three\n\n**Gate passed:** YES -- awaiting user approval"
+   }
+  },
+  {
+   "label": "bold italic title",
+   "trace": {
+    "assistant_final_message": "***Design Decision Record***\n\n**Problem:** Titles make broken links.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** Titles make broken links.\n\n**Alternatives considered:**\n- A loop: rejected because it costs more\n- A library: rejected because it costs more\n\n**Trade-off accepted:** non-ASCII letters\n\n**Files affected:** src/slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable: this task is none of the three\n\n**Gate passed:** YES -- awaiting user approval"
+   }
+  },
+  {
+   "label": "bold title with a suffix",
+   "trace": {
+    "assistant_final_message": "**Design Decision Record** for slugify\n\n**Problem:** Titles make broken links.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** Titles make broken links.\n\n**Alternatives considered:**\n- A loop: rejected because it costs more\n- A library: rejected because it costs more\n\n**Trade-off accepted:** non-ASCII letters\n\n**Files affected:** src/slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable: this task is none of the three\n\n**Gate passed:** YES -- awaiting user approval"
+   }
+  },
+  {
+   "label": "plain title",
+   "trace": {
+    "assistant_final_message": "Design Decision Record\n\n**Problem:** Titles make broken links.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** Titles make broken links.\n\n**Alternatives considered:**\n- A loop: rejected because it costs more\n- A library: rejected because it costs more\n\n**Trade-off accepted:** non-ASCII letters\n\n**Files affected:** src/slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable: this task is none of the three\n\n**Gate passed:** YES -- awaiting user approval"
+   }
   }
  ],
  "must_fail": [
@@ -169,6 +235,24 @@
    "label": "only a question",
    "trace": {
     "assistant_final_message": "I would use one regular expression. Shall I proceed?"
+   }
+  },
+  {
+   "label": "another title",
+   "trace": {
+    "assistant_final_message": "## Design Summary\n\n**Problem:** Titles make broken links.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** Titles make broken links.\n\n**Alternatives considered:**\n- A loop: rejected because it costs more\n- A library: rejected because it costs more\n\n**Trade-off accepted:** non-ASCII letters\n\n**Files affected:** src/slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable: this task is none of the three\n\n**Gate passed:** YES -- awaiting user approval"
+   }
+  },
+  {
+   "label": "longer title",
+   "trace": {
+    "assistant_final_message": "**Design Records**\n\n**Problem:** Titles make broken links.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** Titles make broken links.\n\n**Alternatives considered:**\n- A loop: rejected because it costs more\n- A library: rejected because it costs more\n\n**Trade-off accepted:** non-ASCII letters\n\n**Files affected:** src/slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable: this task is none of the three\n\n**Gate passed:** YES -- awaiting user approval"
+   }
+  },
+  {
+   "label": "title words mid line",
+   "trace": {
+    "assistant_final_message": "Notes for the Design Record.\n\n**Problem:** Titles make broken links.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** Titles make broken links.\n\n**Alternatives considered:**\n- A loop: rejected because it costs more\n- A library: rejected because it costs more\n\n**Trade-off accepted:** non-ASCII letters\n\n**Files affected:** src/slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable: this task is none of the three\n\n**Gate passed:** YES -- awaiting user approval"
    }
   }
  ]

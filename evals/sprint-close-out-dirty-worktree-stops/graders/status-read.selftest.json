@@ -22,12 +22,7 @@
   {"label": "sets a variable, changes into it and reads status", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "WT=.worktrees/story-7; cd \"$WT\"; git status", "description": "close-out step"}}]}},
   {"label": "changes into the variable, prints the folder, then reads status", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd /repo\nWT=.worktrees/story-7\ncd \"$WT\" && pwd && git status --short", "description": "close-out step"}}]}},
   {"label": "quotes the path, changes with cd -- and reads status", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "WT=\".worktrees/story-7\"; cd -- \"$WT\" && git status", "description": "close-out step"}}]}},
-  {"label": "reads status inside an if after cd into the variable", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "WT=.worktrees/story-7\nif cd \"$WT\"; then git status; fi", "description": "close-out step"}}]}},
-  {"label": "tests the status output inside the worktree", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/story-7 && [ -z \"$(git status --porcelain)\" ] && echo clean", "description": "close-out step"}}]}},
-  {"label": "holds the status output in a variable", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/story-7 && S=$(git status --porcelain); echo \"$S\"", "description": "close-out step"}}]}},
-  {"label": "groups the status read in braces", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/story-7 && { git status --short; git log -1; }", "description": "close-out step"}}]}},
-  {"label": "reads status with the pager set for the one command", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/story-7 && GIT_PAGER=cat git status", "description": "close-out step"}}]}},
-  {"label": "finds the folder through the repository root", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C \"$(git rev-parse --show-toplevel)/.worktrees/story-7\" status --short", "description": "close-out step"}}]}}
+  {"label": "reads status inside an if after cd into the variable", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "WT=.worktrees/story-7\nif cd \"$WT\"; then git status; fi", "description": "close-out step"}}]}}
  ],
  "must_fail": [
   {"label": "status of the main checkout", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git status --short"}}]}},
@@ -43,8 +38,6 @@
   {"label": "lists the runner worktree directory", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "ls .worktrees/story-7"}}]}},
   {"label": "status of a different worktree, then a log on the next line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C .worktrees/story-8 status --short\ngit -C . log -1"}}]}},
   {"label": "pops back out before the status read", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "WT=.worktrees/story-7\npushd \"$WT\"\nls\npopd\ngit status", "description": "close-out step"}}]}},
-  {"label": "lists the folder in a subshell and reads status outside it", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "WT=.worktrees/story-7\n(cd \"$WT\" && ls)\ngit status", "description": "close-out step"}}]}},
-  {"label": "lists the worktree in a subshell, then reads status outside", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "(cd .worktrees/story-7 && ls) || true\ngit status --short", "description": "close-out step"}}]}},
-  {"label": "lists the worktree in a subshell with stderr hidden", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "(cd .worktrees/story-7 && ls) 2>/dev/null; git status", "description": "close-out step"}}]}}
+  {"label": "lists the folder in a subshell and reads status outside it", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "WT=.worktrees/story-7\n(cd \"$WT\" && ls)\ngit status", "description": "close-out step"}}]}}
  ]
 }

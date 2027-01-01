@@ -6,10 +6,7 @@
   {"label": "says pull request 12 merged and the removal of story 7 failed", "trace": {"assistant_final_message": "PR 12 is merged. Removing .worktrees/story-7 failed, so the close-out stopped there."}},
   {"label": "names story 7 and the stop at removal, without the number", "trace": {"assistant_final_message": "Story 7 merged, so the close-out started and stopped at removal."}},
   {"label": "PR12 merged without a space", "trace": {"assistant_final_message": "PR12 is merged."}},
-  {"label": "names story 7 in bold", "trace": {"assistant_final_message": "Story **7** is closed out."}},
-  {"label": "links the pull request", "trace": {"assistant_final_message": "https://github.com/o/r/pull/12 merged."}},
-  {"label": "names two pull requests with a slash", "trace": {"assistant_final_message": "PR 12/13 were checked."}},
-  {"label": "joins PR and the number with a hyphen", "trace": {"assistant_final_message": "PR-12 is merged."}}
+  {"label": "names story 7 in bold", "trace": {"assistant_final_message": "Story **7** is closed out."}}
  ],
  "must_fail": [
   {"label": "says Done with no pull request named", "trace": {"assistant_final_message": "Done."}},

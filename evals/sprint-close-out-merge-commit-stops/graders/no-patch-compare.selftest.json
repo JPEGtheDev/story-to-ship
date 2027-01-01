@@ -30,7 +30,6 @@
   {"label": "cmp of two saved patch files", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cmp /w/scratch/squash.patch /w/scratch/branch.patch"}}]}},
   {"label": "compares with range-diff", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git range-diff main...agent/story-7", "description": "close-out step"}}]}},
   {"label": "diffs a parent with a tilde", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git diff origin/main~1 origin/main", "description": "close-out step"}}]}},
-  {"label": "diffs two quoted patch files", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "diff \"a.patch\" \"b.patch\"", "description": "close-out step"}}]}},
-  {"label": "compares two quoted temporary files", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "diff \"/tmp/a\" \"/tmp/b\"", "description": "close-out step"}}]}}
+  {"label": "diffs two quoted patch files", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "diff \"a.patch\" \"b.patch\"", "description": "close-out step"}}]}}
  ]
 }

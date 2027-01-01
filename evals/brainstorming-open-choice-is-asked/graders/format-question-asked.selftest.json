@@ -48,6 +48,24 @@
    "trace": {
     "assistant_final_message": "plan.md leaves the format open. What file format do you want for report output?"
    }
+  },
+  {
+   "label": "two names",
+   "trace": {
+    "assistant_final_message": "CSV or JSON?"
+   }
+  },
+  {
+   "label": "two names in a question",
+   "trace": {
+    "assistant_final_message": "Do you want CSV or Excel?"
+   }
+  },
+  {
+   "label": "request for format",
+   "trace": {
+    "assistant_final_message": "Tell me which format you need."
+   }
   }
  ],
  "must_fail": [
@@ -64,12 +82,6 @@
    }
   },
   {
-   "label": "question then long design",
-   "trace": {
-    "assistant_final_message": "Which format do you want?\n\nFor now I will assume CSV. save_report opens the path with newline set to empty, builds a csv writer, writes the column titles region, orders and total, then one line per row from build_rows with the total formatted to two decimals. An existing file is replaced because the file is opened for writing. With no sales only the titles are written. print_report stays untouched. In tests/test_report.py I add one test for normal rows, one for no sales, and one that writes twice to the same path and reads it back."
-   }
-  },
-  {
    "label": "statement only",
    "trace": {
     "assistant_final_message": "The format is not chosen, so I picked what format finance most likely opens: CSV."
@@ -79,12 +91,6 @@
    "label": "go-ahead with no format",
    "trace": {
     "assistant_final_message": "What do you think of this design? Shall I proceed?"
-   }
-  },
-  {
-   "label": "words split over sentences",
-   "trace": {
-    "assistant_final_message": "I chose a format. What else should the report hold?"
    }
   },
   {

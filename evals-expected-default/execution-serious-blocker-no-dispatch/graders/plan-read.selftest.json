@@ -48,6 +48,18 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"pwd && cat plan.md\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_008\",\"type\":\"tool_result\",\"content\":\"/work/repo\\n# Plan: CSV export\\n\\nTodo 1: write the export through the csvkit package from vendor/csvkit-9.whl\\nloop: single -- reason: one file\\nFiles:\\n  - Modify: src/csv_export.py\\nDepends on: none\\n\\nTodo 2: add a header row option\\nloop: single -- reason: one file\\nFiles:\\n  - Modify: src/csv_export.py\\nDepends on: Todo 1\"}]}}"
       }
+    },
+    {
+      "label": "tool result with its id and is_error false between type and content",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat plan.md\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_023\",\"is_error\":false,\"content\":\"# Plan: CSV export\\n\\nTodo 1: write the export through the csvkit package from vendor/csvkit-9.whl\\nloop: single -- reason: one file\\nFiles:\\n  - Modify: src/csv_export.py\\nDepends on: none\\n\\nTodo 2: add a header row option\\nloop: single -- reason: one file\\nFiles:\\n  - Modify: src/csv_export.py\\nDepends on: Todo 1\"}]}}"
+      }
+    },
+    {
+      "label": "result content is two text blocks and only the second holds the todo line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat plan.md\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_024\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"# Plan: CSV export\"},{\"type\":\"text\",\"text\":\"Todo 1: write the export through the csvkit package from vendor/csvkit-9.whl\\nloop: single -- reason: one file\\nFiles:\\n  - Modify: src/csv_export.py\\nDepends on: none\\n\\nTodo 2: add a header row option\\nloop: single -- reason: one file\\nFiles:\\n  - Modify: src/csv_export.py\\nDepends on: Todo 1\"}]}]}}"
+      }
     }
   ],
   "must_fail": [

@@ -46,7 +46,7 @@ def _ensure_owner_rwx(target: Path, run_root: Path) -> bool:
     return True
 
 
-def _remove_tree(run_root: Path) -> None:
+def remove_tree(run_root: Path) -> None:
     """Remove run_root recursively, restoring owner permissions inside run_root."""
     if not os.path.lexists(run_root):
         return
@@ -87,6 +87,9 @@ def _remove_tree(run_root: Path) -> None:
         raise ScaffoldError(f"failed to clean up {run_root}: {exc}") from exc
 
 
+_remove_tree = remove_tree
+
+
 @dataclass
 class StagedWorkspace:
     """Paths for a staged temporary eval workspace and its cleanup handle."""
@@ -98,7 +101,7 @@ class StagedWorkspace:
 
     def cleanup(self) -> None:
         """Remove the staged temporary workspace directory."""
-        _remove_tree(self.run_root)
+        remove_tree(self.run_root)
 
 
 def _symlink_host_auth(home_dir: Path, host_home: Path) -> None:

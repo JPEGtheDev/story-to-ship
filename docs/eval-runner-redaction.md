@@ -24,20 +24,47 @@ what the runner writes and prints.
 | Saved run, `checkpoint.jsonl` (start records and finished records) | Structured data |
 | `checkpoint.meta.json` | Structured data, on the saved configuration (`fingerprint`) |
 | `aggregate-report.json` | Structured data |
+| Exported run JSON | Structured data |
+| `manifest.json` | Structured data |
+| `export` and `verify` CLI output, errors and notices | Free text with ASCII replacement |
 | Printed table | Free text |
 | Runner error lines, notices and argument parser output | Free text |
 | `eval_audit` output | Free text |
 | `grader_selftest` output | Free text |
+| `trace_extractor` output (Markdown transcripts, summaries, and errors) | Free text, plus host home directory paths |
+| `trace_extractor` argument parser output | Free text |
+| `skill_transfer` output (summaries, errors, argument parser output, and JSON report) | Free text on streams and errors; free text on every JSON string and key |
 | Uncaught tracebacks, chained exceptions included | Free text |
 | Error for a process supervisor that ends without a result | Free text |
 
-The traceback hook is installed when the runner, `eval_audit` or
-`grader_selftest` runs as a program. If the hook cannot redact a traceback, it
-prints a fixed line and withholds the traceback.
+Manifest sealing refuses artifact filenames that contain secrets instead of
+redacting inside `manifest.json`.
+
+The traceback hook is installed when the runner, `export`, `eval_audit`,
+`grader_selftest`, `trace_extractor` or `skill_transfer` runs as a program. If
+the hook cannot redact a traceback, it prints a fixed line and withholds the
+traceback.
 
 The free-text rule replaces environment secrets and key formats. The
 structured data rule hides values by field name. It also applies the free-text
 rule to the strings it keeps.
+
+### Trace extraction and transfer verification
+
+`trace_extractor` writes pure-ASCII Markdown from raw OpenCode JSON Lines (JSONL)
+streams or canonical traces. After applying the free-text rule, it replaces
+configured or process host home directory paths (including JSON-escaped slash
+forms) and generic `/home/<user>` or `/Users/<user>` prefixes with `[REDACTED]`.
+When a trace carries a provider Hypertext Transfer Protocol (HTTP) error event
+or `http_error` record, `trace_extractor` withholds non-blank message, trace
+text, tool outputs, and tool inputs, keeping only the sanitized error status,
+type, and message.
+
+`skill_transfer` writes trial Markdown transcripts through `trace_extractor`,
+applies the free-text rule to every string and dictionary key in its
+`--output-json` report, passes command-line interface summaries and error lines
+through the free-text redaction rule (`redact_text`) before pure-ASCII
+conversion, and wraps argument-parser output in `RedactingStream`.
 
 ## Structured data
 
@@ -113,6 +140,10 @@ This is an example id that stays readable.
 Snapshot file map:
 
 `files`
+
+Export and manifest:
+
+`scored`, `algorithm`, `entries`, `file`, `sha256`, `manifest_sha256`
 
 ### Keys that are ids
 

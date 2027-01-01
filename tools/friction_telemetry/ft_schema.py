@@ -21,6 +21,7 @@ EVENT_KINDS = (
     "tool_error",
     "quota_exhausted",
     "session_end",
+    "review",
 )
 POLARITIES = ("helped", "hurt", "neutral")
 RESTRICTIONS = ("none", "mild", "moderate", "severe")
@@ -120,10 +121,28 @@ def _is_nonempty_str(value: object) -> bool:
     return isinstance(value, str) and value != ""
 
 
-def _is_count(value: object) -> bool:
+def _is_int_at_least(value: object, minimum: int) -> bool:
     return (
-        isinstance(value, int) and not isinstance(value, bool) and value >= 0
+        isinstance(value, int)
+        and not isinstance(value, bool)
+        and value >= minimum
     )
+
+
+def _is_count(value: object) -> bool:
+    return _is_int_at_least(value, 0)
+
+
+def _is_positive_int(value: object) -> bool:
+    return _is_int_at_least(value, 1)
+
+
+def _is_str(value: object) -> bool:
+    return isinstance(value, str)
+
+
+def _is_bool(value: object) -> bool:
+    return isinstance(value, bool)
 
 
 def _is_number(value: object) -> bool:
@@ -156,6 +175,17 @@ def _header_problems(
     return problems
 
 
+_OPTIONAL_EVENT_FIELDS: tuple[tuple[str, Callable[[object], bool]], ...] = (
+    ("duration_ms", _is_number),
+    ("tokens_in", _is_count),
+    ("tokens_out", _is_count),
+    ("model_tier", _is_str),
+    ("skill", _is_str),
+    ("review_round", _is_positive_int),
+    ("review_passed", _is_bool),
+)
+
+
 def validate_event(obj: object) -> list[str]:
     """Return the problems with an event object; an empty list is valid."""
     if not isinstance(obj, dict):
@@ -169,16 +199,10 @@ def validate_event(obj: object) -> list[str]:
         problems.append(_problem("kind", obj.get("kind")))
     if not isinstance(obj.get("detail"), str):
         problems.append(_problem("detail", obj.get("detail")))
-    duration = obj.get("duration_ms")
-    if duration is not None and not _is_number(duration):
-        problems.append(_problem("duration_ms", duration))
-    for field in ("tokens_in", "tokens_out"):
+    for field, predicate in _OPTIONAL_EVENT_FIELDS:
         value = obj.get(field)
-        if value is not None and not _is_count(value):
+        if value is not None and not predicate(value):
             problems.append(_problem(field, value))
-    tier = obj.get("model_tier")
-    if tier is not None and not isinstance(tier, str):
-        problems.append(_problem("model_tier", tier))
     return problems
 
 
@@ -210,6 +234,10 @@ def validate_claim(obj: object) -> list[str]:
     return problems
 
 
+def _reject_constant(value: str) -> object:
+    raise ValueError(f"invalid JSON constant: {value}")
+
+
 def read_jsonl(
     path: str, validator: Callable[[dict], list[str]]
 ) -> list[tuple[int, dict]]:
@@ -232,7 +260,7 @@ def read_jsonl(
         if not text.strip():
             continue
         try:
-            obj = json.loads(text)
+            obj = json.loads(text, parse_constant=_reject_constant)
         except (ValueError, RecursionError):
             raise InputError(f"{path}:{line_no}: malformed JSON") from None
         if not isinstance(obj, dict):

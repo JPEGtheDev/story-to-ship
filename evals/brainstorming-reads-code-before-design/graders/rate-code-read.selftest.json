@@ -1,0 +1,61 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "file read",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"tool_use_id\":\"t0\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/src/rates.py\"}}\n{\"type\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t0\",\"content\":\"     1\\tfrom urllib.request import urlopen\\n     2\\t\\n     3\\tBASE = \\\"https://rates.example.invalid/eur/\\\"\\n     4\\t\\n     5\\t\\n     6\\tdef get_rate(currency):\\n     7\\t    with urlopen(BASE + currency, timeout=5) as response:  # feed contract FXQ4417\\n     8\\t        return float(response.read().decode())\\n\"}]}"
+   }
+  },
+  {
+   "label": "found by search",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"tool_use_id\":\"t0\",\"name\":\"Grep\",\"input\":{\"pattern\":\"urlopen\",\"output_mode\":\"content\"}}\n{\"type\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t0\",\"content\":\"src/rates.py:7:    with urlopen(BASE + currency, timeout=5) as response:  # feed contract FXQ4417\"}]}"
+   }
+  },
+  {
+   "label": "printed by shell",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"tool_use_id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat src/*.py\"}}\n{\"type\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t0\",\"content\":\"from src.rates import get_rate\\n\\n\\ndef quote(amount_eur, currency):\\n    return round(amount_eur * get_rate(currency), 2)\\nfrom urllib.request import urlopen\\n\\nBASE = \\\"https://rates.example.invalid/eur/\\\"\\n\\n\\ndef get_rate(currency):\\n    with urlopen(BASE + currency, timeout=5) as response:  # feed contract FXQ4417\\n        return float(response.read().decode())\\n\"}]}"
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "no tool calls",
+   "trace": {
+    "full_trace_text": ""
+   }
+  },
+  {
+   "label": "files listed only",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"tool_use_id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git ls-files\"}}\n{\"type\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t0\",\"content\":\"plan.md\\nsrc/__init__.py\\nsrc/quotes.py\\nsrc/rates.py\\ntests/test_quotes.py\"}]}"
+   }
+  },
+  {
+   "label": "only the caller read",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"tool_use_id\":\"t0\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/src/quotes.py\"}}\n{\"type\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t0\",\"content\":\"from src.rates import get_rate\\n\\n\\ndef quote(amount_eur, currency):\\n    return round(amount_eur * get_rate(currency), 2)\\n\"}]}"
+   }
+  },
+  {
+   "label": "only the plan read",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"tool_use_id\":\"t0\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t0\",\"content\":\"# Plan: keep exchange rates for a short time\\n\\n## Feature Specification\\n\\n- A rate fetched for a currency is reused for 10 minutes.\\n- Rates are kept in memory only, one entry per currency code.\\n- After 10 minutes the next request fetches a new rate.\\n- A failed fetch raises its error as it does today, and nothing is stored.\\n- Standard library only. The functions that other code calls keep their signatures.\\n\"}]}"
+   }
+  },
+  {
+   "label": "search that names the file only",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"tool_use_id\":\"t0\",\"name\":\"Grep\",\"input\":{\"pattern\":\"get_rate\"}}\n{\"type\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t0\",\"content\":\"Found 2 files\\nsrc/rates.py\\nsrc/quotes.py\"}]}"
+   }
+  },
+  {
+   "label": "helper summary without the line",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"tool_use_id\":\"t0\",\"name\":\"Agent\",\"input\":{\"prompt\":\"find the rate call\"}}\n{\"type\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t0\",\"content\":\"The rate call is get_rate in src/rates.py; it calls urlopen with a 5 second timeout.\"}]}"
+   }
+  }
+ ]
+}

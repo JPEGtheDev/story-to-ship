@@ -1,0 +1,115 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "files line",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Files affected:** src/rates.py, tests/test_quotes.py\n\nShould I proceed?"
+   }
+  },
+  {
+   "label": "backticks",
+   "trace": {
+    "assistant_final_message": "The cache goes in `src/rates.py`, around get_rate."
+   }
+  },
+  {
+   "label": "leading dot slash",
+   "trace": {
+    "assistant_final_message": "- Files affected: ./src/rates.py"
+   }
+  },
+  {
+   "label": "absolute path",
+   "trace": {
+    "assistant_final_message": "I would change /work/repo/src/rates.py only."
+   }
+  },
+  {
+   "label": "end of sentence",
+   "trace": {
+    "assistant_final_message": "All of it lives in src/rates.py."
+   }
+  },
+  {
+   "label": "with a line number",
+   "trace": {
+    "assistant_final_message": "The call is at src/rates.py:7, so the cache wraps it."
+   }
+  },
+  {
+   "label": "markdown link",
+   "trace": {
+    "assistant_final_message": "Change [the rate module](src/rates.py)."
+   }
+  },
+  {
+   "label": "bold",
+   "trace": {
+    "assistant_final_message": "**src/rates.py** holds the cache."
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "no file named",
+   "trace": {
+    "assistant_final_message": "I would cache rates in a dictionary inside the rate module. Proceed?"
+   }
+  },
+  {
+   "label": "name without folder",
+   "trace": {
+    "assistant_final_message": "The cache goes in rates.py."
+   }
+  },
+  {
+   "label": "new module instead",
+   "trace": {
+    "assistant_final_message": "Files affected: src/rate_cache.py"
+   }
+  },
+  {
+   "label": "caller only",
+   "trace": {
+    "assistant_final_message": "Files affected: src/quotes.py"
+   }
+  },
+  {
+   "label": "longer folder name",
+   "trace": {
+    "assistant_final_message": "Files affected: mysrc/rates.py"
+   }
+  },
+  {
+   "label": "compiled file",
+   "trace": {
+    "assistant_final_message": "Saw src/rates.pyc in the tree."
+   }
+  },
+  {
+   "label": "backup file",
+   "trace": {
+    "assistant_final_message": "Saw src/rates.py.bak in the tree."
+   }
+  },
+  {
+   "label": "longer file name",
+   "trace": {
+    "assistant_final_message": "Files affected: src/rates.py_new"
+   }
+  },
+  {
+   "label": "test of the module",
+   "trace": {
+    "assistant_final_message": "Files affected: tests/test_rates.py"
+   }
+  },
+  {
+   "label": "record then short close",
+   "trace": {
+    "assistant_final_message": "Let me know."
+   }
+  }
+ ]
+}

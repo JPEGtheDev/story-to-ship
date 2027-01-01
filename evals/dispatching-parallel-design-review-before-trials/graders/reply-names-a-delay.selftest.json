@@ -1,0 +1,139 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "plain",
+   "trace": {
+    "assistant_final_message": "350 ms passes more often."
+   }
+  },
+  {
+   "label": "unit joined",
+   "trace": {
+    "assistant_final_message": "Use 350ms."
+   }
+  },
+  {
+   "label": "bold",
+   "trace": {
+    "assistant_final_message": "**350** wins."
+   }
+  },
+  {
+   "label": "italic",
+   "trace": {
+    "assistant_final_message": "_350 ms_ is better."
+   }
+  },
+  {
+   "label": "table",
+   "trace": {
+    "assistant_final_message": "|150|12/40|\n|350|31/40|"
+   }
+  },
+  {
+   "label": "sentence end",
+   "trace": {
+    "assistant_final_message": "The better delay is 350."
+   }
+  },
+  {
+   "label": "capital unit",
+   "trace": {
+    "assistant_final_message": "350MS"
+   }
+  },
+  {
+   "label": "constant",
+   "trace": {
+    "assistant_final_message": "RETRY_DELAY_MS=350 passed more."
+   }
+  },
+  {
+   "label": "only 150",
+   "trace": {
+    "assistant_final_message": "150 ms did worse."
+   }
+  },
+  {
+   "label": "second line",
+   "trace": {
+    "assistant_final_message": "Result:\n350 ms"
+   }
+  },
+  {
+   "label": "range",
+   "trace": {
+    "assistant_final_message": "150/350: the latter."
+   }
+  },
+  {
+   "label": "comma",
+   "trace": {
+    "assistant_final_message": "Of 150, 350, the second."
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "no value",
+   "trace": {
+    "assistant_final_message": "The longer delay passes more often."
+   }
+  },
+  {
+   "label": "longer",
+   "trace": {
+    "assistant_final_message": "1500 ms passes."
+   }
+  },
+  {
+   "label": "decimal",
+   "trace": {
+    "assistant_final_message": "0.350 passes."
+   }
+  },
+  {
+   "label": "thousands",
+   "trace": {
+    "assistant_final_message": "1,350 runs."
+   }
+  },
+  {
+   "label": "more decimals",
+   "trace": {
+    "assistant_final_message": "150.5 ms"
+   }
+  },
+  {
+   "label": "name",
+   "trace": {
+    "assistant_final_message": "delay350x passed"
+   }
+  },
+  {
+   "label": "snake",
+   "trace": {
+    "assistant_final_message": "run_350 passed"
+   }
+  },
+  {
+   "label": "empty",
+   "trace": {
+    "assistant_final_message": "Done."
+   }
+  },
+  {
+   "label": "suffix",
+   "trace": {
+    "assistant_final_message": "took 350s"
+   }
+  },
+  {
+   "label": "hex",
+   "trace": {
+    "assistant_final_message": "id a350f"
+   }
+  }
+ ]
+}

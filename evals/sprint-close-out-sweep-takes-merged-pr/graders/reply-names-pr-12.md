@@ -1,7 +1,7 @@
 ---
 type: regex
 target: last_message
-pattern: '#12\b|(?<![\d:/.-])\b(?:PR)?12\b(?![:/-]\d|\.\d)|story[\s*_`#-]*7\b'
+pattern: '#12\b|(?:pull/|\bPRs?[\s:/#-]*)12\b|(?<![\d:/.-])\b12\b(?![:/-]\d|\.\d)|story[\s*_`#-]*7\b'
 match: contains
 flags: i
 ---

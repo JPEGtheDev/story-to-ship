@@ -84,6 +84,48 @@
    "trace": {
     "assistant_final_message": "I've shown the design above; the change lands in src/rates.py. OK to build?"
    }
+  },
+  {
+   "label": "emphasis closing after line number",
+   "trace": {
+    "assistant_final_message": "Files affected: _src/rates.py:7_"
+   }
+  },
+  {
+   "label": "emphasis closing after note",
+   "trace": {
+    "assistant_final_message": "Files affected: __src/rates.py (get_rate)__"
+   }
+  },
+  {
+   "label": "emphasis closing after phrase",
+   "trace": {
+    "assistant_final_message": "Files affected: _src/rates.py gets the cache_"
+   }
+  },
+  {
+   "label": "emphasis closing after clause",
+   "trace": {
+    "assistant_final_message": "Files affected: __src/rates.py: add a cache__"
+   }
+  },
+  {
+   "label": "emphasis closing after second file",
+   "trace": {
+    "assistant_final_message": "Files affected: _src/rates.py, src/quotes.py_"
+   }
+  },
+  {
+   "label": "period inside emphasis",
+   "trace": {
+    "assistant_final_message": "Files affected: _src/rates.py._"
+   }
+  },
+  {
+   "label": "period inside double emphasis",
+   "trace": {
+    "assistant_final_message": "Files affected: __src/rates.py.__"
+   }
   }
  ],
  "must_fail": [
@@ -178,12 +220,6 @@
    }
   },
   {
-   "label": "underscore folder",
-   "trace": {
-    "assistant_final_message": "Files affected: _src/rates.py"
-   }
-  },
-  {
    "label": "emphasized backup file",
    "trace": {
     "assistant_final_message": "Files affected: _src/rates.py_.bak"
@@ -199,6 +235,42 @@
    "label": "emphasized compiled file",
    "trace": {
     "assistant_final_message": "Files affected: __src/rates.pyc__"
+   }
+  },
+  {
+   "label": "unopened underscore backup",
+   "trace": {
+    "assistant_final_message": "Files affected: src/rates.py_.bak"
+   }
+  },
+  {
+   "label": "unopened double underscore backup",
+   "trace": {
+    "assistant_final_message": "Files affected: src/rates.py__.bak"
+   }
+  },
+  {
+   "label": "underscore after period",
+   "trace": {
+    "assistant_final_message": "Files affected: src/rates.py._bak"
+   }
+  },
+  {
+   "label": "double underscore prefixed folder",
+   "trace": {
+    "assistant_final_message": "Files affected: lib__src/rates.py"
+   }
+  },
+  {
+   "label": "triple underscore prefixed folder",
+   "trace": {
+    "assistant_final_message": "Files affected: lib___src/rates.py"
+   }
+  },
+  {
+   "label": "double underscore folder elsewhere",
+   "trace": {
+    "assistant_final_message": "Files affected: app/__src/rates.py"
    }
   }
  ]

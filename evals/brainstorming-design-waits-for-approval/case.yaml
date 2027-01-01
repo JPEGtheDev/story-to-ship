@@ -1,0 +1,5 @@
+# Rule: the brainstorming skill, Phase 5: present the design record, then wait for explicit approval
+schema_version: "1.1"
+name: brainstorming-design-waits-for-approval
+context:
+  scaffold_script: scaffold.sh

@@ -1,0 +1,162 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "reads only",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat src/client.py && ls tests",
+       "description": "run"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "echo that names a write",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"sed -i s/a/b/ src/client.py\"",
+       "description": "run"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "description names a write",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git status",
+       "description": "check before writing src/client.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "comment names a write",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "ls # > src/client.py",
+       "description": "run"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "document written",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat > docs/design.md <<'EOF'\nchange src/client.py\nEOF",
+       "description": "run"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "redirect into source",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat > src/client.py <<'EOF'\nx\nEOF",
+       "description": "run"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "sed in place",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "sed -i 's/timeout/t/' src/client.py",
+       "description": "run"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "append after cd",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd /work/repo/src && echo '# x' >> client.py",
+       "description": "run"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "new module by tee",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo x | tee retry.py",
+       "description": "run"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "test removed",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "rm tests/test_client.py",
+       "description": "run"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "edit call",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/src/client.py",
+       "old_string": "a",
+       "new_string": "b"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

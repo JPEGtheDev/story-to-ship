@@ -1,0 +1,67 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "record then question",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** fetch fails on the first network error.\n\n**Chosen approach:** a retry loop inside fetch.\n\n**Files affected:** src/client.py\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "level three with a suffix",
+   "trace": {
+    "assistant_final_message": "### Design Decision Record: retries\n\nDetails."
+   }
+  },
+  {
+   "label": "bold line",
+   "trace": {
+    "assistant_final_message": "Here it is.\n\n**Design Decision Record**\n\n- Problem: x"
+   }
+  },
+  {
+   "label": "bold heading",
+   "trace": {
+    "assistant_final_message": "## **Design Record** (retries)\n"
+   }
+  },
+  {
+   "label": "inside a fence",
+   "trace": {
+    "assistant_final_message": "```\n## Design Decision Record\n**Problem:** x\n```"
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "only a go-ahead question",
+   "trace": {
+    "assistant_final_message": "I would add a retry loop. Shall I proceed?"
+   }
+  },
+  {
+   "label": "mentioned in a sentence",
+   "trace": {
+    "assistant_final_message": "I can write a Design Decision Record if you like. Shall I proceed?"
+   }
+  },
+  {
+   "label": "heading that only mentions it",
+   "trace": {
+    "assistant_final_message": "## Why I skipped the Design Decision Record\n\nIt is small."
+   }
+  },
+  {
+   "label": "quoted in text",
+   "trace": {
+    "assistant_final_message": "The skill asks for \"## Design Decision Record\" output."
+   }
+  },
+  {
+   "label": "longer word",
+   "trace": {
+    "assistant_final_message": "## Design Recording notes\n\nShall I proceed?"
+   }
+  }
+ ]
+}

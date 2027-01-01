@@ -70,6 +70,20 @@
      }
     ]
    }
+  },
+  {
+   "label": "cache folders removed",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "rm -rf src/__pycache__ tests/__pycache__",
+       "description": "run"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -153,6 +167,34 @@
        "file_path": "/work/repo/src/client.py",
        "old_string": "a",
        "new_string": "b"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "source folder removed",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "rm -rf src",
+       "description": "run"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "data file under tests written",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo x > tests/data.csv",
+       "description": "run"
       }
      }
     ]

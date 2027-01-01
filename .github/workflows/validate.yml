@@ -28,6 +28,11 @@ jobs:
           jq empty .claude-plugin/marketplace.json
           echo "[+] .claude-plugin/*.json are valid JSON"
 
+      - name: Validate Antigravity plugin packaging
+        run: |
+          bash tools/agy_dogfood/validate.sh --check-plugin --skip-diff
+          echo "[+] Antigravity plugin packaging is valid"
+
       - name: Shellcheck shell scripts
         run: |
           shellcheck hooks/session-start.sh
@@ -73,6 +78,11 @@ jobs:
           shellcheck tools/eval_runner/grader-audit.sh
           shellcheck tools/pr_title/check.sh
           shellcheck tools/pr_title/tests/run.sh
+          shellcheck tools/agy_dogfood/validate.sh
+          shellcheck tools/agy_dogfood/test-validate.sh
+          shellcheck tools/agy_dogfood/eval-translation.sh
+          shellcheck tools/agy_dogfood/test-eval-runner.sh
+          shellcheck tools/agy_dogfood/test-eval-grader.sh
           echo "[+] All shell scripts pass shellcheck"
 
       # Cap raised from 470 to 495 to fit the communication skill into the

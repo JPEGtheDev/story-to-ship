@@ -339,6 +339,60 @@ class ValidateEventTests(FrictionTelemetryTestCase):
         # Assert
         self.assertIn("event is not an object", problems)
 
+    def test_validate_event_review_fields_enforce_schema_contract(
+        self,
+    ) -> None:
+        cases: list[tuple[str, dict[str, object], list[str]]] = [
+            ("omitted_optional_fields", {}, []),
+            (
+                "valid_populated_fields",
+                {"skill": "testing", "review_round": 1, "review_passed": True},
+                [],
+            ),
+            (
+                "valid_empty_skill_round_two_failed",
+                {"skill": "", "review_round": 2, "review_passed": False},
+                [],
+            ),
+            (
+                "valid_null_fields",
+                {"skill": None, "review_round": None, "review_passed": None},
+                [],
+            ),
+        ]
+        invalid_fields: list[tuple[str, object]] = [
+            ("skill", 123),
+            ("review_round", True),
+            ("review_round", False),
+            ("review_round", 0),
+            ("review_round", -1),
+            ("review_round", 1.5),
+            ("review_round", "1"),
+            ("review_passed", 0),
+            ("review_passed", 1),
+            ("review_passed", "true"),
+            ("review_passed", []),
+        ]
+        for field, value in invalid_fields:
+            cases.append(
+                (
+                    f"invalid_{field}_{value!r}",
+                    {field: value},
+                    [f"{field}: bad value {value!r}"],
+                )
+            )
+        for label, fields, expected_problems in cases:
+            with self.subTest(case=label):
+                # Arrange
+                schema = self.schema()
+                event = valid_event()
+                event["kind"] = "review"
+                event.update(fields)
+                # Act
+                problems = schema.validate_event(event)
+                # Assert
+                self.assertEqual(problems, expected_problems)
+
 
 class ValidateClaimTests(FrictionTelemetryTestCase):
     def test_validate_claim_empty_evidence_list_is_valid(self) -> None:
@@ -744,6 +798,28 @@ class ReadJsonlTests(FrictionTelemetryTestCase):
         rows = schema.read_jsonl(path, self.accept_all)
         # Assert
         self.assertEqual(rows, [(1, {"a": 1})])
+
+    def test_read_jsonl_non_finite_literals_raise_malformed_json(
+        self,
+    ) -> None:
+        shapes = (
+            ("extra_field", b'\n   \n{"extra": %b}\n'),
+            ("nested_array", b'\n\n{"a": {"nested": [%b]}}\n'),
+        )
+        for token in ("Infinity", "-Infinity", "NaN"):
+            for shape, template in shapes:
+                with self.subTest(token=token, shape=shape):
+                    # Arrange
+                    schema = self.schema()
+                    payload = template % token.encode("ascii")
+                    path = self.write_bytes(
+                        f"non-finite-{shape}-{token}.jsonl", payload
+                    )
+                    expected_message = f"{path}:3: malformed JSON"
+                    # Act and Assert
+                    with self.assertRaises(schema.InputError) as ctx:
+                        schema.read_jsonl(path, self.accept_all)
+                    self.assertEqual(str(ctx.exception), expected_message)
 
 
 class ErrorTextTests(FrictionTelemetryTestCase):

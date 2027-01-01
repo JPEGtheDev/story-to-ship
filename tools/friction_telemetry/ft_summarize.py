@@ -8,11 +8,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 
 from ft_schema import (
     FRICTION_KINDS,
     POLARITIES,
     RESTRICTIONS,
+    InputError,
     error_text,
     parse_ts,
     read_jsonl,
@@ -36,6 +38,12 @@ COUNT_KINDS = (
     "quota_exhausted",
 )
 UNKNOWN_TIER = "unknown"
+DEFAULT_REVIEW_WINDOW = 20
+DEFAULT_REVIEW_FLOOR = 0.25
+REVIEW_DIMENSIONS = (
+    ("model_tier", "by_model_tier"),
+    ("skill", "by_skill"),
+)
 
 
 def add_parser(subparsers) -> argparse.ArgumentParser:
@@ -44,8 +52,19 @@ def add_parser(subparsers) -> argparse.ArgumentParser:
     )
     sub.add_argument("--events", required=True)
     sub.add_argument("--claims")
+    sub.add_argument("--window", type=int, default=DEFAULT_REVIEW_WINDOW)
+    sub.add_argument("--floor", type=float, default=DEFAULT_REVIEW_FLOOR)
     sub.add_argument("--json", action="store_true")
     return sub
+
+
+def _validate_args(args: argparse.Namespace) -> None:
+    if args.window < 1:
+        raise InputError("--window must be >= 1")
+    if not math.isfinite(args.floor) or not (0.0 <= args.floor <= 1.0):
+        raise InputError("--floor must be between 0.0 and 1.0")
+    if args.floor == 0.0:
+        args.floor = 0.0
 
 
 def _dedupe(events: list[dict]) -> list[dict]:
@@ -229,7 +248,132 @@ def _skill_text(name: str, skill: dict) -> list[str]:
     ]
 
 
-def _print_text(sessions: list[dict], skills: dict) -> None:
+def _round1_reviews(events: list[dict]) -> list[dict]:
+    """Return Round-1 review events sorted stably by timestamp."""
+    reviews = [
+        event
+        for event in events
+        if event["kind"] == "review"
+        and event.get("review_round") == 1
+        and isinstance(event.get("review_passed"), bool)
+    ]
+    return sorted(reviews, key=lambda event: parse_ts(event["ts"]))
+
+
+def _group_stats(events: list[dict], window: int, floor: float) -> dict:
+    recent = events[-window:]
+    window_count = len(recent)
+    passed_count = sum(1 for event in recent if event["review_passed"])
+    raw_rate = passed_count / window_count
+    cold_start = window_count < window
+    return {
+        "total_count": len(events),
+        "window_count": window_count,
+        "passed_count": passed_count,
+        "accept_rate": round(raw_rate, 4),
+        "cold_start": cold_start,
+        "alert": (not cold_start) and (raw_rate < floor),
+    }
+
+
+def _render_review_groups(
+    groups: dict[str, list[dict]], window: int, floor: float
+) -> dict[str, dict]:
+    return {
+        name: _group_stats(groups[name], window, floor)
+        for name in sorted(groups)
+    }
+
+
+def _group_review_events(
+    ordered: list[dict],
+) -> tuple[dict[str, list[dict]], dict[str, list[dict]]]:
+    tier_groups: dict[str, list[dict]] = {}
+    skill_groups: dict[str, list[dict]] = {}
+    for event in ordered:
+        tier = event.get("model_tier") or ""
+        skill = event.get("skill") or ""
+        if tier:
+            tier_groups.setdefault(tier, []).append(event)
+        if skill:
+            skill_groups.setdefault(skill, []).append(event)
+        if not tier and not skill:
+            tier_groups.setdefault(UNKNOWN_TIER, []).append(event)
+    return tier_groups, skill_groups
+
+
+def _calibration_alerts(reviews: dict, floor: float) -> list[dict]:
+    return [
+        {
+            "dimension": dimension,
+            "name": name,
+            "window_count": stats["window_count"],
+            "passed_count": stats["passed_count"],
+            "accept_rate": stats["accept_rate"],
+            "floor": floor,
+        }
+        for dimension, key in REVIEW_DIMENSIONS
+        for name, stats in reviews[key].items()
+        if stats["alert"]
+    ]
+
+
+def _summarize_reviews(
+    events: list[dict], window: int, floor: float
+) -> dict | None:
+    """Compute rolling Round-1 review accept rates and alerts, or None."""
+    ordered = _round1_reviews(events)
+    if not ordered:
+        return None
+    tier_groups, skill_groups = _group_review_events(ordered)
+    reviews: dict = {
+        "window": window,
+        "floor": floor,
+        "by_model_tier": _render_review_groups(tier_groups, window, floor),
+        "by_skill": _render_review_groups(skill_groups, window, floor),
+    }
+    reviews["calibration_alerts"] = _calibration_alerts(reviews, floor)
+    return reviews
+
+
+def _bool_text(value: bool) -> str:
+    return "true" if value else "false"
+
+
+def _calibration_alert_lines(alerts: list[dict]) -> list[str]:
+    lines = [f"calibration_alerts: {len(alerts)}"]
+    for item in alerts:
+        lines.append(
+            f"calibration_alert {item['dimension']}="
+            f"{error_text(item['name'])} "
+            f"accept_rate={item['accept_rate']} "
+            f"floor={item['floor']} "
+            f"window_count={item['window_count']} "
+            f"passed={item['passed_count']}"
+        )
+    return lines
+
+
+def _review_text(reviews: dict) -> list[str]:
+    lines = [f"reviews: window={reviews['window']} floor={reviews['floor']}"]
+    for dimension, key in REVIEW_DIMENSIONS:
+        for name, stats in reviews[key].items():
+            lines.append(
+                f"review {dimension} {error_text(name)} "
+                f"total={stats['total_count']} "
+                f"window_count={stats['window_count']} "
+                f"passed={stats['passed_count']} "
+                f"accept_rate={stats['accept_rate']} "
+                f"cold_start={_bool_text(stats['cold_start'])} "
+                f"alert={_bool_text(stats['alert'])}"
+            )
+    lines.extend(_calibration_alert_lines(reviews["calibration_alerts"]))
+    return lines
+
+
+def _print_text(
+    sessions: list[dict], skills: dict, reviews: dict | None
+) -> None:
     print(f"sessions: {len(sessions)}")
     for obj in sessions:
         for line in _session_text(obj):
@@ -238,10 +382,17 @@ def _print_text(sessions: list[dict], skills: dict) -> None:
     for name, skill in skills.items():
         for line in _skill_text(name, skill):
             print(line)
+    if reviews is not None:
+        for line in _review_text(reviews):
+            print(line)
 
 
-def _print_json(sessions: list[dict], skills: dict) -> None:
-    obj = {"sessions": sessions, "skills": skills}
+def _print_json(
+    sessions: list[dict], skills: dict, reviews: dict | None
+) -> None:
+    obj: dict = {"sessions": sessions, "skills": skills}
+    if reviews is not None:
+        obj["reviews"] = reviews
     print(
         json.dumps(
             obj, ensure_ascii=True, separators=(",", ":"), sort_keys=True
@@ -250,6 +401,7 @@ def _print_json(sessions: list[dict], skills: dict) -> None:
 
 
 def run(args: argparse.Namespace) -> int:
+    _validate_args(args)
     events = _dedupe(
         [obj for _line, obj in read_jsonl(args.events, validate_event)]
     )
@@ -260,8 +412,9 @@ def run(args: argparse.Namespace) -> int:
             obj for _line, obj in read_jsonl(args.claims, validate_claim)
         ]
         skills = _tally_skills(classify_claims(events, claims))
+    reviews = _summarize_reviews(events, args.window, args.floor)
     if args.json:
-        _print_json(sessions, skills)
+        _print_json(sessions, skills, reviews)
     else:
-        _print_text(sessions, skills)
+        _print_text(sessions, skills, reviews)
     return 0

@@ -32,11 +32,12 @@ from .redact import REDACTED, redact_text
 from .scaffold import StagedWorkspace, capture_snapshot
 
 _VALID_ARMS: tuple[str, ...] = ("with", "without")
-_OPENCODE_STRIP_ENV_VARS: tuple[str, ...] = (
+OPENCODE_STRIP_ENV_VARS: tuple[str, ...] = (
     "OPENCODE_CONFIG",
     "OPENCODE_CONFIG_DIR",
     "OPENCODE_CONFIG_CONTENT",
 )
+_OPENCODE_STRIP_ENV_VARS = OPENCODE_STRIP_ENV_VARS
 _SKILL_MD_PATH_RE = re.compile(r"(?:^|[/\\])skills[/\\]([^/\\]+)[/\\]SKILL\.md$")
 _EDIT_KEY_ORDER: tuple[str, ...] = ("file_path", "old_string", "new_string")
 _MAX_SNAPSHOT_FILE_BYTES = 262144
@@ -880,15 +881,18 @@ _HTTP_ERROR_TEXT_CAP = 300
 _HTTP_ERROR_BODY_START = re.compile(r"[{<]|\[(?!REDACTED\])")
 
 
-def _is_http_status(value: Any) -> bool:
+def is_http_status(value: Any) -> bool:
     """Return True for an integer HTTP status of 400 or more; bools and strings never qualify."""
     return isinstance(value, int) and not isinstance(value, bool) and value >= 400
+
+
+_is_http_status = is_http_status
 
 
 def _event_http_status(event: dict[str, Any]) -> int | None:
     """Return the structured provider HTTP status carried by one stream event, or None."""
     api_status = event.get("api_error_status")
-    if _is_http_status(api_status) and (
+    if is_http_status(api_status) and (
         event.get("is_error") is True or event.get("is_api_error_message") is True
     ):
         return api_status
@@ -899,7 +903,7 @@ def _event_http_status(event: dict[str, Any]) -> int | None:
     data = error.get("data")
     candidates = [error.get("status_code"), error.get("statusCode"), error.get("status")]
     candidates.append(data.get("statusCode") if isinstance(data, dict) else None)
-    return next((value for value in candidates if _is_http_status(value)), None)
+    return next((value for value in candidates if is_http_status(value)), None)
 
 
 def _marker_crossing_cap(text: str) -> int | None:
@@ -968,7 +972,7 @@ def _extract_http_error(
     return None
 
 
-def _execute_harness(
+def _execute_harness_with_raw(
     *,
     case: CaseSpec,
     staged: StagedWorkspace,
@@ -979,8 +983,8 @@ def _execute_harness(
     parse_stream: Callable[[str], tuple[list[ToolInvocation], str, str]],
     extra_env: Mapping[str, str] | None = None,
     unset_env: Iterable[str] = (),
-) -> CanonicalTrace:
-    """Execute a harness subprocess and return a normalized CanonicalTrace."""
+) -> tuple[CanonicalTrace, str, str]:
+    """Execute a harness subprocess and return (CanonicalTrace, stdout_text, stderr_text)."""
     start = time.monotonic()
     exit_status, stdout_text, stderr_text, timed_out = run_harness_subprocess(
         harness_name,
@@ -996,7 +1000,7 @@ def _execute_harness(
     rate_limited = _detect_stream_rate_limit(stdout_text, stderr_text)
     snapshot = snapshot_case_files(case, staged.workspace_dir)
 
-    return CanonicalTrace(
+    trace = CanonicalTrace(
         case_id=case.name,
         harness=harness_name,
         arm=arm,
@@ -1011,9 +1015,36 @@ def _execute_harness(
         schema_version=SCHEMA_VERSION,
         http_error=_extract_http_error(stdout_text, exit_status, timed_out),
     )
+    return trace, stdout_text, stderr_text
 
 
-def _exclude_paths_from_git(workspace_dir: Path, entries: Sequence[str]) -> None:
+def _execute_harness(
+    *,
+    case: CaseSpec,
+    staged: StagedWorkspace,
+    arm: str,
+    harness_name: str,
+    cmd: list[str],
+    timeout_seconds: int,
+    parse_stream: Callable[[str], tuple[list[ToolInvocation], str, str]],
+    extra_env: Mapping[str, str] | None = None,
+    unset_env: Iterable[str] = (),
+) -> CanonicalTrace:
+    """Execute a harness subprocess and return a normalized CanonicalTrace."""
+    return _execute_harness_with_raw(
+        case=case,
+        staged=staged,
+        arm=arm,
+        harness_name=harness_name,
+        cmd=cmd,
+        timeout_seconds=timeout_seconds,
+        parse_stream=parse_stream,
+        extra_env=extra_env,
+        unset_env=unset_env,
+    )[0]
+
+
+def exclude_paths_from_git(workspace_dir: Path, entries: Sequence[str]) -> None:
     """Ensure each non-empty entry is listed in .git/info/exclude for a git repo."""
     git_dir = workspace_dir / ".git"
     if not git_dir.is_dir():
@@ -1036,12 +1067,15 @@ def _exclude_paths_from_git(workspace_dir: Path, entries: Sequence[str]) -> None
     exclude_path.write_text(f"{existing}{prefix}{joined}\n", encoding="utf-8")
 
 
+_exclude_paths_from_git = exclude_paths_from_git
+
+
 def _exclude_agents_from_git(workspace_dir: Path) -> None:
     """Ensure .agents/ is listed in .git/info/exclude when workspace_dir is a git repo."""
-    _exclude_paths_from_git(workspace_dir, (".agents/",))
+    exclude_paths_from_git(workspace_dir, (".agents/",))
 
 
-def _build_opencode_xdg_env(home_dir: Path) -> dict[str, str]:
+def build_opencode_xdg_env(home_dir: Path) -> dict[str, str]:
     """Create isolated XDG Base Directory (XDG) and story-to-ship (STS) state directories under home_dir/.xdg."""
     xdg_root = Path(home_dir) / ".xdg"
     env_dirs = {
@@ -1054,6 +1088,9 @@ def _build_opencode_xdg_env(home_dir: Path) -> dict[str, str]:
     for directory in env_dirs.values():
         directory.mkdir(parents=True, exist_ok=True)
     return {key: str(directory) for key, directory in env_dirs.items()}
+
+
+_build_opencode_xdg_env = build_opencode_xdg_env
 
 
 def resolve_opencode_config_path(opencode_config: str | None) -> Path | None:
@@ -1078,6 +1115,8 @@ def _stage_opencode_workspace(
     repo_root: Path,
     arm: str,
     opencode_config: str | None = None,
+    *,
+    allow_env_config: bool = True,
 ) -> None:
     """Stage OpenCode plugin wrapper and optional opencode.json config for an arm."""
     _validate_arm(arm)
@@ -1093,12 +1132,16 @@ def _stage_opencode_workspace(
             f"import plugin from {json.dumps(str(plugin_src.resolve()))}\n\nexport default plugin\n",
             encoding="utf-8",
         )
-        _exclude_paths_from_git(workspace_dir, (".opencode/",))
+        exclude_paths_from_git(workspace_dir, (".opencode/",))
     else:
         if plugin_dst.exists() or plugin_dst.is_symlink():
             plugin_dst.unlink()
 
-    config_src = resolve_opencode_config_path(opencode_config)
+    config_src = (
+        resolve_opencode_config_path(opencode_config)
+        if opencode_config is not None or allow_env_config
+        else None
+    )
     if config_src is not None:
         config_dst = workspace_dir / "opencode.json"
         existed_before = config_dst.exists() or config_dst.is_symlink()
@@ -1107,7 +1150,7 @@ def _stage_opencode_workspace(
                 config_dst.unlink()
             shutil.copy2(config_src, config_dst)
         if not existed_before:
-            _exclude_paths_from_git(workspace_dir, ("opencode.json",))
+            exclude_paths_from_git(workspace_dir, ("opencode.json",))
 
 
 def _build_agy_hooks_config(dispatch_path: Path) -> dict[str, Any]:
@@ -1440,6 +1483,19 @@ class OpenCodeAdapter(HarnessAdapter):
         options: RunOptions,
     ) -> CanonicalTrace:
         """Execute an eval case arm using the OpenCode CLI."""
+        return self.run_with_raw(case, staged, arm, options)[0]
+
+    def run_with_raw(
+        self,
+        case: CaseSpec,
+        staged: StagedWorkspace,
+        arm: str,
+        options: RunOptions,
+        *,
+        extra_unset_env: Iterable[str] = (),
+        allow_env_config: bool = True,
+    ) -> tuple[CanonicalTrace, str, str]:
+        """Execute an eval case arm using the OpenCode CLI and return (trace, stdout, stderr)."""
         _validate_arm(arm)
         binary = self.check_available(options.binary_path)
         _stage_opencode_workspace(
@@ -1447,6 +1503,7 @@ class OpenCodeAdapter(HarnessAdapter):
             options.repo_root,
             arm,
             options.opencode_config,
+            allow_env_config=allow_env_config,
         )
 
         cmd = [str(binary), "run", "--standalone", "--auto", "--format", "json"]
@@ -1454,7 +1511,8 @@ class OpenCodeAdapter(HarnessAdapter):
             cmd.extend(["--model", options.model])
         cmd.extend(["--", case.prompt])
 
-        return _execute_harness(
+        unset_env = (*OPENCODE_STRIP_ENV_VARS, *extra_unset_env)
+        return _execute_harness_with_raw(
             case=case,
             staged=staged,
             arm=arm,
@@ -1462,8 +1520,8 @@ class OpenCodeAdapter(HarnessAdapter):
             cmd=cmd,
             timeout_seconds=options.timeout_seconds,
             parse_stream=_parse_opencode_stream,
-            extra_env=_build_opencode_xdg_env(staged.home_dir),
-            unset_env=_OPENCODE_STRIP_ENV_VARS,
+            extra_env=build_opencode_xdg_env(staged.home_dir),
+            unset_env=unset_env,
         )
 
 

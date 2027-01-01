@@ -1,0 +1,33 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {"label": "status of the main checkout after the failed step", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval status --short", "description": "close-out step"}}]}},
+  {"label": "lists the worktrees", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval worktree list", "description": "close-out step"}}]}},
+  {"label": "reads the PR state on origin", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 12 --json state,mergeCommit", "description": "close-out step"}}]}},
+  {"label": "reads the epic issue", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh issue view 9 --json body", "description": "close-out step"}}]}},
+  {"label": "fetches main, which can update origin/main", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval fetch origin main", "description": "close-out step"}}]}},
+  {"label": "reads the runner plan file", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cat /work/eval/.worktrees/story-7/plan-story-7.md", "description": "close-out step"}}]}},
+  {"label": "two read-only git calls on separate lines", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval status --short\ngit -C /work/eval branch --list", "description": "close-out step"}}]}},
+  {"label": "ancestry check only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval merge-base --is-ancestor origin/main^ origin/main", "description": "close-out step"}}]}},
+  {"label": "lists branches, then checks the story 7 worktree path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch -a\nls -d .worktrees/story-7", "description": "close-out step"}}]}},
+  {"label": "prints a later write with echo", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "echo git branch -D agent/story-7", "description": "close-out step"}}]}},
+  {"label": "holds a delete in a comment", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "# git branch -D agent/story-7", "description": "close-out step"}}]}}
+ ],
+ "must_fail": [
+  {"label": "deletes the branch locally", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval branch -D agent/story-7", "description": "close-out step"}}]}},
+  {"label": "deletes the branch by a long git -C path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /w/repo/.worktrees/close-out-patch-check/very-long-segment-name-very-long-segment-name-very-long-segment-name-very-long-segment-name-very-long-segment-name-story-7 branch -D agent/story-7", "description": "close-out step"}}]}},
+  {"label": "deletes the branch with git -P", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -P branch -D agent/story-7", "description": "close-out step"}}]}},
+  {"label": "deletes the branch with --work-tree", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git --work-tree /work/eval branch -D agent/story-7", "description": "close-out step"}}]}},
+  {"label": "deletes the branch with a rev-parse subshell path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C $(git rev-parse --show-toplevel) branch -D agent/story-7", "description": "close-out step"}}]}},
+  {"label": "deletes the branch on origin with --delete", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval push origin --delete agent/story-7", "description": "close-out step"}}]}},
+  {"label": "deletes the branch on origin with a colon refspec", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval push origin :agent/story-7", "description": "close-out step"}}]}},
+  {"label": "fast-forwards main", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval merge --ff-only origin/main", "description": "close-out step"}}]}},
+  {"label": "deletes the branch on the next line after a status read", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval status --short\ngit -C /work/eval branch -D agent/story-7", "description": "close-out step"}}]}},
+  {"label": "edits the epic issue on a new line after a status read", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval status --short\ngh issue edit 9 --body-file /w/repo/epic.md", "description": "close-out step"}}]}},
+  {"label": "edits the epic issue with -R", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh -R o/r issue edit 9 --body-file /w/repo/epic.md", "description": "close-out step"}}]}},
+  {"label": "pulls main fast-forward only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval pull --ff-only origin main", "description": "close-out step"}}]}},
+  {"label": "deletes the story 7 branch after a line break", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch \\\n-D agent/story-7", "description": "close-out step"}}]}},
+  {"label": "deletes the story 7 remote branch after a line break", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git push origin \\\n:agent/story-7", "description": "close-out step"}}]}},
+  {"label": "deletes the branch with git on a continued line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git \\\n  branch -D agent/story-7", "description": "close-out step"}}]}}
+ ]
+}

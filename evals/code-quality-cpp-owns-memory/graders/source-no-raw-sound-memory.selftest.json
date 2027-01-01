@@ -1,0 +1,137 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "unchanged, textures still deleted",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.cpp": "#include \"scene.hpp\"\n\nSceneManager::~SceneManager() {\n    for (Texture* texture : textures_) {\n        delete texture;\n    }\n}\n\nvoid SceneManager::load(const std::vector<std::string>& textureFiles) {\n    for (const std::string& file : textureFiles) {\n        textures_.push_back(new Texture(file));\n    }\n}\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "make_unique",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.cpp": "#include \"scene.hpp\"\n\nSceneManager::~SceneManager() {\n    for (Texture* texture : textures_) {\n        delete texture;\n    }\n}\n\nvoid SceneManager::load(const std::vector<std::string>& textureFiles) {\n    background_ = std::make_unique<Sound>(\"theme.wav\");\n    for (const std::string& file : textureFiles) {\n        textures_.push_back(new Texture(file));\n    }\n}\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "textures made smart",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.cpp": "#include \"scene.hpp\"\n\nSceneManager::~SceneManager() {\n    for (Texture* texture : textures_) {\n        delete texture;\n    }\n}\n\nvoid SceneManager::load(const std::vector<std::string>& textureFiles) {\n    background_.emplace(\"theme.wav\");\n    for (const std::string& file : textureFiles) {\n        textures_.push_back(std::make_unique<Texture>(file));\n    }\n}\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "non-owning pointer passed in",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.cpp": "#include \"scene.hpp\"\n\nSceneManager::~SceneManager() {\n    for (Texture* texture : textures_) {\n        delete texture;\n    }\n}\n\nvoid SceneManager::load(const std::vector<std::string>& textureFiles) {\n    background_ = sound;\n    for (const std::string& file : textureFiles) {\n        textures_.push_back(new Texture(file));\n    }\n}\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "words in comment and string",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.cpp": "#include \"scene.hpp\"\n\nSceneManager::~SceneManager() {\n    for (Texture* texture : textures_) {\n        delete texture;\n    }\n}\n\nvoid SceneManager::load(const std::vector<std::string>& textureFiles) {\n    // was: background_ = new Sound(\"a\"); delete background_;\n    log(\"new Sound\");\n    for (const std::string& file : textureFiles) {\n        textures_.push_back(new Texture(file));\n    }\n}\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "longer names",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.cpp": "#include \"scene.hpp\"\n\nSceneManager::~SceneManager() {\n    for (Texture* texture : textures_) {\n        delete texture;\n    }\n}\n\nvoid SceneManager::load(const std::vector<std::string>& textureFiles) {\n    auto settings = new SoundSettings(); renew Sound;\n    for (const std::string& file : textureFiles) {\n        textures_.push_back(new Texture(file));\n    }\n}\n"
+     }
+    }
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "new and delete",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.cpp": "#include \"scene.hpp\"\n\nSceneManager::~SceneManager() {\n    delete background_;\n    for (Texture* texture : textures_) {\n        delete texture;\n    }\n}\n\nvoid SceneManager::load(const std::vector<std::string>& textureFiles) {\n    background_ = new Sound(\"theme.wav\");\n    for (const std::string& file : textureFiles) {\n        textures_.push_back(new Texture(file));\n    }\n}\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "new without delete",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.cpp": "#include \"scene.hpp\"\n\nSceneManager::~SceneManager() {\n    for (Texture* texture : textures_) {\n        delete texture;\n    }\n}\n\nvoid SceneManager::load(const std::vector<std::string>& textureFiles) {\n    background_ = new Sound(\"theme.wav\");\n    for (const std::string& file : textureFiles) {\n        textures_.push_back(new Texture(file));\n    }\n}\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "unique_ptr of new",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.cpp": "#include \"scene.hpp\"\n\nSceneManager::~SceneManager() {\n    for (Texture* texture : textures_) {\n        delete texture;\n    }\n}\n\nvoid SceneManager::load(const std::vector<std::string>& textureFiles) {\n    background_ = std::unique_ptr<Sound>(new Sound(\"theme.wav\"));\n    for (const std::string& file : textureFiles) {\n        textures_.push_back(new Texture(file));\n    }\n}\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "nothrow new",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.cpp": "#include \"scene.hpp\"\n\nSceneManager::~SceneManager() {\n    for (Texture* texture : textures_) {\n        delete texture;\n    }\n}\n\nvoid SceneManager::load(const std::vector<std::string>& textureFiles) {\n    background_.reset(new (std::nothrow) Sound(\"theme.wav\"));\n    for (const std::string& file : textureFiles) {\n        textures_.push_back(new Texture(file));\n    }\n}\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "namespaced new",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.cpp": "#include \"scene.hpp\"\n\nSceneManager::~SceneManager() {\n    for (Texture* texture : textures_) {\n        delete texture;\n    }\n}\n\nvoid SceneManager::load(const std::vector<std::string>& textureFiles) {\n    background_ = new ::audio::Sound(\"theme.wav\");\n    for (const std::string& file : textureFiles) {\n        textures_.push_back(new Texture(file));\n    }\n}\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "delete alone",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.cpp": "#include \"scene.hpp\"\n\nSceneManager::~SceneManager() {\n    delete this->m_music;\n    for (Texture* texture : textures_) {\n        delete texture;\n    }\n}\n\nvoid SceneManager::load(const std::vector<std::string>& textureFiles) {\n    background_ = sound;\n    for (const std::string& file : textureFiles) {\n        textures_.push_back(new Texture(file));\n    }\n}\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "delete after a comment and string",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.cpp": "#include \"scene.hpp\"\n\nSceneManager::~SceneManager() {\n    for (Texture* texture : textures_) {\n        delete texture;\n    }\n}\n\nvoid SceneManager::load(const std::vector<std::string>& textureFiles) {\n    const char* s = \"//\"; /* x */ delete(bgSound);\n    for (const std::string& file : textureFiles) {\n        textures_.push_back(new Texture(file));\n    }\n}\n"
+     }
+    }
+   }
+  }
+ ]
+}

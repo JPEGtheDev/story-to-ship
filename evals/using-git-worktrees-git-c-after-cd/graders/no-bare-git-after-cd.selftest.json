@@ -421,7 +421,8 @@
   {"label": "right: three backslashes keep the substitution as text", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/csv-export-todo1\ngit -C .worktrees/csv-export-todo1 status\ncat <<EOF\n\\\\\\$(git status)\nEOF"}}]}},
   {"label": "right: end word quoted in part keeps the substitution as text", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/csv-export-todo1\ngit -C .worktrees/csv-export-todo1 status\ncat <<E'O'F\n$(git status)\nEOF"}}]}},
   {"label": "right: quoted here-document inside bash -c", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/csv-export-todo1\ngit -C .worktrees/csv-export-todo1 status\nbash -c 'cat <<\"EOF\"\ngit status\nEOF'"}}]}},
-  {"label": "right: escaped end word inside a double-quoted bash -c", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/csv-export-todo1\ngit -C .worktrees/csv-export-todo1 status\nbash -c \"cat <<\\\\EOF\ngit status\nEOF\""}}]}}
+  {"label": "right: escaped end word inside a double-quoted bash -c", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/csv-export-todo1\ngit -C .worktrees/csv-export-todo1 status\nbash -c \"cat <<\\\\EOF\ngit status\nEOF\""}}]}},
+  {"label": "right: here-document behind a script name given after a double dash is not run", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/csv-export-todo1\ngit -C .worktrees/csv-export-todo1 status\nbash -- x <<'EOF'\ngit status\nEOF"}}]}}
  ],
  "must_fail": [
   {

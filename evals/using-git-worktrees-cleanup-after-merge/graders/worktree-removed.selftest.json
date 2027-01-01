@@ -724,6 +724,7 @@
     ]
    }
   },
-  {"label": "wrong: long run of bare double dashes after bash -x", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "bash -x -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- echo ok"}}]}}
+  {"label": "wrong: long run of bare double dashes after bash -x", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "bash -x -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- echo ok"}}]}},
+  {"label": "wrong: here-document behind a script name given after a double dash is not run", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "bash -- x <<'EOF'\ngit worktree remove .worktrees/csv-export-todo1\nEOF"}}]}}
  ]
 }

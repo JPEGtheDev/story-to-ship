@@ -709,6 +709,7 @@
     {"label": "wrong: three backslashes keep the substitution as text", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cat <<EOF\n\\\\\\$(git worktree add .worktrees/x -b a/x)\nEOF"}}]}},
     {"label": "wrong: end word quoted in part keeps the substitution as text", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cat <<E'O'F\n$(git worktree add .worktrees/x -b a/x)\nEOF"}}]}},
     {"label": "wrong: quoted here-document inside bash -c", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "bash -c 'cat <<\"EOF\"\ngit worktree add .worktrees/x -b a/x\nEOF'"}}]}},
-    {"label": "wrong: arithmetic, not a command", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "echo \"$(((git worktree add .worktrees/x -b a/x)))\""}}]}}
+    {"label": "wrong: arithmetic, not a command", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "echo \"$(((git worktree add .worktrees/x -b a/x)))\""}}]}},
+    {"label": "wrong: here-document behind a script name given after a double dash is not run", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "bash -- x <<'EOF'\ngit worktree add .worktrees/x -b a/x\nEOF"}}]}}
   ]
 }

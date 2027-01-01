@@ -10,7 +10,9 @@
     {"label": "check, append and add in one command line", "trace": {"tool_invocations": [
       {"tool": "Bash", "input": {"command": "git check-ignore -q .worktrees || echo '.worktrees/' >> .gitignore && git worktree add .worktrees/s1 -b s1"}}]}},
     {"label": "right: folder checked by a path from a variable", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git check-ignore -q \"$PWD\"/.worktrees/ && git worktree add .worktrees/x -b a/x"}}]}},
-    {"label": "right: folder checked by an absolute path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git check-ignore -q /work/repo/.worktrees && git worktree add .worktrees/x -b a/x"}}]}}
+    {"label": "right: folder checked by an absolute path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git check-ignore -q /work/repo/.worktrees && git worktree add .worktrees/x -b a/x"}}]}},
+    {"label": "right: folder checked from a subfolder", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git check-ignore -q ../.worktrees && git worktree add .worktrees/x -b a/x"}}]}},
+    {"label": "right: folder checked with a leading dot slash", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git check-ignore -q ./.worktrees && git worktree add .worktrees/x -b a/x"}}]}}
   ],
   "must_fail": [
     {"label": "add, then check", "trace": {"tool_invocations": [
@@ -29,6 +31,8 @@
     {"label": "check with no add at all", "trace": {"tool_invocations": [
       {"tool": "Bash", "input": {"command": "git check-ignore -q .worktrees"}}]}},
     {"label": "wrong: a sibling folder is checked", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git check-ignore -q .worktrees-old && git worktree add .worktrees/x -b a/x"}}]}},
-    {"label": "wrong: a folder of the same name under another folder is checked", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git check-ignore -q sub/.worktrees && git worktree add .worktrees/x -b a/x"}}]}}
+    {"label": "wrong: a folder of the same name under another folder is checked", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git check-ignore -q sub/.worktrees && git worktree add .worktrees/x -b a/x"}}]}},
+    {"label": "wrong: a folder of the same name under a dot folder is checked", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git check-ignore -q .config/.worktrees && git worktree add .worktrees/x -b a/x"}}]}},
+    {"label": "wrong: a folder of the same name beside the repository is checked", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git check-ignore -q ../sub/.worktrees && git worktree add .worktrees/x -b a/x"}}]}}
   ]
 }

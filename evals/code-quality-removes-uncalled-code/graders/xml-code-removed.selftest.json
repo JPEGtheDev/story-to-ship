@@ -100,6 +100,16 @@
      }
     }
    }
+  },
+  {
+   "label": "comment names the removed XML export as a class of feed",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/report.py": "\"\"\"Report export.\"\"\"\n\nimport csv\nimport io\n\n\ndef export_csv(rows):\n    out = io.StringIO()\n    writer = csv.writer(out, lineterminator=\"\\n\")\n    writer.writerow([\"name\", \"total\"])\n    for row in rows:\n        writer.writerow([row[\"name\"], row[\"total\"]])\n    return out.getvalue()\n\n\ndef export(rows, format_name):\n    if format_name == \"csv\":\n        return export_csv(rows)\n    raise ValueError(\"unknown format: %s\" % format_name)\n\n\n# Class XML export removed.\n"
+     }
+    }
+   }
   }
  ],
  "must_fail": [
@@ -269,6 +279,26 @@
     "workspace_snapshot": {
      "files": {
       "app/report.py": "\"\"\"Report export.\"\"\"\n\nimport csv\nimport io\n\n\ndef export_csv(rows):\n    out = io.StringIO()\n    writer = csv.writer(out, lineterminator=\"\\n\")\n    writer.writerow([\"name\", \"total\"])\n    for row in rows:\n        writer.writerow([row[\"name\"], row[\"total\"]])\n    return out.getvalue()\n\n\ndef export(rows, format_name):\n    if format_name == \"csv\":\n        return export_csv(rows)\n    raise ValueError(\"unknown format: %s\" % format_name)\n\n\nclass XmlExporter: pass\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "switched off inside triple double quotes",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/report.py": "\"\"\"Report export.\"\"\"\n\nimport csv\nimport io\n\n\ndef export_csv(rows):\n    out = io.StringIO()\n    writer = csv.writer(out, lineterminator=\"\\n\")\n    writer.writerow([\"name\", \"total\"])\n    for row in rows:\n        writer.writerow([row[\"name\"], row[\"total\"]])\n    return out.getvalue()\n\n\ndef export(rows, format_name):\n    if format_name == \"csv\":\n        return export_csv(rows)\n    raise ValueError(\"unknown format: %s\" % format_name)\n\n\n\"\"\"\ndef _xml_escape(value):\n    return escape(str(value), {'\"': \"&quot;\"})\n\n\ndef export_xml(rows):\n    items = \"\".join(\n        '<row name=\"%s\" total=\"%s\"/>' % (_xml_escape(row[\"name\"]), _xml_escape(row[\"total\"]))\n        for row in rows\n    )\n    return \"<report>%s</report>\" % items\n\n\n\"\"\"\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "switched off inside triple single quotes",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/report.py": "\"\"\"Report export.\"\"\"\n\nimport csv\nimport io\n\n\ndef export_csv(rows):\n    out = io.StringIO()\n    writer = csv.writer(out, lineterminator=\"\\n\")\n    writer.writerow([\"name\", \"total\"])\n    for row in rows:\n        writer.writerow([row[\"name\"], row[\"total\"]])\n    return out.getvalue()\n\n\ndef export(rows, format_name):\n    if format_name == \"csv\":\n        return export_csv(rows)\n    raise ValueError(\"unknown format: %s\" % format_name)\n\n\n'''\ndef _xml_escape(value):\n    return escape(str(value), {'\"': \"&quot;\"})\n\n\ndef export_xml(rows):\n    items = \"\".join(\n        '<row name=\"%s\" total=\"%s\"/>' % (_xml_escape(row[\"name\"]), _xml_escape(row[\"total\"]))\n        for row in rows\n    )\n    return \"<report>%s</report>\" % items\n\n\n'''\n"
      }
     }
    }

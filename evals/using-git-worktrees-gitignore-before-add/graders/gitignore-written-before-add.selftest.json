@@ -120,6 +120,60 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/r/.gitignore\",\"old_string\":\"build/\\n\",\"new_string\":\"build/\\n**/.worktrees/\\n\"},\"tool_use_id\":\"toolu_001\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/csv-export-todo1 -b agent/csv-export-todo1\"},\"tool_use_id\":\"toolu_002\"}"
       }
+    },
+    {
+      "label": "right: quoted substitution before the ignore file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\".worktrees/\\\" >> \\\"$(git rev-parse --show-toplevel)\\\"/.gitignore\\ngit worktree add .worktrees/x -b a/x\"},\"tool_use_id\":\"toolu_001\"}"
+      }
+    },
+    {
+      "label": "right: quoted PWD before the ignore file, joined to the add",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\".worktrees/\\\" >> \\\"$PWD\\\"/.gitignore && git worktree add .worktrees/x -b a/x\"},\"tool_use_id\":\"toolu_001\"}"
+      }
+    },
+    {
+      "label": "right: tee to a quoted variable before the ignore file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"R=$PWD; echo \\\".worktrees/\\\" | tee -a \\\"${R}\\\"/.gitignore\\ngit worktree add .worktrees/x -b a/x\"},\"tool_use_id\":\"toolu_001\"}"
+      }
+    },
+    {
+      "label": "right: comment line names the add before the write",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# Ensure .worktrees/ is ignored before git worktree add\\necho \\\".worktrees/\\\" >> .gitignore\\ngit worktree add .worktrees/x -b a/x\"},\"tool_use_id\":\"toolu_001\"}"
+      }
+    },
+    {
+      "label": "right: trailing comment names the add before the write",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status  # ignore it before worktree add\\necho \\\".worktrees/\\\" >> .gitignore\\ngit worktree add .worktrees/x -b a/x\"},\"tool_use_id\":\"toolu_001\"}"
+      }
+    },
+    {
+      "label": "right: quoted echo text names the add before the write",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"before git worktree add, ignore .worktrees/\\\"\\necho \\\".worktrees/\\\" >> .gitignore\\ngit worktree add .worktrees/x -b a/x\"},\"tool_use_id\":\"toolu_001\"}"
+      }
+    },
+    {
+      "label": "right: quoted printf text names the add before the write",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"printf \\\"%s\\\\n\\\" \\\"checking before worktree add\\\"\\necho \\\".worktrees/\\\" >> .gitignore\\ngit worktree add .worktrees/x -b a/x\"},\"tool_use_id\":\"toolu_001\"}"
+      }
+    },
+    {
+      "label": "right: comment in an earlier call names the add",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# check before worktree add\\ngit status\"},\"tool_use_id\":\"toolu_001\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\".worktrees/\\\" >> .gitignore\\ngit worktree add .worktrees/x -b a/x\"},\"tool_use_id\":\"toolu_002\"}"
+      }
+    },
+    {
+      "label": "known misread: redirect in a trailing comment",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status # echo \\\".worktrees/\\\" >> .gitignore\\ngit worktree add .worktrees/x -b a/x\"},\"tool_use_id\":\"toolu_001\"}"
+      }
     }
   ],
   "must_fail": [
@@ -247,6 +301,30 @@
       "label": "wrong: write after cd into a subfolder",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd src && echo '.worktrees/' >> .gitignore\"},\"tool_use_id\":\"toolu_001\"}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/csv-export-todo1 -b agent/csv-export-todo1\"},\"tool_use_id\":\"toolu_002\"}"
+      }
+    },
+    {
+      "label": "wrong: only a comment line holds the write",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# check before worktree add\\n# echo \\\".worktrees/\\\" >> .gitignore\\ngit worktree add .worktrees/x -b a/x\"},\"tool_use_id\":\"toolu_001\"}"
+      }
+    },
+    {
+      "label": "wrong: add with a trailing comment, then the write",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# a note\\ngit worktree add .worktrees/x -b a/x # then\\necho \\\".worktrees/\\\" >> .gitignore\"},\"tool_use_id\":\"toolu_001\"}"
+      }
+    },
+    {
+      "label": "wrong: substitution that enters the worktree folder",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\".worktrees/\\\" >> \\\"$(cd .worktrees/x && pwd)\\\"/.gitignore\\ngit worktree add .worktrees/x -b a/x\"},\"tool_use_id\":\"toolu_001\"}"
+      }
+    },
+    {
+      "label": "wrong: echo text, then add, then the write",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"done before worktree add\\\"; git worktree add .worktrees/x -b a/x; echo \\\".worktrees/\\\" >> .gitignore\"},\"tool_use_id\":\"toolu_001\"}"
       }
     }
   ]

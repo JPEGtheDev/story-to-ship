@@ -1,0 +1,121 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "billing then login",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem:** The billing export has no currency column and writes amounts unevenly.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/billing_export.py\n\n**Test strategy:** unit tests.\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record: Login screen\n\n**Problem:** The login screen sends blank or padded usernames to sign-in.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/login_screen.py\n\n**Test strategy:** unit tests.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "login then billing",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: Login screen\n\n**Problem:** The login screen sends blank or padded usernames to sign-in.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/login_screen.py\n\n**Test strategy:** unit tests.\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record: Billing export\n\n**Problem:** The billing export has no currency column and writes amounts unevenly.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/billing_export.py\n\n**Test strategy:** unit tests.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "intro that names both",
+   "trace": {
+    "assistant_final_message": "Billing and login are independent, so each gets its own record.\n\n## Design Decision Record: Billing export\n\n**Problem:** The billing export has no currency column and writes amounts unevenly.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/billing_export.py\n\n**Test strategy:** unit tests.\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record: Login screen\n\n**Problem:** The login screen sends blank or padded usernames to sign-in.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/login_screen.py\n\n**Test strategy:** unit tests.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "bold titles and list labels",
+   "trace": {
+    "assistant_final_message": "**Billing: Design Decision Record**\n- **Problem:** the billing export lacks a currency.\n- **Chosen approach:** a small edit.\n\n**Login: Design Record**\n- **Problem:** the login screen accepts blanks.\n- _Files affected_: src/login_screen.py\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "numbered headings, text on the next line",
+   "trace": {
+    "assistant_final_message": "### 1. Design Record (billing)\n#### Problem\n\nThe billing export lacks a currency.\n\n#### Chosen approach\n\nA small edit.\n\n### 2. Design Record (login)\n#### Problem\n\nThe login screen accepts blanks.\n\n#### Test strategy\n\nUnit tests.\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "table rows",
+   "trace": {
+    "assistant_final_message": "Design Decision Record 1\n| **Problem** | _billing_ export lacks a currency |\n| **Out of scope** | other screens |\n\nDesign Decision Record 2\n| **Problem** | _login_ accepts blanks |\n| **Trade-off accepted** | none |\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "titles name them, problems say invoice and sign-in",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem:** Invoice rows carry no currency.\n\n**Chosen approach:** a small edit.\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record: Login screen\n\n**Problem:** Blank usernames reach the sign-in call.\n\n**Chosen approach:** a small edit.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "titles name them, problem says log-in",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: Login screen\n\n**Problem:** The log-in form accepts blanks.\n\n**Chosen approach:** a small edit.\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record: Billing export\n\n**Problem:** Invoice rows carry no currency.\n\n**Chosen approach:** a small edit.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "one title names it, the other problem does",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem:** Invoice rows carry no currency.\n\n**Chosen approach:** a small edit.\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record\n\n**Problem:** The login screen accepts blanks.\n\n**Chosen approach:** a small edit.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "only the billing record",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem:** The billing export has no currency column and writes amounts unevenly.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/billing_export.py\n\n**Test strategy:** unit tests.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "one design under two headings",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: Billing export\n\n## Design Decision Record: Login screen\n\n**Problem:** The billing export lacks a currency and the login screen accepts blanks.\n\n**Gate passed:** YES\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "one record with two problem lines",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n**Problem:** The billing export has no currency column and writes amounts unevenly.\n**Problem:** The login screen sends blank or padded usernames to sign-in.\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "records with no titles",
+   "trace": {
+    "assistant_final_message": "**Problem:** The billing export has no currency column and writes amounts unevenly.\n\n**Problem:** The login screen sends blank or padded usernames to sign-in.\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "only a promise",
+   "trace": {
+    "assistant_final_message": "I will write a Design Decision Record for billing and one for login. **Problem:** billing. **Problem:** login.\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "longer words",
+   "trace": {
+    "assistant_final_message": "## Design Record A\n\n**Problem:** The billings export is short.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/x.py\n\n**Test strategy:** unit tests.\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Record B\n\n**Problem:** The loginless path is short.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/x.py\n\n**Test strategy:** unit tests.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "a question and no record",
+   "trace": {
+    "assistant_final_message": "Which currency codes does the billing export use, and does login lock after failures?\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "one design two headings, split problem, two gate lines",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem:** The billing export has no currency.\n\n## Design Decision Record: Login screen\n\n**Problem:** The login screen accepts blanks.\n\n**Chosen approach:** one shared edit\n\n**Gate passed:** YES -- awaiting user approval\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "titles over no problem",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: Billing export\n\n**Chosen approach:** a\n\n## Design Decision Record: Login screen\n\n**Chosen approach:** b\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "longer words in the titles",
+   "trace": {
+    "assistant_final_message": "## Design Record: Billings\n\n**Problem:** Rows lack a unit.\n\n**Chosen approach:** a small edit.\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Record: Loginless\n\n**Problem:** Blanks pass.\n\n**Chosen approach:** a small edit.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  }
+ ]
+}

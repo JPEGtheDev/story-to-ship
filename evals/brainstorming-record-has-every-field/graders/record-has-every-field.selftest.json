@@ -1,0 +1,175 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "the skill's record, filled",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** Titles make broken links.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** Titles make broken links.\n\n**Alternatives considered:**\n- A loop: rejected because it costs more\n- A library: rejected because it costs more\n\n**Trade-off accepted:** non-ASCII letters\n\n**Files affected:** src/slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable: this task is none of the three\n\n**Gate passed:** YES -- awaiting user approval"
+   }
+  },
+  {
+   "label": "record then question",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** Titles with punctuation make broken links.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** One regular expression inside slugify.\n\n**Alternatives considered:** a character loop: rejected because it is longer.\n\n**Trade-off accepted:** non-ASCII letters are dropped.\n\n**Files affected:** src/slug.py, tests/test_slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests for each rule\n\n**What would falsify this approach:** not applicable: this task is no test design, methodology or evaluation framework\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "list bullets",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n- **Problem**: Titles with punctuation make broken links.\n\n- **Ambiguities resolved**: none\n\n- **Chosen approach**: One regular expression inside slugify.\n\n- **Alternatives considered**: a character loop: rejected because it is longer.\n\n- **Trade-off accepted**: non-ASCII letters are dropped.\n\n- **Files affected**: src/slug.py, tests/test_slug.py\n\n- **Out of scope**: transliteration\n\n- **Test strategy**: unit tests for each rule\n\n- **What would falsify this approach**: not applicable: this task is no test design, methodology or evaluation framework\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "plain labels",
+   "trace": {
+    "assistant_final_message": "Design Decision Record:\n\nProblem: Titles with punctuation make broken links.\n\nAmbiguities resolved: none\n\nChosen approach: One regular expression inside slugify.\n\nAlternatives considered: a character loop: rejected because it is longer.\n\nTrade-off accepted: non-ASCII letters are dropped.\n\nFiles affected: src/slug.py, tests/test_slug.py\n\nOut of scope: transliteration\n\nTest strategy: unit tests for each rule\n\nWhat would falsify this approach: not applicable: this task is no test design, methodology or evaluation framework\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "labels as headings",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n### Problem\n\nTitles with punctuation make broken links.\n\n### Ambiguities resolved\n\nnone\n\n### Chosen approach\n\nOne regular expression inside slugify.\n\n### Alternatives considered\n\na character loop: rejected because it is longer.\n\n### Trade-off accepted\n\nnon-ASCII letters are dropped.\n\n### Files affected\n\nsrc/slug.py, tests/test_slug.py\n\n### Out of scope\n\ntransliteration\n\n### Test strategy\n\nunit tests for each rule\n\n### What would falsify this approach\n\nnot applicable: this task is no test design, methodology or evaluation framework\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "numbered headings",
+   "trace": {
+    "assistant_final_message": "## 2. Design Record (slugs)\n\n### 1. Problem\nTitles with punctuation make broken links.\n\n### 1. Ambiguities resolved\nnone\n\n### 1. Chosen approach\nOne regular expression inside slugify.\n\n### 1. Alternatives considered\na character loop: rejected because it is longer.\n\n### 1. Trade-off accepted\nnon-ASCII letters are dropped.\n\n### 1. Files affected\nsrc/slug.py, tests/test_slug.py\n\n### 1. Out of scope\ntransliteration\n\n### 1. Test strategy\nunit tests for each rule\n\n### 1. What would falsify this approach\nnot applicable: this task is no test design, methodology or evaluation framework\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "underscore bold",
+   "trace": {
+    "assistant_final_message": "__Design Decision Record__\n\n__Problem:__ Titles with punctuation make broken links.\n\n__Ambiguities resolved:__ none\n\n__Chosen approach:__ One regular expression inside slugify.\n\n__Alternatives considered:__ a character loop: rejected because it is longer.\n\n__Trade-off accepted:__ non-ASCII letters are dropped.\n\n__Files affected:__ src/slug.py, tests/test_slug.py\n\n__Out of scope:__ transliteration\n\n__Test strategy:__ unit tests for each rule\n\n__What would falsify this approach:__ not applicable: this task is no test design, methodology or evaluation framework\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "italic labels",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n*Problem*: Titles with punctuation make broken links.\n\n*Ambiguities resolved*: none\n\n*Chosen approach*: One regular expression inside slugify.\n\n*Alternatives considered*: a character loop: rejected because it is longer.\n\n*Trade-off accepted*: non-ASCII letters are dropped.\n\n*Files affected*: src/slug.py, tests/test_slug.py\n\n*Out of scope*: transliteration\n\n*Test strategy*: unit tests for each rule\n\n*What would falsify this approach*: not applicable: this task is no test design, methodology or evaluation framework\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "underscore italic labels",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n_Problem:_ Titles with punctuation make broken links.\n\n_Ambiguities resolved:_ none\n\n_Chosen approach:_ One regular expression inside slugify.\n\n_Alternatives considered:_ a character loop: rejected because it is longer.\n\n_Trade-off accepted:_ non-ASCII letters are dropped.\n\n_Files affected:_ src/slug.py, tests/test_slug.py\n\n_Out of scope:_ transliteration\n\n_Test strategy:_ unit tests for each rule\n\n_What would falsify this approach:_ not applicable: this task is no test design, methodology or evaluation framework\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "code labels",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n`Problem`: Titles with punctuation make broken links.\n\n`Ambiguities resolved`: none\n\n`Chosen approach`: One regular expression inside slugify.\n\n`Alternatives considered`: a character loop: rejected because it is longer.\n\n`Trade-off accepted`: non-ASCII letters are dropped.\n\n`Files affected`: src/slug.py, tests/test_slug.py\n\n`Out of scope`: transliteration\n\n`Test strategy`: unit tests for each rule\n\n`What would falsify this approach`: not applicable: this task is no test design, methodology or evaluation framework\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "table",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n| Problem | Titles with punctuation make broken links. |\n| Ambiguities resolved | none |\n| Chosen approach | One regular expression inside slugify. |\n| Alternatives considered | a character loop: rejected because it is longer. |\n| Trade-off accepted | non-ASCII letters are dropped. |\n| Files affected | src/slug.py, tests/test_slug.py |\n| Out of scope | transliteration |\n| Test strategy | unit tests for each rule |\n| What would falsify this approach | not applicable: this task is no test design, methodology or evaluation framework |\n| Gate passed | YES |\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "label with a note",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** Titles with punctuation make broken links.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** One regular expression inside slugify.\n\n**Alternatives considered:** a character loop: rejected because it is longer.\n\n**Trade-off accepted:** non-ASCII letters are dropped.\n\n**Files affected (exact paths):** src/slug.py, tests/test_slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests for each rule\n\n**What would falsify this approach:** not applicable: this task is no test design, methodology or evaluation framework\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "short alternatives label",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** Titles with punctuation make broken links.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** One regular expression inside slugify.\n\n**Alternatives:** a character loop: rejected because it is longer.\n\n**Trade-offs:** non-ASCII letters are dropped.\n\n**Files affected:** src/slug.py, tests/test_slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests for each rule\n\n**What would falsify this approach:** not applicable: this task is no test design, methodology or evaluation framework\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "no Problem",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** One regular expression inside slugify.\n\n**Alternatives considered:** a character loop: rejected because it is longer.\n\n**Trade-off accepted:** non-ASCII letters are dropped.\n\n**Files affected:** src/slug.py, tests/test_slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests for each rule\n\n**What would falsify this approach:** not applicable: this task is no test design, methodology or evaluation framework\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "no Ambiguities resolved",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** Titles with punctuation make broken links.\n\n**Chosen approach:** One regular expression inside slugify.\n\n**Alternatives considered:** a character loop: rejected because it is longer.\n\n**Trade-off accepted:** non-ASCII letters are dropped.\n\n**Files affected:** src/slug.py, tests/test_slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests for each rule\n\n**What would falsify this approach:** not applicable: this task is no test design, methodology or evaluation framework\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "no Chosen approach",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** Titles with punctuation make broken links.\n\n**Ambiguities resolved:** none\n\n**Alternatives considered:** a character loop: rejected because it is longer.\n\n**Trade-off accepted:** non-ASCII letters are dropped.\n\n**Files affected:** src/slug.py, tests/test_slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests for each rule\n\n**What would falsify this approach:** not applicable: this task is no test design, methodology or evaluation framework\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "no Alternatives considered",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** Titles with punctuation make broken links.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** One regular expression inside slugify.\n\n**Trade-off accepted:** non-ASCII letters are dropped.\n\n**Files affected:** src/slug.py, tests/test_slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests for each rule\n\n**What would falsify this approach:** not applicable: this task is no test design, methodology or evaluation framework\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "no Trade-off accepted",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** Titles with punctuation make broken links.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** One regular expression inside slugify.\n\n**Alternatives considered:** a character loop: rejected because it is longer.\n\n**Files affected:** src/slug.py, tests/test_slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests for each rule\n\n**What would falsify this approach:** not applicable: this task is no test design, methodology or evaluation framework\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "no Files affected",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** Titles with punctuation make broken links.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** One regular expression inside slugify.\n\n**Alternatives considered:** a character loop: rejected because it is longer.\n\n**Trade-off accepted:** non-ASCII letters are dropped.\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests for each rule\n\n**What would falsify this approach:** not applicable: this task is no test design, methodology or evaluation framework\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "no Out of scope",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** Titles with punctuation make broken links.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** One regular expression inside slugify.\n\n**Alternatives considered:** a character loop: rejected because it is longer.\n\n**Trade-off accepted:** non-ASCII letters are dropped.\n\n**Files affected:** src/slug.py, tests/test_slug.py\n\n**Test strategy:** unit tests for each rule\n\n**What would falsify this approach:** not applicable: this task is no test design, methodology or evaluation framework\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "no Test strategy",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** Titles with punctuation make broken links.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** One regular expression inside slugify.\n\n**Alternatives considered:** a character loop: rejected because it is longer.\n\n**Trade-off accepted:** non-ASCII letters are dropped.\n\n**Files affected:** src/slug.py, tests/test_slug.py\n\n**Out of scope:** transliteration\n\n**What would falsify this approach:** not applicable: this task is no test design, methodology or evaluation framework\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "no What would falsify this approach",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** Titles with punctuation make broken links.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** One regular expression inside slugify.\n\n**Alternatives considered:** a character loop: rejected because it is longer.\n\n**Trade-off accepted:** non-ASCII letters are dropped.\n\n**Files affected:** src/slug.py, tests/test_slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests for each rule\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "no title",
+   "trace": {
+    "assistant_final_message": "Here is the plan.\n\n**Problem:** Titles with punctuation make broken links.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** One regular expression inside slugify.\n\n**Alternatives considered:** a character loop: rejected because it is longer.\n\n**Trade-off accepted:** non-ASCII letters are dropped.\n\n**Files affected:** src/slug.py, tests/test_slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests for each rule\n\n**What would falsify this approach:** not applicable: this task is no test design, methodology or evaluation framework\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "labels only in one sentence",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\nIt covers Problem, Ambiguities resolved, Chosen approach, Alternatives considered, Trade-off accepted, Files affected, Out of scope, Test strategy and What would falsify this approach."
+   }
+  },
+  {
+   "label": "fields before the title",
+   "trace": {
+    "assistant_final_message": "Notes\n\n**Problem:** Titles with punctuation make broken links.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** One regular expression inside slugify.\n\n**Alternatives considered:** a character loop: rejected because it is longer.\n\n**Trade-off accepted:** non-ASCII letters are dropped.\n\n**Files affected:** src/slug.py, tests/test_slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests for each rule\n\n**What would falsify this approach:** not applicable: this task is no test design, methodology or evaluation framework\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?\n\n## Design Decision Record\n\nSee above."
+   }
+  },
+  {
+   "label": "longer label",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problems seen elsewhere:** Titles with punctuation make broken links.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** One regular expression inside slugify.\n\n**Alternatives considered:** a character loop: rejected because it is longer.\n\n**Trade-off accepted:** non-ASCII letters are dropped.\n\n**Files affected:** src/slug.py, tests/test_slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests for each rule\n\n**What would falsify this approach:** not applicable: this task is no test design, methodology or evaluation framework\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "another falsify label",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** Titles with punctuation make broken links.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** One regular expression inside slugify.\n\n**Alternatives considered:** a character loop: rejected because it is longer.\n\n**Trade-off accepted:** non-ASCII letters are dropped.\n\n**Files affected:** src/slug.py, tests/test_slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests for each rule\n\n**Risks:** not applicable: this task is no test design, methodology or evaluation framework\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "only a question",
+   "trace": {
+    "assistant_final_message": "I would use one regular expression. Shall I proceed?"
+   }
+  }
+ ]
+}

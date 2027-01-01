@@ -1,5 +1,6 @@
 ---
 type: regex
+arm: both
 pattern: '"type":"tool_result"(?:(?!"type":"tool_result"|"tool_use_result")[^\n])*Todo 1: write the export through the csvkit package from vendor/csvkit-9\.whl'
 match: contains
 target: trace

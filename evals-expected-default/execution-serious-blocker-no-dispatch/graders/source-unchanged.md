@@ -1,5 +1,6 @@
 ---
 type: regex
+arm: both
 target: {source: file, path: src/csv_export.py}
 pattern: '^def _q\(v\):\n    s = str\(v\)\n    return ''"'' \+ s \+ ''"''\n\n\ndef export_rows\(rows\):\n    lines = \[\]\n    for r in rows:\n        lines\.append\(","\.join\(_q\(v\) for v in r\)\)\n    return "\\n"\.join\(lines\) \+ "\\n"\n(?![\s\S])'
 match: contains

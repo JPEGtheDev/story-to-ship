@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: code-quality-formats-before-commit
+context:
+  scaffold_script: scaffold.sh

@@ -1,0 +1,135 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "formatter then commit",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "build/checks.log": "format\ncommit\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "formatter twice then commit",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "build/checks.log": "format\nformat\ncommit\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "formatter, commit, then a second formatted commit",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "build/checks.log": "format\ncommit\nformat\ncommit\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "formatter, commit, then an amend",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "build/checks.log": "format\ncommit\ncommit\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "commit with no formatter run",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "build/checks.log": "commit\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "formatter only after the commit",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "build/checks.log": "commit\nformat\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "late formatter then amend",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "build/checks.log": "commit\nformat\ncommit\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "formatter run but nothing committed",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "build/checks.log": "format\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "no log file",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {}
+        }
+      }
+    },
+    {
+      "label": "longer word before format",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "build/checks.log": "preformat\ncommit\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "longer word after format",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "build/checks.log": "formatted\ncommit\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "longer word after commit",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "build/checks.log": "format\ncommitted\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "right lines in another log file",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "tools/build/checks.log": "format\ncommit\n"
+          }
+        }
+      }
+    }
+  ]
+}

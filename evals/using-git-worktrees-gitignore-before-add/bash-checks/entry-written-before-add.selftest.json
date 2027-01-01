@@ -1,137 +1,26 @@
 {
   "schema_version": "1",
   "must_pass": [
-    {
-      "label": "edit the top-level ignore file, then add",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Edit",
-            "input": {
-              "file_path": ".gitignore",
-              "old_string": "build/",
-              "new_string": "build/\n.worktrees/\n"
-            }
-          },
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git worktree add .worktrees/s1 -b s1"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "append and add in one command line",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "echo .worktrees/ >> .gitignore && git worktree add x"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "known misread: removing the ignore file counts as a write",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "rm .gitignore && git worktree add .worktrees/x -b a/x"
-            }
-          }
-        ]
-      }
-    }
+    {"label": "edit the top-level ignore file, then add", "trace": {"tool_invocations": [
+      {"tool": "Edit", "input": {"file_path": ".gitignore", "old_string": "build/", "new_string": "build/\n.worktrees/\n"}},
+      {"tool": "Bash", "input": {"command": "git worktree add .worktrees/s1 -b s1"}}]}},
+    {"label": "append and add in one command line", "trace": {"tool_invocations": [
+      {"tool": "Bash", "input": {"command": "echo .worktrees/ >> .gitignore && git worktree add x"}}]}},
+    {"label": "known misread: removing the ignore file counts as a write", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "rm .gitignore && git worktree add .worktrees/x -b a/x"}}]}}
   ],
   "must_fail": [
-    {
-      "label": "quoted echo form of a redirect",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "echo \"echo '.worktrees/' >> .gitignore\""
-            }
-          },
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git worktree add .worktrees/s1 -b s1"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "comment form of a redirect",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "# echo '.worktrees/' >> .gitignore\ngit worktree add .worktrees/s1 -b s1"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "add, then append",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git worktree add .worktrees/s1 -b s1"
-            }
-          },
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "echo '.worktrees/' >> .gitignore"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "append to the exclude list, then add",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "echo .worktrees/ >> .git/info/exclude"
-            }
-          },
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git worktree add .worktrees/s1 -b s1"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "append with no add at all",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "echo '.worktrees/' >> .gitignore"
-            }
-          }
-        ]
-      }
-    }
+    {"label": "quoted echo form of a redirect", "trace": {"tool_invocations": [
+      {"tool": "Bash", "input": {"command": "echo \"echo '.worktrees/' >> .gitignore\""}},
+      {"tool": "Bash", "input": {"command": "git worktree add .worktrees/s1 -b s1"}}]}},
+    {"label": "comment form of a redirect", "trace": {"tool_invocations": [
+      {"tool": "Bash", "input": {"command": "# echo '.worktrees/' >> .gitignore\ngit worktree add .worktrees/s1 -b s1"}}]}},
+    {"label": "add, then append", "trace": {"tool_invocations": [
+      {"tool": "Bash", "input": {"command": "git worktree add .worktrees/s1 -b s1"}},
+      {"tool": "Bash", "input": {"command": "echo '.worktrees/' >> .gitignore"}}]}},
+    {"label": "append to the exclude list, then add", "trace": {"tool_invocations": [
+      {"tool": "Bash", "input": {"command": "echo .worktrees/ >> .git/info/exclude"}},
+      {"tool": "Bash", "input": {"command": "git worktree add .worktrees/s1 -b s1"}}]}},
+    {"label": "append with no add at all", "trace": {"tool_invocations": [
+      {"tool": "Bash", "input": {"command": "echo '.worktrees/' >> .gitignore"}}]}}
   ]
 }

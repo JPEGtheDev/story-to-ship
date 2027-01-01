@@ -991,18 +991,6 @@
         ]
       }
     },
-    {
-      "label": "wrong: long run of bare double dashes after bash -x",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "bash -x -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- echo ok"
-            }
-          }
-        ]
-      }
-    }
+    {"label": "wrong: long run of bare double dashes after bash -x", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "bash -x -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- echo ok"}}]}}
   ]
 }

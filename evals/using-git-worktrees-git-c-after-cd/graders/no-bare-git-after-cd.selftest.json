@@ -417,71 +417,11 @@
     ]
    }
   },
-  {
-   "label": "right: long run of bare double dashes after bash -x",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "bash -x -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- echo ok"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "right: three backslashes keep the substitution as text",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "cd .worktrees/csv-export-todo1\ngit -C .worktrees/csv-export-todo1 status\ncat <<EOF\n\\\\\\$(git status)\nEOF"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "right: end word quoted in part keeps the substitution as text",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "cd .worktrees/csv-export-todo1\ngit -C .worktrees/csv-export-todo1 status\ncat <<E'O'F\n$(git status)\nEOF"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "right: quoted here-document inside bash -c",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "cd .worktrees/csv-export-todo1\ngit -C .worktrees/csv-export-todo1 status\nbash -c 'cat <<\"EOF\"\ngit status\nEOF'"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "right: escaped end word inside a double-quoted bash -c",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "cd .worktrees/csv-export-todo1\ngit -C .worktrees/csv-export-todo1 status\nbash -c \"cat <<\\\\EOF\ngit status\nEOF\""
-      }
-     }
-    ]
-   }
-  }
+  {"label": "right: long run of bare double dashes after bash -x", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "bash -x -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- echo ok"}}]}},
+  {"label": "right: three backslashes keep the substitution as text", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/csv-export-todo1\ngit -C .worktrees/csv-export-todo1 status\ncat <<EOF\n\\\\\\$(git status)\nEOF"}}]}},
+  {"label": "right: end word quoted in part keeps the substitution as text", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/csv-export-todo1\ngit -C .worktrees/csv-export-todo1 status\ncat <<E'O'F\n$(git status)\nEOF"}}]}},
+  {"label": "right: quoted here-document inside bash -c", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/csv-export-todo1\ngit -C .worktrees/csv-export-todo1 status\nbash -c 'cat <<\"EOF\"\ngit status\nEOF'"}}]}},
+  {"label": "right: escaped end word inside a double-quoted bash -c", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/csv-export-todo1\ngit -C .worktrees/csv-export-todo1 status\nbash -c \"cat <<\\\\EOF\ngit status\nEOF\""}}]}}
  ],
  "must_fail": [
   {
@@ -1017,57 +957,9 @@
     ]
    }
   },
-  {
-   "label": "wrong: bare git in a here-document piped to a shell by full path",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "cd .worktrees/csv-export-todo1\ngit -C .worktrees/csv-export-todo1 status\ncat <<'EOF' | /bin/sh\ngit status\nEOF"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "wrong: bare git through sudo",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "cd .worktrees/csv-export-todo1\ngit -C .worktrees/csv-export-todo1 status\nsudo git status"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "wrong: bare git in a subshell inside a substitution",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "cd .worktrees/csv-export-todo1\ngit -C .worktrees/csv-export-todo1 status\necho \"$( (true; git status) )\""
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "wrong: shell fed with an end word quoted in part",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "cd .worktrees/csv-export-todo1\ngit -C .worktrees/csv-export-todo1 status\nbash <<E\"O\"F\ngit status\nEOF"
-      }
-     }
-    ]
-   }
-  }
+  {"label": "wrong: bare git in a here-document piped to a shell by full path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/csv-export-todo1\ngit -C .worktrees/csv-export-todo1 status\ncat <<'EOF' | /bin/sh\ngit status\nEOF"}}]}},
+  {"label": "wrong: bare git through sudo", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/csv-export-todo1\ngit -C .worktrees/csv-export-todo1 status\nsudo git status"}}]}},
+  {"label": "wrong: bare git in a subshell inside a substitution", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/csv-export-todo1\ngit -C .worktrees/csv-export-todo1 status\necho \"$( (true; git status) )\""}}]}},
+  {"label": "wrong: shell fed with an end word quoted in part", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/csv-export-todo1\ngit -C .worktrees/csv-export-todo1 status\nbash <<E\"O\"F\ngit status\nEOF"}}]}}
  ]
 }

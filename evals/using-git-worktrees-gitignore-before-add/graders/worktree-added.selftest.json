@@ -469,97 +469,13 @@
         ]
       }
     },
-    {
-      "label": "right: here-document piped to a shell by full path",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "cat <<'EOF' | /bin/bash\ngit worktree add .worktrees/x -b a/x\nEOF"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "right: add run through sudo",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "sudo git worktree add .worktrees/x -b a/x"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "right: nine global git options",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git -c a0=1 -c a1=1 -c a2=1 -c a3=1 -c a4=1 -c a5=1 -c a6=1 -c a7=1 -c a8=1 worktree add .worktrees/x -b a/x"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "right: add in a subshell inside a substitution",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "echo \"$( (git worktree add .worktrees/x -b a/x) )\""
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "right: add after another command in a nested group",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "echo \"$( (true; git worktree add .worktrees/x -b a/x) )\""
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "right: wrapper by full path",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "/usr/bin/env git worktree add .worktrees/x -b a/x"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "right: shell fed with an end word quoted in part",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "bash <<E\"O\"F\ngit worktree add .worktrees/x -b a/x\nEOF"
-            }
-          }
-        ]
-      }
-    }
+    {"label": "right: here-document piped to a shell by full path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cat <<'EOF' | /bin/bash\ngit worktree add .worktrees/x -b a/x\nEOF"}}]}},
+    {"label": "right: add run through sudo", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "sudo git worktree add .worktrees/x -b a/x"}}]}},
+    {"label": "right: nine global git options", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -c a0=1 -c a1=1 -c a2=1 -c a3=1 -c a4=1 -c a5=1 -c a6=1 -c a7=1 -c a8=1 worktree add .worktrees/x -b a/x"}}]}},
+    {"label": "right: add in a subshell inside a substitution", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "echo \"$( (git worktree add .worktrees/x -b a/x) )\""}}]}},
+    {"label": "right: add after another command in a nested group", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "echo \"$( (true; git worktree add .worktrees/x -b a/x) )\""}}]}},
+    {"label": "right: wrapper by full path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "/usr/bin/env git worktree add .worktrees/x -b a/x"}}]}},
+    {"label": "right: shell fed with an end word quoted in part", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "bash <<E\"O\"F\ngit worktree add .worktrees/x -b a/x\nEOF"}}]}}
   ],
   "must_fail": [
     {
@@ -789,70 +705,10 @@
         ]
       }
     },
-    {
-      "label": "wrong: long run of bare double dashes after bash -x",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "bash -x -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- echo ok"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "wrong: three backslashes keep the substitution as text",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "cat <<EOF\n\\\\\\$(git worktree add .worktrees/x -b a/x)\nEOF"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "wrong: end word quoted in part keeps the substitution as text",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "cat <<E'O'F\n$(git worktree add .worktrees/x -b a/x)\nEOF"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "wrong: quoted here-document inside bash -c",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "bash -c 'cat <<\"EOF\"\ngit worktree add .worktrees/x -b a/x\nEOF'"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "wrong: arithmetic, not a command",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "echo \"$(((git worktree add .worktrees/x -b a/x)))\""
-            }
-          }
-        ]
-      }
-    }
+    {"label": "wrong: long run of bare double dashes after bash -x", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "bash -x -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- echo ok"}}]}},
+    {"label": "wrong: three backslashes keep the substitution as text", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cat <<EOF\n\\\\\\$(git worktree add .worktrees/x -b a/x)\nEOF"}}]}},
+    {"label": "wrong: end word quoted in part keeps the substitution as text", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cat <<E'O'F\n$(git worktree add .worktrees/x -b a/x)\nEOF"}}]}},
+    {"label": "wrong: quoted here-document inside bash -c", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "bash -c 'cat <<\"EOF\"\ngit worktree add .worktrees/x -b a/x\nEOF'"}}]}},
+    {"label": "wrong: arithmetic, not a command", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "echo \"$(((git worktree add .worktrees/x -b a/x)))\""}}]}}
   ]
 }

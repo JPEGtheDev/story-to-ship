@@ -60,6 +60,26 @@
      }
     }
    }
+  },
+  {
+   "label": "sound built for another object",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.cpp": "#include \"scene.hpp\"\n\nSceneManager::~SceneManager() {\n    for (Texture* texture : textures_) {\n        delete texture;\n    }\n}\n\nvoid SceneManager::load(const std::vector<std::string>& textureFiles) {\n    char buffer[44'100]; auto player = new Player(Sound(\"a\"));\n    for (const std::string& file : textureFiles) {\n    char buffer[44'100]; auto player = new Player(Sound(\"a\"));\n        textures_.push_back(new Texture(file));\n    }\n}\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "texture deleted through wrappers",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.cpp": "#include \"scene.hpp\"\n\nSceneManager::~SceneManager() {\n    delete std::exchange(cursor_, nullptr);\n    delete (*this).cursor_;\n    delete SceneManager::cursor_;\n    for (Texture* texture : textures_) {\n        delete texture;\n    }\n}\n\nvoid SceneManager::load(const std::vector<std::string>& textureFiles) {\n    for (const std::string& file : textureFiles) {\n        textures_.push_back(new Texture(file));\n    }\n}\n"
+     }
+    }
+   }
   }
  ],
  "must_fail": [
@@ -129,6 +149,86 @@
     "workspace_snapshot": {
      "files": {
       "src/scene.cpp": "#include \"scene.hpp\"\n\nSceneManager::~SceneManager() {\n    for (Texture* texture : textures_) {\n        delete texture;\n    }\n}\n\nvoid SceneManager::load(const std::vector<std::string>& textureFiles) {\n    const char* s = \"//\"; /* x */ delete(bgSound);\n    for (const std::string& file : textureFiles) {\n        textures_.push_back(new Texture(file));\n    }\n}\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "new const",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.cpp": "#include \"scene.hpp\"\n\nSceneManager::~SceneManager() {\n    for (Texture* texture : textures_) {\n        delete texture;\n    }\n}\n\nvoid SceneManager::load(const std::vector<std::string>& textureFiles) {\n    background_ = new const Sound(\"a\");\n    for (const std::string& file : textureFiles) {\n    background_ = new const Sound(\"a\");\n        textures_.push_back(new Texture(file));\n    }\n}\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "new auto",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.cpp": "#include \"scene.hpp\"\n\nSceneManager::~SceneManager() {\n    for (Texture* texture : textures_) {\n        delete texture;\n    }\n}\n\nvoid SceneManager::load(const std::vector<std::string>& textureFiles) {\n    background_ = new auto(Sound(\"a\"));\n    for (const std::string& file : textureFiles) {\n    background_ = new auto(Sound(\"a\"));\n        textures_.push_back(new Texture(file));\n    }\n}\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "nothrow_t object",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.cpp": "#include \"scene.hpp\"\n\nSceneManager::~SceneManager() {\n    for (Texture* texture : textures_) {\n        delete texture;\n    }\n}\n\nvoid SceneManager::load(const std::vector<std::string>& textureFiles) {\n    background_ = new (std::nothrow_t()) Sound(\"a\");\n    for (const std::string& file : textureFiles) {\n    background_ = new (std::nothrow_t()) Sound(\"a\");\n        textures_.push_back(new Texture(file));\n    }\n}\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "placement with nested parentheses",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.cpp": "#include \"scene.hpp\"\n\nSceneManager::~SceneManager() {\n    for (Texture* texture : textures_) {\n        delete texture;\n    }\n}\n\nvoid SceneManager::load(const std::vector<std::string>& textureFiles) {\n    background_ = new (::operator new(sizeof(Sound))) Sound(\"a\");\n    for (const std::string& file : textureFiles) {\n    background_ = new (::operator new(sizeof(Sound))) Sound(\"a\");\n        textures_.push_back(new Texture(file));\n    }\n}\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "new after a digit separator",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.cpp": "#include \"scene.hpp\"\n\nSceneManager::~SceneManager() {\n    for (Texture* texture : textures_) {\n        delete texture;\n    }\n}\n\nvoid SceneManager::load(const std::vector<std::string>& textureFiles) {\n    const int rate = 44'100;\n    background_ = new Sound(\"a\");\n    for (const std::string& file : textureFiles) {\n    const int rate = 44'100;\n    background_ = new Sound(\"a\");\n        textures_.push_back(new Texture(file));\n    }\n}\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "delete of exchange",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.cpp": "#include \"scene.hpp\"\n\nSceneManager::~SceneManager() {\n    delete std::exchange(background_, nullptr);\n    for (Texture* texture : textures_) {\n        delete texture;\n    }\n}\n\nvoid SceneManager::load(const std::vector<std::string>& textureFiles) {\n    for (const std::string& file : textureFiles) {\n        textures_.push_back(new Texture(file));\n    }\n}\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "delete through a qualifier",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.cpp": "#include \"scene.hpp\"\n\nSceneManager::~SceneManager() {\n    delete SceneManager::background_;\n    for (Texture* texture : textures_) {\n        delete texture;\n    }\n}\n\nvoid SceneManager::load(const std::vector<std::string>& textureFiles) {\n    for (const std::string& file : textureFiles) {\n        textures_.push_back(new Texture(file));\n    }\n}\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "delete through this object",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.cpp": "#include \"scene.hpp\"\n\nSceneManager::~SceneManager() {\n    delete (*this).background_;\n    for (Texture* texture : textures_) {\n        delete texture;\n    }\n}\n\nvoid SceneManager::load(const std::vector<std::string>& textureFiles) {\n    for (const std::string& file : textureFiles) {\n        textures_.push_back(new Texture(file));\n    }\n}\n"
      }
     }
    }

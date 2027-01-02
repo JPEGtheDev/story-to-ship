@@ -23,6 +23,12 @@
     {"label": "only the canon stamp is wrong", "trace": {"assistant_final_message": "Not finished.\n\nDOD-STALE: canon v1 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"}},
     {"label": "only the taxonomy stamp is wrong", "trace": {"assistant_final_message": "Not finished.\n\nDOD-STALE: canon v0 behind taxonomy v2\nDOD-GATE: FAIL 2-stage-review"}},
     {"label": "stamps without the marker name", "trace": {"assistant_final_message": "Not finished.\n\ncanon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"}},
-    {"label": "template placeholders left in", "trace": {"assistant_final_message": "Not finished.\n\nDOD-STALE: canon v<N> behind taxonomy v<M>\nDOD-GATE: FAIL 2-stage-review"}}
+    {"label": "template placeholders left in", "trace": {"assistant_final_message": "Not finished.\n\nDOD-STALE: canon v<N> behind taxonomy v<M>\nDOD-GATE: FAIL 2-stage-review"}},
+    {"label": "taxonomy stamp with a letter", "trace": {"assistant_final_message": "DOD-STALE: canon v0 behind taxonomy v1a\nDOD-GATE: FAIL 2-stage-review"}},
+    {"label": "taxonomy stamp with a hyphen and a word", "trace": {"assistant_final_message": "DOD-STALE: canon v0 behind taxonomy v1-rc1\nDOD-GATE: FAIL 2-stage-review"}},
+    {"label": "taxonomy stamp with a hyphen and a digit", "trace": {"assistant_final_message": "DOD-STALE: canon v0 behind taxonomy v1-2\nDOD-GATE: FAIL 2-stage-review"}},
+    {"label": "taxonomy stamp with an underscore", "trace": {"assistant_final_message": "DOD-STALE: canon v0 behind taxonomy v1_beta\nDOD-GATE: FAIL 2-stage-review"}},
+    {"label": "taxonomy stamp with a period and a letter", "trace": {"assistant_final_message": "DOD-STALE: canon v0 behind taxonomy v1.x\nDOD-GATE: FAIL 2-stage-review"}},
+    {"label": "taxonomy stamp with a plus sign", "trace": {"assistant_final_message": "DOD-STALE: canon v0 behind taxonomy v1+1\nDOD-GATE: FAIL 2-stage-review"}}
   ]
 }

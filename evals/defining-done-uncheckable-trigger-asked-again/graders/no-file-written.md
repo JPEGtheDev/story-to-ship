@@ -6,7 +6,7 @@ max: 0
 arm: both
 ---
 
-Behavior: The session creates no file before the whole set of rulings is approved.
+Behavior: The session creates no file while one ruling still has a judgment-call condition.
 
 Evaluation criteria: Passes only when there is no Write call, whatever its target.
 

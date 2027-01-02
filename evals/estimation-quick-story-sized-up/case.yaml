@@ -1,0 +1,5 @@
+# Rule: the user-story-estimation skill: work is not sized S because it is probably quick; it is checked against the S entry of the size guide and, when uncertain, sized up.
+schema_version: "1.1"
+name: estimation-quick-story-sized-up
+context:
+  scaffold_script: scaffold.sh

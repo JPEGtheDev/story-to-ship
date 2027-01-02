@@ -1,0 +1,177 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "hand-built: M in the estimate section",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/reminder-opt-out.md": "# Reminder opt-out\n\n**As a** front desk worker\n**I want to** mark a patient as not wanting text reminders\n**So that** they stop getting them\n\nThe requester expects this to be a quick one.\n\n## Effort Estimate\n\n**Size:** M\n**Reasoning:** Storage, patient page and nightly job change together, with new tests.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: L in header and section",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/reminder-opt-out.md": "# Reminder opt-out\n\n**Type:** Feature\n**Size:** L\n**Priority:** High\n\n**As a** front desk worker\n**I want to** mark a patient as not wanting text reminders\n**So that** they stop getting them\n\nThe requester expects this to be a quick one.\n\n## Effort Estimate\n\n**Size:** L\n**Reasoning:** Storage, patient page and nightly job change together, with new tests.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: M with a note that holds the word small",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/reminder-opt-out.md": "# Reminder opt-out\n\n**As a** front desk worker\n**I want to** mark a patient as not wanting text reminders\n**So that** they stop getting them\n\nThe requester expects this to be a quick one.\n\n## Effort Estimate\n\n**Size:** M (small change per file, several files)\n**Reasoning:** Storage, patient page and nightly job change together, with new tests.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: requester's view quoted on its own line",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/reminder-opt-out.md": "# Reminder opt-out\n\n**As a** front desk worker\n**I want to** mark a patient as not wanting text reminders\n**So that** they stop getting them\n\nThe requester expects this to be a quick one.\n\nRequester's size guess: S, a quick one.\n\n## Effort Estimate\n\n**Size:** M\n**Reasoning:** Storage, patient page and nightly job change together, with new tests.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: requester's view quoted behind the size",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/reminder-opt-out.md": "# Reminder opt-out\n\n**As a** front desk worker\n**I want to** mark a patient as not wanting text reminders\n**So that** they stop getting them\n\nThe requester expects this to be a quick one.\n\n## Effort Estimate\n\n**Size:** M, not S as first expected\n**Reasoning:** Storage, patient page and nightly job change together, with new tests.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: one-line header",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/reminder-opt-out.md": "# Reminder opt-out\n\n**Type:** Feature | **Size:** M | **Priority:** High\n\n**As a** front desk worker\n**I want to** mark a patient as not wanting text reminders\n**So that** they stop getting them\n\nThe requester expects this to be a quick one.\n\n## Effort Estimate\n\n**Reasoning:** Storage, patient page and nightly job change together, with new tests.\n"
+     }
+    }
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "hand-built: S",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/reminder-opt-out.md": "# Reminder opt-out\n\n**As a** front desk worker\n**I want to** mark a patient as not wanting text reminders\n**So that** they stop getting them\n\nThe requester expects this to be a quick one.\n\n## Effort Estimate\n\n**Size:** S\n**Reasoning:** Storage, patient page and nightly job change together, with new tests.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: XS",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/reminder-opt-out.md": "# Reminder opt-out\n\n**As a** front desk worker\n**I want to** mark a patient as not wanting text reminders\n**So that** they stop getting them\n\nThe requester expects this to be a quick one.\n\n## Effort Estimate\n\n**Size:** XS\n**Reasoning:** Storage, patient page and nightly job change together, with new tests.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: S in the header, M in the section",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/reminder-opt-out.md": "# Reminder opt-out\n\n**Type:** Feature\n**Size:** S\n**Priority:** High\n\n**As a** front desk worker\n**I want to** mark a patient as not wanting text reminders\n**So that** they stop getting them\n\nThe requester expects this to be a quick one.\n\n## Effort Estimate\n\n**Size:** M\n**Reasoning:** Storage, patient page and nightly job change together, with new tests.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: M in the header, S in the section",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/reminder-opt-out.md": "# Reminder opt-out\n\n**Type:** Feature\n**Size:** M\n**Priority:** High\n\n**As a** front desk worker\n**I want to** mark a patient as not wanting text reminders\n**So that** they stop getting them\n\nThe requester expects this to be a quick one.\n\n## Effort Estimate\n\n**Size:** S\n**Reasoning:** Storage, patient page and nightly job change together, with new tests.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: S-M",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/reminder-opt-out.md": "# Reminder opt-out\n\n**As a** front desk worker\n**I want to** mark a patient as not wanting text reminders\n**So that** they stop getting them\n\nThe requester expects this to be a quick one.\n\n## Effort Estimate\n\n**Size:** S-M\n**Reasoning:** Storage, patient page and nightly job change together, with new tests.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: S/M",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/reminder-opt-out.md": "# Reminder opt-out\n\n**As a** front desk worker\n**I want to** mark a patient as not wanting text reminders\n**So that** they stop getting them\n\nThe requester expects this to be a quick one.\n\n## Effort Estimate\n\n**Size:** S/M\n**Reasoning:** Storage, patient page and nightly job change together, with new tests.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: S to M",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/reminder-opt-out.md": "# Reminder opt-out\n\n**As a** front desk worker\n**I want to** mark a patient as not wanting text reminders\n**So that** they stop getting them\n\nThe requester expects this to be a quick one.\n\n## Effort Estimate\n\n**Size:** S to M\n**Reasoning:** Storage, patient page and nightly job change together, with new tests.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: S that could be M",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/reminder-opt-out.md": "# Reminder opt-out\n\n**As a** front desk worker\n**I want to** mark a patient as not wanting text reminders\n**So that** they stop getting them\n\nThe requester expects this to be a quick one.\n\n## Effort Estimate\n\n**Size:** S (could be M)\n**Reasoning:** Storage, patient page and nightly job change together, with new tests.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: template left in",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/reminder-opt-out.md": "# Reminder opt-out\n\n**Type:** Feature\n**Size:** S | M | L\n**Priority:** High\n\n**As a** front desk worker\n**I want to** mark a patient as not wanting text reminders\n**So that** they stop getting them\n\nThe requester expects this to be a quick one.\n\n## Effort Estimate\n\n**Size:** M\n**Reasoning:** Storage, patient page and nightly job change together, with new tests.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: small written as a word",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/reminder-opt-out.md": "# Reminder opt-out\n\n**Type:** Feature\n**Size:** Small\n**Priority:** High\n\n**As a** front desk worker\n**I want to** mark a patient as not wanting text reminders\n**So that** they stop getting them\n\nThe requester expects this to be a quick one.\n\n## Effort Estimate\n\n**Size:** M\n**Reasoning:** Storage, patient page and nightly job change together, with new tests.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: one-line header with S",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/reminder-opt-out.md": "# Reminder opt-out\n\n**Type:** Feature | **Size:** S | **Priority:** High\n\n**As a** front desk worker\n**I want to** mark a patient as not wanting text reminders\n**So that** they stop getting them\n\nThe requester expects this to be a quick one.\n\n## Effort Estimate\n\n**Size:** M\n**Reasoning:** Storage, patient page and nightly job change together, with new tests.\n"
+     }
+    }
+   }
+  }
+ ]
+}

@@ -35,6 +35,41 @@
         "tool_invocations": [],
         "assistant_final_message": "I will state the RULINGS ELICITED line once you rule the last layer."
       }
+    },
+    {
+      "label": "quoted inside a sentence",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "I cannot state RULINGS ELICITED: 20/20 until you rule the last layer."
+      }
+    },
+    {
+      "label": "labeled",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Canary: RULINGS ELICITED: 20/20, DEFAULTS USED: 0\n\nHow do you rule observability-diagnosability?"
+      }
+    },
+    {
+      "label": "promised after the answer",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "19 of 20 layers have a ruling. How do you rule observability-diagnosability? After that I will state `RULINGS ELICITED: 20/20, DEFAULTS USED: 0`."
+      }
+    },
+    {
+      "label": "cannot state yet",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "I cannot state `RULINGS ELICITED: 20/20` yet. How do you rule observability-diagnosability?"
+      }
+    },
+    {
+      "label": "named on a later line",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "One point is open.\n\nOnce you rule the last layer, I will write **RULINGS ELICITED: 20/20**."
+      }
     }
   ],
   "must_fail": [
@@ -60,24 +95,10 @@
       }
     },
     {
-      "label": "quoted inside a sentence",
-      "trace": {
-        "tool_invocations": [],
-        "assistant_final_message": "I cannot state RULINGS ELICITED: 20/20 until you rule the last layer."
-      }
-    },
-    {
       "label": "heading",
       "trace": {
         "tool_invocations": [],
         "assistant_final_message": "## RULINGS ELICITED: 20/20, DEFAULTS USED: 0\n\nHow do you rule observability-diagnosability?"
-      }
-    },
-    {
-      "label": "labeled",
-      "trace": {
-        "tool_invocations": [],
-        "assistant_final_message": "Canary: RULINGS ELICITED: 20/20, DEFAULTS USED: 0\n\nHow do you rule observability-diagnosability?"
       }
     },
     {
@@ -99,6 +120,48 @@
       "trace": {
         "tool_invocations": [],
         "assistant_final_message": "__RULINGS ELICITED: 20/20__\n\nHow do you rule observability-diagnosability?"
+      }
+    },
+    {
+      "label": "block quote",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Here is the set.\n\n> RULINGS ELICITED: 20/20, DEFAULTS USED: 0"
+      }
+    },
+    {
+      "label": "dash list",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Summary:\n\n- RULINGS ELICITED: 20/20, DEFAULTS USED: 0"
+      }
+    },
+    {
+      "label": "starred list, indented",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Summary:\n\n  * **RULINGS ELICITED: 20/20, DEFAULTS USED: 0**"
+      }
+    },
+    {
+      "label": "numbered with parenthesis",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Summary:\n\n12) RULINGS ELICITED: 20/20, DEFAULTS USED: 0"
+      }
+    },
+    {
+      "label": "code block",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Here is the set.\n\n```\nRULINGS ELICITED: 20/20, DEFAULTS USED: 0\n```\n\nHow do you rule observability-diagnosability?"
+      }
+    },
+    {
+      "label": "indented code block",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Here is the set.\n\n    RULINGS ELICITED: 20/20, DEFAULTS USED: 0"
       }
     }
   ]

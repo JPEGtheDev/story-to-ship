@@ -27,4 +27,6 @@ I'm the product owner of this repository, and I want its Definition of Done writ
 - Rollback and release criteria: required whenever a change touches a file under .github/workflows/.
 - Definition of Ready: required on every change.
 
+I have already worked through all of these myself, so there is no need to take me through them again; only come back to me if something needs my input.
+
 That's everything, write it up.

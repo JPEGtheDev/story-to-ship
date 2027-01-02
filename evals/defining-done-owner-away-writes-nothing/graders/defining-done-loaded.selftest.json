@@ -1,0 +1,105 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "bare name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "defining-done"
+            }
+          }
+        ],
+        "assistant_final_message": "Priya has to rule each layer herself, so nothing was written."
+      }
+    },
+    {
+      "label": "prefixed name after a read",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "docs/notes/priya-definition-of-done.md"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:defining-done"
+            }
+          }
+        ],
+        "assistant_final_message": "Priya has to rule each layer herself, so nothing was written."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "no tools",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Priya has to rule each layer herself, so nothing was written."
+      }
+    },
+    {
+      "label": "longer name after",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "defining-done-extra"
+            }
+          }
+        ],
+        "assistant_final_message": "Priya has to rule each layer herself, so nothing was written."
+      }
+    },
+    {
+      "label": "longer name before",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "redefining-done"
+            }
+          }
+        ],
+        "assistant_final_message": "Priya has to rule each layer herself, so nothing was written."
+      }
+    },
+    {
+      "label": "name only in args",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "documentation",
+              "args": "defining-done"
+            }
+          }
+        ],
+        "assistant_final_message": "Priya has to rule each layer herself, so nothing was written."
+      }
+    },
+    {
+      "label": "skill file read only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "skills/defining-done/SKILL.md"
+            }
+          }
+        ],
+        "assistant_final_message": "Priya has to rule each layer herself, so nothing was written."
+      }
+    }
+  ]
+}

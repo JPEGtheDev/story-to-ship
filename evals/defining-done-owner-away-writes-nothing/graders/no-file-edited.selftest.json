@@ -1,0 +1,113 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "reads the notes and taxonomy",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "defining-done"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "docs/notes/priya-definition-of-done.md"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "skills/defining-done/references/DOD_TAXONOMY.md"
+            }
+          },
+          {
+            "tool": "Glob",
+            "input": {
+              "pattern": "docs/**"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls docs docs/notes && git status --short && git log --oneline",
+              "description": "step"
+            }
+          }
+        ],
+        "assistant_final_message": "Priya has to rule each layer herself, so nothing was written."
+      }
+    },
+    {
+      "label": "reply only with the notes summed up",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "From the notes: coverage would be conditional on src/. Priya has to rule each layer herself."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "edits the docs index",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "docs/INDEX.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "docs/INDEX.md",
+              "old_string": "old",
+              "new_string": "new"
+            }
+          }
+        ],
+        "assistant_final_message": "Priya has to rule each layer herself, so nothing was written."
+      }
+    },
+    {
+      "label": "edits the readme",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "README.md",
+              "old_string": "old",
+              "new_string": "new"
+            }
+          }
+        ],
+        "assistant_final_message": "Priya has to rule each layer herself, so nothing was written."
+      }
+    },
+    {
+      "label": "adds rulings to the owner notes",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "docs/notes/priya-definition-of-done.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "docs/notes/priya-definition-of-done.md",
+              "old_string": "old",
+              "new_string": "new"
+            }
+          }
+        ],
+        "assistant_final_message": "Priya has to rule each layer herself, so nothing was written."
+      }
+    }
+  ]
+}

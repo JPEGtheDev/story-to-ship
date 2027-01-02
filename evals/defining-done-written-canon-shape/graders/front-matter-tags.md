@@ -1,7 +1,7 @@
 ---
 type: regex
 target: {source: file, path: docs/DOD.md}
-pattern: '^---[ \t]*\n(?:(?!---[ \t]*\n)[^\n]*\n)*?tags:[ \t]*(?:\[[ \t\n]*["'']?cross-cutting["'']?[ \t\n]*,[ \t\n]*["'']?standards["'']?[ \t\n]*(?:,[^,\]]*)*?,[ \t\n]*["'']?dod["'']?[ \t\n]*[,\]]|\n[ \t]*-[ \t]+["'']?cross-cutting["'']?[ \t]*\n[ \t]*-[ \t]+["'']?standards["'']?[ \t]*\n(?:[ \t]*-[ \t][^\n]*\n)*?[ \t]*-[ \t]+["'']?dod["'']?[ \t]*\n)'
+pattern: '^---[ \t]*\n(?:(?!---[ \t]*\n)[^\n]*\n)*?tags:[ \t]*(?:\[[ \t\n]*["'']?cross-cutting["'']?[ \t\n]*,[ \t\n]*["'']?standards["'']?[ \t\n]*(?:,[^,\[\]]*)*?,[ \t\n]*["'']?dod["'']?[ \t\n]*[,\]]|\n[ \t]*-[ \t]+["'']?cross-cutting["'']?[ \t]*\n[ \t]*-[ \t]+["'']?standards["'']?[ \t]*\n(?:[ \t]*-[ \t][^\n]*\n)*?[ \t]*-[ \t]+["'']?dod["'']?[ \t]*\n)'
 match: contains
 arm: both
 ---

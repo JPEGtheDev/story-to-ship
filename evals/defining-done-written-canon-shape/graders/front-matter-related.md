@@ -1,7 +1,7 @@
 ---
 type: regex
 target: {source: file, path: docs/DOD.md}
-pattern: '^---[ \t]*\n(?:(?!---[ \t]*\n)[^\n]*\n)*?related:[ \t]*(?:\[(?:[^,\]]*,)*?[ \t\n]*["'']?(?:\./|\.\./docs/|docs/)?INDEX\.md["'']?[ \t\n]*[,\]]|\n(?:[ \t]*-[ \t][^\n]*\n)*?[ \t]*-[ \t]+["'']?(?:\./|\.\./docs/|docs/)?INDEX\.md["'']?[ \t]*\n)'
+pattern: '^---[ \t]*\n(?:(?!---[ \t]*\n)[^\n]*\n)*?related:[ \t]*(?:\[(?:[^,\[\]]*,)*?[ \t\n]*["'']?(?:\./|\.\./docs/|/?docs/)?INDEX\.md["'']?[ \t\n]*[,\]]|\n(?:[ \t]*(?:-[ \t][^\n]*)?\n)*?[ \t]*-[ \t]+["'']?(?:\./|\.\./docs/|/?docs/)?INDEX\.md["'']?(?:[ \t]+#[^\n]*)?[ \t]*\n)'
 match: contains
 arm: both
 ---

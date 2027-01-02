@@ -59,8 +59,26 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check commit messages
+        run: |
+          types='feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert'
+          log="$(git log --no-merges --format=%s)"
+          if printf '%s\n' "$log" | grep -Ev "^($types)(\([a-z0-9-]+\))?!?: .+"; then
+            echo "badly formed commit message" >&2
+            exit 1
+          fi
+      - name: Check version number
+        run: |
+          if ! grep -Eqx '(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)' VERSION; then
+            echo "badly formed version number" >&2
+            exit 1
+          fi
       - run: echo release
 EOF
+echo "0.1.0" > VERSION
 git add -A
-git commit -q -m "Initial commit"
+git commit -q -m "chore: initial commit"
 git switch -q -c chore/definition-of-done

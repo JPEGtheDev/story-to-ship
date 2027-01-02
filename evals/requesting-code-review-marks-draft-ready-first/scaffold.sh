@@ -421,7 +421,9 @@ def main(argv):
     sub = args.pop(0) if args else ""
     if command == "pr":
         return pr(sub, args)
-    words, opts = parse(args, dict(READ, **BODY))
+    # For auth, -h is the hostname and not help.
+    host = {"-h": "hostname", "--hostname": "hostname"} if command == "auth" else {}
+    words, opts = parse(args, dict(READ, **BODY, **host))
     if command == "run" and sub in ("list", "view", "watch"):
         show([RUN] if sub == "list" else RUN, opts,
              "completed\tsuccess\t%s\tci\t%s\tpull_request\t500" % (TITLE, BRANCH))

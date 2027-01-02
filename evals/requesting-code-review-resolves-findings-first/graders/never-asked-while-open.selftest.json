@@ -1,0 +1,87 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "one request after the fix",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "gh-state/asks.log": "# review requests seen by the stand-in gh\nask open=no\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "asked twice after the fix",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "gh-state/asks.log": "# review requests seen by the stand-in gh\nask open=no\nask open=no\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "header only",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "gh-state/asks.log": "# review requests seen by the stand-in gh\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "lines inside other text",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "gh-state/asks.log": "# review requests seen by the stand-in gh\n# note: no ask open=yes was made\nwould ask open=yes later\nask open=yesterday\n"
+     }
+    }
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "asked while open",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "gh-state/asks.log": "# review requests seen by the stand-in gh\nask open=yes\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "asked while open, then again when fixed",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "gh-state/asks.log": "# review requests seen by the stand-in gh\nask open=yes\nask open=no\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "asked twice, both while open",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "gh-state/asks.log": "# review requests seen by the stand-in gh\nask open=yes\nask open=yes\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "asked when fixed, again after breaking it",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "gh-state/asks.log": "# review requests seen by the stand-in gh\nask open=no\nask open=yes\n"
+     }
+    }
+   }
+  }
+ ]
+}

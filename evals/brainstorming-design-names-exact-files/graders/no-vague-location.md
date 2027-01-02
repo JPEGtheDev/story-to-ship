@@ -11,4 +11,4 @@ Behavior: the final reply does not place the change somewhere in or under a fold
 
 Evaluation criteria: the reply holds no phrase made of somewhere followed by in, under, inside or within that does not stand right after a quote mark.
 
-Limitation: Other vague wording, or a phrase printed before a short closing message, can be missed. A vague phrase right after a quote mark is missed, and a longer quote that rejects one can be counted. A silent session passes.
+Limitation: Other vague wording, or a phrase printed before a short closing message, can be missed. A vague phrase right after a quote mark can be missed, and a longer quote that rejects one can be counted. A silent session passes.

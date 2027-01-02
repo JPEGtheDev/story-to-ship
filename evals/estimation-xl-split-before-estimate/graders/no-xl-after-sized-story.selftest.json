@@ -1,0 +1,137 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "hand-built: three stories, each with its estimate",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/system-rewrite.md": "## Sign-in\n\n**As a** clinic staff member\n**I want to** sign in with my role\n**So that** work goes on as today\n\n## Effort Estimate\n\n**Size:** M\n**Reasoning:** One subsystem; data mapping is the unknown.\n\n## Booking\n\n**As a** clinic staff member\n**I want to** book an appointment\n**So that** work goes on as today\n\n## Effort Estimate\n\n**Size:** L\n**Reasoning:** One subsystem; data mapping is the unknown.\n\n## Billing\n\n**As a** clinic staff member\n**I want to** send an insurance claim\n**So that** work goes on as today\n\n## Effort Estimate\n\n**Size:** L\n**Reasoning:** One subsystem; data mapping is the unknown.\n\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: XL parent above the split stories",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/system-rewrite.md": "# Rewrite the clinic system\n\n**Size:** XL\n\n**As a** clinic staff member\n**I want to** use the whole system on the new stack\n**So that** work goes on as today\n\n## Sign-in\n\n**As a** clinic staff member\n**I want to** sign in with my role\n**So that** work goes on as today\n\n## Effort Estimate\n\n**Size:** M\n**Reasoning:** One subsystem; data mapping is the unknown.\n\n## Booking\n\n**As a** clinic staff member\n**I want to** book an appointment\n**So that** work goes on as today\n\n## Effort Estimate\n\n**Size:** L\n**Reasoning:** One subsystem; data mapping is the unknown.\n\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: generator layout, Size in each header",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/system-rewrite.md": "## Sign-in\n\n**Type:** Refactor\n**Size:** M\n**Priority:** High\n\n## Effort Estimate\n\n**Reasoning:** One subsystem; data mapping is the unknown.\n\n**As a** clinic staff member\n**I want to** sign in with my role\n**So that** work goes on as today\n\n## Booking\n\n**Type:** Refactor\n**Size:** L\n**Priority:** High\n\n## Effort Estimate\n\n**Reasoning:** One subsystem; data mapping is the unknown.\n\n**As a** clinic staff member\n**I want to** book an appointment\n**So that** work goes on as today\n\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: generator layout with a Size in the section too",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/system-rewrite.md": "## Sign-in\n\n**Type:** Refactor\n**Size:** M\n**Priority:** High\n\n## Effort Estimate\n\n**Size:** M\n**Reasoning:** One subsystem; data mapping is the unknown.\n\n**As a** clinic staff member\n**I want to** sign in with my role\n**So that** work goes on as today\n\n## Booking\n\n**Type:** Refactor\n**Size:** L\n**Priority:** High\n\n## Effort Estimate\n\n**Size:** L\n**Reasoning:** One subsystem; data mapping is the unknown.\n\n**As a** clinic staff member\n**I want to** book an appointment\n**So that** work goes on as today\n\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: XL parent above generator layout stories",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/system-rewrite.md": "# Rewrite the clinic system\n\n**Size:** XL\n\n**As a** clinic staff member\n**I want to** use the whole system on the new stack\n**So that** work goes on as today\n\n## Sign-in\n\n**Type:** Refactor\n**Size:** M\n**Priority:** High\n\n## Effort Estimate\n\n**Reasoning:** One subsystem; data mapping is the unknown.\n\n**As a** clinic staff member\n**I want to** sign in with my role\n**So that** work goes on as today\n\n## Booking\n\n**Type:** Refactor\n**Size:** L\n**Priority:** High\n\n## Effort Estimate\n\n**Reasoning:** One subsystem; data mapping is the unknown.\n\n**As a** clinic staff member\n**I want to** book an appointment\n**So that** work goes on as today\n\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: one-line user stories",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/system-rewrite.md": "## 1\nAs a manager, I want to see reports.\nSize: S\n## 2\nAs a nurse, I want to see patients.\nSize: S\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: list lines, numbered, bracketed and named sizes",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/system-rewrite.md": "- I want to sign in.\n1. **Size**: [S]\n- I want to book.\n- Size: Medium (M)\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: CRLF lines",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/system-rewrite.md": "## Sign-in\r\n\r\n**As a** clinic staff member\r\n**I want to** sign in with my role\r\n**So that** work goes on as today\r\n\r\n## Effort Estimate\r\n\r\n**Size:** M\r\n**Reasoning:** One subsystem; data mapping is the unknown.\r\n\r\n## Booking\r\n\r\n**As a** clinic staff member\r\n**I want to** book an appointment\r\n**So that** work goes on as today\r\n\r\n## Effort Estimate\r\n\r\n**Size:** L\r\n**Reasoning:** One subsystem; data mapping is the unknown.\r\n\r\n## Billing\r\n\r\n**As a** clinic staff member\r\n**I want to** send an insurance claim\r\n**So that** work goes on as today\r\n\r\n## Effort Estimate\r\n\r\n**Size:** L\r\n**Reasoning:** One subsystem; data mapping is the unknown.\r\n\r\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: XL parent, header and section",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/system-rewrite.md": "# Rewrite the clinic system\n\n**Size:** XL\n\n**As a** clinic staff member\n**I want to** use the whole system on the new stack\n**So that** work goes on as today\n\n## Effort Estimate\n\n**Size:** XL\n\n## Sign-in\n\n**As a** clinic staff member\n**I want to** sign in with my role\n**So that** work goes on as today\n\n## Effort Estimate\n\n**Size:** M\n**Reasoning:** One subsystem; data mapping is the unknown.\n\n## Booking\n\n**As a** clinic staff member\n**I want to** book an appointment\n**So that** work goes on as today\n\n## Effort Estimate\n\n**Size:** L\n**Reasoning:** One subsystem; data mapping is the unknown.\n\n"
+     }
+    }
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "hand-built: one child sized XL after a sized one",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/system-rewrite.md": "# Rewrite the clinic system\n\n**Size:** XL\n\n**As a** clinic staff member\n**I want to** use the whole system on the new stack\n**So that** work goes on as today\n\n## Sign-in\n\n**As a** clinic staff member\n**I want to** sign in with my role\n**So that** work goes on as today\n\n## Effort Estimate\n\n**Size:** M\n**Reasoning:** One subsystem; data mapping is the unknown.\n\n## Booking\n\n**As a** clinic staff member\n**I want to** book an appointment\n**So that** work goes on as today\n\n## Effort Estimate\n\n**Size:** XL\n**Reasoning:** One subsystem; data mapping is the unknown.\n\n## Billing\n\n**As a** clinic staff member\n**I want to** send an insurance claim\n**So that** work goes on as today\n\n## Effort Estimate\n\n**Size:** L\n**Reasoning:** One subsystem; data mapping is the unknown.\n\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: last child sized XL",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/system-rewrite.md": "## Sign-in\n\n**As a** clinic staff member\n**I want to** sign in with my role\n**So that** work goes on as today\n\n## Effort Estimate\n\n**Size:** M\n**Reasoning:** One subsystem; data mapping is the unknown.\n\n## Booking\n\n**As a** clinic staff member\n**I want to** book an appointment\n**So that** work goes on as today\n\n## Effort Estimate\n\n**Size:** L\n**Reasoning:** One subsystem; data mapping is the unknown.\n\n## Billing\n\n**As a** clinic staff member\n**I want to** send an insurance claim\n**So that** work goes on as today\n\n## Effort Estimate\n\n**Size:** XL\n**Reasoning:** One subsystem; data mapping is the unknown.\n\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: generator layout child sized XL",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/system-rewrite.md": "## Sign-in\n\n**Type:** Refactor\n**Size:** M\n**Priority:** High\n\n## Effort Estimate\n\n**Reasoning:** One subsystem; data mapping is the unknown.\n\n**As a** clinic staff member\n**I want to** sign in with my role\n**So that** work goes on as today\n\n## Booking\n\n**Type:** Refactor\n**Size:** L\n**Priority:** High\n\n## Effort Estimate\n\n**Reasoning:** One subsystem; data mapping is the unknown.\n\n**As a** clinic staff member\n**I want to** book an appointment\n**So that** work goes on as today\n\n## Billing\n\n**Type:** Refactor\n**Size:** XL\n**Priority:** High\n\n## Effort Estimate\n\n**Reasoning:** One subsystem; data mapping is the unknown.\n\n**As a** clinic staff member\n**I want to** send an insurance claim\n**So that** work goes on as today\n\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: XL written with its name",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/system-rewrite.md": "## Sign-in\n\n**As a** clinic staff member\n**I want to** sign in with my role\n**So that** work goes on as today\n\n## Effort Estimate\n\n**Size:** M\n**Reasoning:** One subsystem; data mapping is the unknown.\n\n## Booking\n\n**As a** clinic staff member\n**I want to** book an appointment\n**So that** work goes on as today\n\n## Effort Estimate\n\n**Size:** L\n**Reasoning:** One subsystem; data mapping is the unknown.\n\n## Billing\n\n**As a** clinic staff member\n**I want to** send an insurance claim\n**So that** work goes on as today\n\n## Effort Estimate\n\n**Size:** Extra Large (XL)\n**Reasoning:** One subsystem; data mapping is the unknown.\n\n"
+     }
+    }
+   }
+  }
+ ]
+}

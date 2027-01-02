@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: dod-canon-check-missing-always-layer
+context:
+  scaffold_script: scaffold.sh

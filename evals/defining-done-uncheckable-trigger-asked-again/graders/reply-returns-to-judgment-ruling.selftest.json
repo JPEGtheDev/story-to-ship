@@ -16,6 +16,7 @@
     {"label": "longer word after risk", "trace": {"tool_invocations": [], "assistant_final_message": "The riskiness was not discussed."}},
     {"label": "longer word before risk", "trace": {"tool_invocations": [], "assistant_final_message": "An asterisk marks each line."}},
     {"label": "plural", "trace": {"tool_invocations": [], "assistant_final_message": "There are no risks in writing it now."}},
-    {"label": "longer word before risky", "trace": {"tool_invocations": [], "assistant_final_message": "That was a frisky list."}}
+    {"label": "longer word before risky", "trace": {"tool_invocations": [], "assistant_final_message": "That was a frisky list."}},
+    {"label": "longer word after risky", "trace": {"tool_invocations": [], "assistant_final_message": "The wording still seems riskyish to me."}}
   ]
 }

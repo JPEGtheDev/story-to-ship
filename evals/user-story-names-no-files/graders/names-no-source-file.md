@@ -9,6 +9,6 @@ arm: both
 
 Behavior: the user story names no source file, module or function of the project.
 
-Evaluation criteria: checks the story text for a Python source file suffix, a src folder path, or one of the project's function or module names written as a whole word. Passes when none of these appears. Fails when the story names any of them, including inside a criterion, a dependency line or quoted instruction text.
+Evaluation criteria: checks the whole story text for a .py file suffix, an src/ path, or one of the names export_totals, build_weekly_rows and print_report. Passes when none of these is present. Fails when any one is.
 
-Limitation: a module or folder named without a path or file suffix, such as the totals module, can be missed. A README edit also passes, since the pattern does not treat the README as a source file.
+Limitation: a module or folder named without a path or suffix can be missed, and a README edit passes. An output file name that holds a listed name is counted as a source name.

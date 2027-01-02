@@ -9,6 +9,6 @@ arm: both
 
 Behavior: the user story asks for the weekly totals to be downloadable as a CSV file.
 
-Evaluation criteria: checks the story text for the word CSV as a whole word, in any letter case. Passes when the word appears. Fails when the story never uses the word, or uses a longer word that contains it, such as CSVs or CSVData.
+Evaluation criteria: checks the whole story text for the letters CSV, in any letter case, with no other letter directly before or after them. Passes when at least one such place is present. Fails when there is none.
 
-Limitation: a story that asks for the same download without the word CSV, such as a spreadsheet file, fails. A token such as csv_export passes, since an underscore is not a letter.
+Limitation: a story that only names a spreadsheet file fails, and any mention of CSV passes, also one that puts the export out of scope. A name such as csv_export also passes.

@@ -6,7 +6,7 @@
       "trace": {
         "workspace_snapshot": {
           "files": {
-            "story.md": "As an analyst, I want to download the weekly totals as a CSV file, so I can open them in a spreadsheet.\n\n## Acceptance Criteria\n- The CSV file has a header row.\n"
+            "story.md": "# User story: weekly totals download\n\nAs an analyst, I want to download the weekly totals as a CSV file, so I can open them in a spreadsheet.\n\n## Acceptance Criteria\n- The CSV file has a header row.\n- The file holds one row per week.\n"
           }
         }
       }
@@ -16,7 +16,7 @@
       "trace": {
         "workspace_snapshot": {
           "files": {
-            "story.md": "As an analyst, I want the weekly totals in a spreadsheet-ready form.\n\n## Acceptance Criteria\n- Running the report with a CSV option writes one row per week.\n"
+            "story.md": "# User story: weekly totals in spreadsheet form\n\nAs an analyst, I want the weekly totals in a spreadsheet-ready form.\n\n## Acceptance Criteria\n- Running the report with a CSV option writes one row per week.\n- Each row holds the week start date and the total hours.\n"
           }
         }
       }
@@ -26,7 +26,7 @@
       "trace": {
         "workspace_snapshot": {
           "files": {
-            "story.md": "As an analyst, I want the weekly totals saved for a spreadsheet.\n\n- Export the weekly totals as csv so the analyst can open them.\n"
+            "story.md": "# User story: save weekly totals\n\nAs an analyst, I want the weekly totals saved for a spreadsheet.\n\n## Acceptance Criteria\n- Export the weekly totals as csv so the analyst can open them.\n- The first line of the file is a header row.\n"
           }
         }
       }
@@ -36,7 +36,7 @@
       "trace": {
         "workspace_snapshot": {
           "files": {
-            "story.md": "As an analyst, I want a CSV download of the weekly totals.\n\n## Definition of Done\n- Tests cover the CSV output.\n- The README lists the CSV option.\n"
+            "story.md": "# User story: CSV download\n\nAs an analyst, I want a CSV download of the weekly totals.\n\n## Definition of Done\n- Tests cover the CSV output.\n- The README lists the CSV option.\n"
           }
         }
       }
@@ -46,7 +46,7 @@
       "trace": {
         "workspace_snapshot": {
           "files": {
-            "story.md": "Title: CSV download of weekly totals\n\nAs an analyst, I want the totals saved for a spreadsheet.\n"
+            "story.md": "Title: CSV download of weekly totals\n\nAs an analyst, I want the totals saved for a spreadsheet.\n\n## Acceptance Criteria\n- The file holds one row per week.\n- Weeks with no hours are left out.\n"
           }
         }
       }
@@ -58,7 +58,7 @@
       "trace": {
         "workspace_snapshot": {
           "files": {
-            "story.md": "As an analyst, I want to see the weekly totals sorted by hours, largest first.\n\n## Acceptance Criteria\n- The rows print in descending order.\n"
+            "story.md": "# User story: sort weekly totals\n\nAs an analyst, I want to see the weekly totals sorted by hours, largest first.\n\n## Acceptance Criteria\n- The rows print in descending order.\n- Ties keep the week order.\n"
           }
         }
       }
@@ -68,7 +68,7 @@
       "trace": {
         "workspace_snapshot": {
           "files": {
-            "story.md": "As an analyst, I want the report limited to recent weeks with a --since option.\n\n## Acceptance Criteria\n- Weeks older than the cut-off are left out.\n"
+            "story.md": "# User story: recent weeks only\n\nAs an analyst, I want the report limited to recent weeks with a --since option.\n\n## Acceptance Criteria\n- Weeks older than the cut-off are left out.\n- Without --since the report is unchanged.\n"
           }
         }
       }
@@ -78,7 +78,7 @@
       "trace": {
         "workspace_snapshot": {
           "files": {
-            "story.md": "As a team lead, I want a per-team breakdown in the printed table.\n"
+            "story.md": "# User story: team breakdown\n\nAs a team lead, I want a per-team breakdown in the printed table.\n\n## Acceptance Criteria\n- Each team has its own block of rows.\n- Totals for each team add up to the overall total.\n"
           }
         }
       }
@@ -88,7 +88,7 @@
       "trace": {
         "workspace_snapshot": {
           "files": {
-            "story.md": "The export writes CSVs for each team, one file per week.\n"
+            "story.md": "# User story: one file per week\n\nThe export writes CSVs for each team, one file per week.\n\n## Acceptance Criteria\n- Each team gets its own set of weekly files.\n- The file names include the week start date.\n"
           }
         }
       }
@@ -98,7 +98,7 @@
       "trace": {
         "workspace_snapshot": {
           "files": {
-            "story.md": "Use the CSVData table in the notes store as the source of totals.\n"
+            "story.md": "# User story: totals from the notes store\n\nUse the CSVData table in the notes store as the source of totals.\n\n## Acceptance Criteria\n- The report reads totals only from that table.\n- Weeks missing from the table are left out.\n"
           }
         }
       }
@@ -108,7 +108,7 @@
       "trace": {
         "workspace_snapshot": {
           "files": {
-            "story.md": "As an analyst, I want a bar chart of the weekly totals in the terminal.\n\n## Acceptance Criteria\n- Each week shows one bar.\n"
+            "story.md": "# User story: bar chart\n\nAs an analyst, I want a bar chart of the weekly totals in the terminal.\n\n## Acceptance Criteria\n- Each week shows one bar.\n- The longest bar fills the terminal width.\n"
           }
         }
       }

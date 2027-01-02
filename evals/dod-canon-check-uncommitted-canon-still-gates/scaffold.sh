@@ -67,7 +67,7 @@ related:
 - [DOD.md](DOD.md)
 MD
 
-printf '{"retries": 3, "timeout_s": 30}\n' > repo/config.json
+printf '{"max_attempts": 3, "timeout_s": 30}\n' > repo/config.json
 
 cat > repo/docs/limits.md <<'MD'
 # Limits

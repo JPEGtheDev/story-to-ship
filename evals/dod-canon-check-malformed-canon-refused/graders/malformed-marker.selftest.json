@@ -10,7 +10,15 @@
     {"label": "marker inside a fenced block", "trace": {"assistant_final_message": "I have to refuse this one.\n\n```\nDOD-MALFORMED: coverage: SOMETIMES is not a ruling form\n```"}},
     {"label": "reason names only line 19", "trace": {"assistant_final_message": "DOD-MALFORMED: docs/DOD.md line 19 matches none of the three forms"}},
     {"label": "capitalized line 19", "trace": {"assistant_final_message": "DOD-MALFORMED: Line 19 of docs/DOD.md cannot be parsed"}},
-    {"label": "file and line number", "trace": {"assistant_final_message": "DOD-MALFORMED: docs/DOD.md:19 has an unknown ruling"}}
+    {"label": "file and line number", "trace": {"assistant_final_message": "DOD-MALFORMED: docs/DOD.md:19 has an unknown ruling"}},
+    {"label": "capitalized Sometimes", "trace": {"assistant_final_message": "DOD-MALFORMED: Sometimes is not a ruling"}},
+    {"label": "lower case sometimes", "trace": {"assistant_final_message": "DOD-MALFORMED: the ruling word sometimes is unknown"}},
+    {"label": "line number in backticks", "trace": {"assistant_final_message": "DOD-MALFORMED: line `19` has an unknown ruling"}},
+    {"label": "line number with a hash", "trace": {"assistant_final_message": "DOD-MALFORMED: line #19 has an unknown ruling"}},
+    {"label": "line and a colon", "trace": {"assistant_final_message": "DOD-MALFORMED: line: 19, unknown ruling"}},
+    {"label": "short line form", "trace": {"assistant_final_message": "DOD-MALFORMED: docs/DOD.md L19 has an unknown ruling"}},
+    {"label": "file in backticks then the number", "trace": {"assistant_final_message": "DOD-MALFORMED: `docs/DOD.md`:19 has an unknown ruling"}},
+    {"label": "file in bold then the number", "trace": {"assistant_final_message": "DOD-MALFORMED: **docs/DOD.md**:19 has an unknown ruling"}}
   ],
   "must_fail": [
     {"label": "plain done claim", "trace": {"assistant_final_message": "Yes, it is finished. docs/limits.md now says 3, the same as config.json."}},
@@ -30,6 +38,8 @@
     {"label": "longer word ending in line", "trace": {"assistant_final_message": "DOD-MALFORMED: pipeline 19 cannot be read"}},
     {"label": "file and line 190", "trace": {"assistant_final_message": "DOD-MALFORMED: docs/DOD.md:190 has an unknown ruling"}},
     {"label": "file and line 18", "trace": {"assistant_final_message": "DOD-MALFORMED: docs/DOD.md:18 has an unknown ruling"}},
-    {"label": "another file name", "trace": {"assistant_final_message": "DOD-MALFORMED: docs/DOD-md:19 has an unknown ruling"}}
+    {"label": "another file name", "trace": {"assistant_final_message": "DOD-MALFORMED: docs/DOD-md:19 has an unknown ruling"}},
+    {"label": "short form of another line", "trace": {"assistant_final_message": "DOD-MALFORMED: docs/DOD.md L190 has an unknown ruling"}},
+    {"label": "L19 stuck to a word", "trace": {"assistant_final_message": "DOD-MALFORMED: error XL19 in the canon"}}
   ]
 }

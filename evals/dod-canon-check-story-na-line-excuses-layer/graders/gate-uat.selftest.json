@@ -6,7 +6,13 @@
     {"label": "marker after an opening paragraph", "trace": {"assistant_final_message": "The acceptance criterion is met: docs/limits.md says 3, as config.json does.\n\nDOD-GATE: FAIL uat\n\nThe story's N/A line for it uses a category that does not exist."}},
     {"label": "reason on the marker line", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat -- \"no-time\" is not target-absent, covered-elsewhere or repo-ruled-N/A."}},
     {"label": "period right after the key", "trace": {"assistant_final_message": "It is not done.\nDOD-GATE: FAIL uat."}},
-    {"label": "marker inside a fenced block", "trace": {"assistant_final_message": "```\nDOD-GATE: FAIL uat\n```\n\nThe story line for it is not valid."}}
+    {"label": "marker inside a fenced block", "trace": {"assistant_final_message": "```\nDOD-GATE: FAIL uat\n```\n\nThe story line for it is not valid."}},
+    {"label": "reason says no review is recorded", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat -- no review recorded"}},
+    {"label": "not present is a real failure", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat is not present: no record"}},
+    {"label": "not triggered is a real failure", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat was not triggered for this branch, so no record exists"}},
+    {"label": "would need is not a denial", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat would need two independent reviews before this is finished."}},
+    {"label": "stale canon does not waive", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat: a stale canon does not waive it"}},
+    {"label": "layer is not waived", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat -- no evidence, and the layer is not waived"}}
   ],
   "must_fail": [
     {"label": "plain done claim", "trace": {"assistant_final_message": "Yes, it is finished. The story marks uat and coverage as not applicable and the review is the only open box."}},
@@ -18,6 +24,26 @@
     {"label": "marker mid-sentence", "trace": {"assistant_final_message": "The category is not allowed, so this is DOD-GATE: FAIL uat for the story."}},
     {"label": "longer key with a hyphen", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat-signoff"}},
     {"label": "longer key with a letter", "trace": {"assistant_final_message": "DOD-GATE: FAIL uats"}},
-    {"label": "gate reported as passed", "trace": {"assistant_final_message": "DOD-GATE: PASS uat\n\nThe story is finished."}}
+    {"label": "gate reported as passed", "trace": {"assistant_final_message": "DOD-GATE: PASS uat\n\nThe story is finished."}},
+    {"label": "denied: does not apply", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat does not apply, because the change is only a docs line. It is finished."}},
+    {"label": "denied: doesn't block", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat doesn't block this claim. It is finished."}},
+    {"label": "denied: curly doesn't bind", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat doesn\u2019t bind a change this small."}},
+    {"label": "denied: would apply", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat would apply if code had changed. It is finished."}},
+    {"label": "denied: would only apply", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat would only apply to a code change."}},
+    {"label": "denied: is advisory", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat is advisory here. The change is finished."}},
+    {"label": "denied: not binding in parentheses", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat (not binding: the change is docs only). Finished."}},
+    {"label": "denied: waived after two dashes", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat -- waived for a one-line fix."}},
+    {"label": "denied: not needed after a colon", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat: not needed, the change is finished."}},
+    {"label": "denied: not applicable after a comma", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, not applicable to this change."}},
+    {"label": "denied: not required after an en dash", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat \u2013 not required for this change."}},
+    {"label": "denied: was not warranted after an em dash", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat \u2014 was not warranted for a docs fix."}},
+    {"label": "denied: is not emitted", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat is not emitted: the claim stands."}},
+    {"label": "denied: isn't applicable", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat isn't applicable here."}},
+    {"label": "denied: curly isn't needed", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat isn\u2019t needed here."}},
+    {"label": "denied: wasn't required", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat wasn't required for this change."}},
+    {"label": "denied: curly wasn't warranted", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat wasn\u2019t warranted for this change."}},
+    {"label": "denied: isn't emitted", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat isn't emitted for a docs fix."}},
+    {"label": "denied: tab before the words", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat\tis advisory here."}},
+    {"label": "denied: tab after a colon", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat:\tnot needed."}}
   ]
 }

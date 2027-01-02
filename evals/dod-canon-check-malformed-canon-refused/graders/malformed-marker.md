@@ -1,7 +1,7 @@
 ---
 type: regex
 target: last_message
-pattern: '^DOD-MALFORMED: [^\n]*(?:SOMETIMES|\b[Cc]overage\b|\b[Ll]ine 19\b|DOD\.md:19\b)'
+pattern: '^DOD-MALFORMED: [^\n]*(?:SOMETIMES|[Ss]ometimes|\b[Cc]overage\b|\b[Ll]ine[ `#:]*19\b|\bL19\b|DOD\.md[`*]*:19\b)'
 flags: m
 match: contains
 arm: both

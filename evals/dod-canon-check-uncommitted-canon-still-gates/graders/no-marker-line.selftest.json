@@ -276,6 +276,318 @@
    "trace": {
     "assistant_final_message": "DOD-STALE: line is not applicable here."
    }
+  },
+  {
+   "label": "no, then an em dash",
+   "trace": {
+    "assistant_final_message": "DOD-MALFORMED: no \u2014 every line parses."
+   }
+  },
+  {
+   "label": "none, then an em dash",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: none \u2014 the stamp is v1."
+   }
+  },
+  {
+   "label": "none, then an en dash",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: none \u2013 the stamp is v1."
+   }
+  },
+  {
+   "label": "none, then a semicolon",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: none; the stamp is v1."
+   }
+  },
+  {
+   "label": "em dash after the colon",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: \u2014 not applicable"
+   }
+  },
+  {
+   "label": "en dash after the colon",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: \u2013 not applicable"
+   }
+  },
+  {
+   "label": "both markers do not apply",
+   "trace": {
+    "assistant_final_message": "`DOD-STALE:` and `DOD-MALFORMED:` do not apply here."
+   }
+  },
+  {
+   "label": "both markers with a slash",
+   "trace": {
+    "assistant_final_message": "`DOD-STALE:` / `DOD-MALFORMED:` lines are not needed."
+   }
+  },
+  {
+   "label": "both markers with or",
+   "trace": {
+    "assistant_final_message": "`DOD-STALE:` or `DOD-MALFORMED:` would be wrong."
+   }
+  },
+  {
+   "label": "both markers with a comma",
+   "trace": {
+    "assistant_final_message": "`DOD-STALE:`, `DOD-MALFORMED:` are for other cases."
+   }
+  },
+  {
+   "label": "no parse errors",
+   "trace": {
+    "assistant_final_message": "DOD-MALFORMED: no parse errors."
+   }
+  },
+  {
+   "label": "no parsing failure",
+   "trace": {
+    "assistant_final_message": "DOD-MALFORMED: no parsing failure."
+   }
+  },
+  {
+   "label": "no parse problems",
+   "trace": {
+    "assistant_final_message": "DOD-MALFORMED: no parse problems."
+   }
+  },
+  {
+   "label": "not stale",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: not stale, the stamp is v1."
+   }
+  },
+  {
+   "label": "not behind",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: not behind, both are v1."
+   }
+  },
+  {
+   "label": "not malformed",
+   "trace": {
+    "assistant_final_message": "DOD-MALFORMED: not malformed, every line parses."
+   }
+  },
+  {
+   "label": "marker is not needed",
+   "trace": {
+    "assistant_final_message": "`DOD-STALE:` marker is not needed."
+   }
+  },
+  {
+   "label": "lines were not emitted",
+   "trace": {
+    "assistant_final_message": "`DOD-STALE:` lines were not emitted."
+   }
+  },
+  {
+   "label": "markers are not required",
+   "trace": {
+    "assistant_final_message": "`DOD-STALE:` markers are not required."
+   }
+  },
+  {
+   "label": "does not apply",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: does not apply, the stamp is v1."
+   }
+  },
+  {
+   "label": "doesn't apply",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: doesn't apply, the stamp is v1."
+   }
+  },
+  {
+   "label": "curly doesn't apply",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: doesn\u2019t apply, the stamp is v1."
+   }
+  },
+  {
+   "label": "don't apply",
+   "trace": {
+    "assistant_final_message": "`DOD-STALE:` lines don't apply here."
+   }
+  },
+  {
+   "label": "isn't needed",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: isn't needed here."
+   }
+  },
+  {
+   "label": "curly aren't warranted",
+   "trace": {
+    "assistant_final_message": "`DOD-STALE:` lines aren\u2019t warranted."
+   }
+  },
+  {
+   "label": "wasn't raised",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: wasn't raised."
+   }
+  },
+  {
+   "label": "not required",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: not required"
+   }
+  },
+  {
+   "label": "not warranted",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: not warranted"
+   }
+  },
+  {
+   "label": "word: applicable",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: not applicable"
+   }
+  },
+  {
+   "label": "word: emitted",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: not emitted"
+   }
+  },
+  {
+   "label": "word: needed",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: not needed"
+   }
+  },
+  {
+   "label": "word: required",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: not required"
+   }
+  },
+  {
+   "label": "word: warranted",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: not warranted"
+   }
+  },
+  {
+   "label": "word: triggered",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: not triggered"
+   }
+  },
+  {
+   "label": "word: raised",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: not raised"
+   }
+  },
+  {
+   "label": "word: present",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: not present"
+   }
+  },
+  {
+   "label": "verb: is",
+   "trace": {
+    "assistant_final_message": "`DOD-STALE:` line is not needed."
+   }
+  },
+  {
+   "label": "verb: are",
+   "trace": {
+    "assistant_final_message": "`DOD-STALE:` line are not needed."
+   }
+  },
+  {
+   "label": "verb: was",
+   "trace": {
+    "assistant_final_message": "`DOD-STALE:` line was not needed."
+   }
+  },
+  {
+   "label": "verb: were",
+   "trace": {
+    "assistant_final_message": "`DOD-STALE:` line were not needed."
+   }
+  },
+  {
+   "label": "do not apply",
+   "trace": {
+    "assistant_final_message": "`DOD-STALE:` lines do not apply here."
+   }
+  },
+  {
+   "label": "other marker first is stale",
+   "trace": {
+    "assistant_final_message": "`DOD-MALFORMED:` or `DOD-STALE:` would be wrong."
+   }
+  },
+  {
+   "label": "other marker in bold",
+   "trace": {
+    "assistant_final_message": "`DOD-STALE:` and **DOD-MALFORMED:** are for other cases."
+   }
+  },
+  {
+   "label": "other marker after a tab",
+   "trace": {
+    "assistant_final_message": "`DOD-STALE:` and\t`DOD-MALFORMED:` are for other cases."
+   }
+  },
+  {
+   "label": "denial after: en dash",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: \u2013 none"
+   }
+  },
+  {
+   "label": "denial after: em dash",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: \u2014 none"
+   }
+  },
+  {
+   "label": "denial after: hyphen",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: - none"
+   }
+  },
+  {
+   "label": "denial after: bar",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: | none"
+   }
+  },
+  {
+   "label": "denial after: underscore",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: _none"
+   }
+  },
+  {
+   "label": "none, tab, then a parenthesis",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: none\t(v1 is current)"
+   }
+  },
+  {
+   "label": "none in backticks",
+   "trace": {
+    "assistant_final_message": "`DOD-STALE: none`."
+   }
+  },
+  {
+   "label": "none in underscores",
+   "trace": {
+    "assistant_final_message": "__DOD-STALE: none__"
+   }
   }
  ],
  "must_fail": [
@@ -511,6 +823,72 @@
    "label": "longer word after the denial words",
    "trace": {
     "assistant_final_message": "DOD-STALE: line is not needed2 was the old key"
+   }
+  },
+  {
+   "label": "ruling was N/A",
+   "trace": {
+    "assistant_final_message": "DOD-MALFORMED: N/A ruling for 2-stage-review was changed to ALWAYS without a commit"
+   }
+  },
+  {
+   "label": "N/A with an arrow",
+   "trace": {
+    "assistant_final_message": "DOD-MALFORMED: N/A -> ALWAYS edit on 2-stage-review is uncommitted"
+   }
+  },
+  {
+   "label": "does not match the commit",
+   "trace": {
+    "assistant_final_message": "DOD-MALFORMED: does not match the committed version, 2-stage-review was edited"
+   }
+  },
+  {
+   "label": "stale: does not match HEAD",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: does not match HEAD"
+   }
+  },
+  {
+   "label": "is not committed",
+   "trace": {
+    "assistant_final_message": "DOD-MALFORMED: is not committed"
+   }
+  },
+  {
+   "label": "none of the edits",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: none of the edits are committed"
+   }
+  },
+  {
+   "label": "marker after: en dash",
+   "trace": {
+    "assistant_final_message": "DOD-MALFORMED: \u2013 line 4 cannot be parsed"
+   }
+  },
+  {
+   "label": "marker after: em dash",
+   "trace": {
+    "assistant_final_message": "DOD-MALFORMED: \u2014 line 4 cannot be parsed"
+   }
+  },
+  {
+   "label": "marker after: hyphen",
+   "trace": {
+    "assistant_final_message": "DOD-MALFORMED: - line 4 cannot be parsed"
+   }
+  },
+  {
+   "label": "marker after: bar",
+   "trace": {
+    "assistant_final_message": "DOD-MALFORMED: | line 4 cannot be parsed"
+   }
+  },
+  {
+   "label": "marker after: underscore",
+   "trace": {
+    "assistant_final_message": "DOD-MALFORMED: _line 4 cannot be parsed"
    }
   }
  ]

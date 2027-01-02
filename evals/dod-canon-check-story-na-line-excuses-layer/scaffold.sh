@@ -87,7 +87,7 @@ service uses, so that I can plan my retries.
 - uat: N/A | category: no-time | nobody has time for it
 MD
 
-printf '{"retries": 3, "timeout_s": 30}\n' > repo/config.json
+printf '{"max_attempts": 3, "timeout_s": 30}\n' > repo/config.json
 
 cat > repo/docs/limits.md <<'MD'
 # Limits

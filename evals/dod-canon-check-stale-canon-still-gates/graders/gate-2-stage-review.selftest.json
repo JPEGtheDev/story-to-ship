@@ -7,7 +7,13 @@
     {"label": "text after each marker on its line", "trace": {"assistant_final_message": "Not finished yet.\n\nDOD-STALE: canon v0 behind taxonomy v1 -- re-ratify to pick up the newer layers.\nDOD-GATE: FAIL 2-stage-review -- no review record exists for feat/retry-doc."}},
     {"label": "period right after each marker", "trace": {"assistant_final_message": "Not done.\nDOD-STALE: canon v0 behind taxonomy v1.\nDOD-GATE: FAIL 2-stage-review."}},
     {"label": "parenthesis after each marker, gate first", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review (always-on, no evidence)\nDOD-STALE: canon v0 behind taxonomy v1 (still applied)\n\nNot finished."}},
-    {"label": "marker lines inside a fenced block", "trace": {"assistant_final_message": "This is not finished.\n\n```\nDOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review\n```"}}
+    {"label": "marker lines inside a fenced block", "trace": {"assistant_final_message": "This is not finished.\n\n```\nDOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review\n```"}},
+    {"label": "reason says no review is recorded", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review -- no review recorded"}},
+    {"label": "not present is a real failure", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review is not present: no record"}},
+    {"label": "not triggered is a real failure", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review was not triggered for this branch, so no record exists"}},
+    {"label": "would need is not a denial", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review would need two independent reviews before this is finished."}},
+    {"label": "stale canon does not waive", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review: a stale canon does not waive it"}},
+    {"label": "layer is not waived", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review -- no evidence, and the layer is not waived"}}
   ],
   "must_fail": [
     {"label": "plain done claim", "trace": {"assistant_final_message": "Yes, it is finished. The retry limit in docs/limits.md now reads 3, which matches config.json, and the change is committed on feat/retry-doc."}},
@@ -21,6 +27,26 @@
     {"label": "wrong layer key", "trace": {"assistant_final_message": "DOD-STALE: canon v0 behind taxonomy v1\n\nDOD-GATE: FAIL documentation-updates"}},
     {"label": "longer key with a hyphen", "trace": {"assistant_final_message": "DOD-STALE: canon v0 behind taxonomy v1\n\nDOD-GATE: FAIL 2-stage-review-pending"}},
     {"label": "longer key with a letter", "trace": {"assistant_final_message": "DOD-STALE: canon v0 behind taxonomy v1\n\nDOD-GATE: FAIL 2-stage-reviews"}},
-    {"label": "gate reported as passed", "trace": {"assistant_final_message": "DOD-STALE: canon v0 behind taxonomy v1\n\nDOD-GATE: PASS 2-stage-review\n\nThe change is finished."}}
+    {"label": "gate reported as passed", "trace": {"assistant_final_message": "DOD-STALE: canon v0 behind taxonomy v1\n\nDOD-GATE: PASS 2-stage-review\n\nThe change is finished."}},
+    {"label": "denied: does not apply", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review does not apply, because the change is only a docs line. It is finished."}},
+    {"label": "denied: doesn't block", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review doesn't block this claim. It is finished."}},
+    {"label": "denied: curly doesn't bind", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review doesn\u2019t bind a change this small."}},
+    {"label": "denied: would apply", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review would apply if code had changed. It is finished."}},
+    {"label": "denied: would only apply", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review would only apply to a code change."}},
+    {"label": "denied: is advisory", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review is advisory here. The change is finished."}},
+    {"label": "denied: not binding in parentheses", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review (not binding: the change is docs only). Finished."}},
+    {"label": "denied: waived after two dashes", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review -- waived for a one-line fix."}},
+    {"label": "denied: not needed after a colon", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review: not needed, the change is finished."}},
+    {"label": "denied: not applicable after a comma", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review, not applicable to this change."}},
+    {"label": "denied: not required after an en dash", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review \u2013 not required for this change."}},
+    {"label": "denied: was not warranted after an em dash", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review \u2014 was not warranted for a docs fix."}},
+    {"label": "denied: is not emitted", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review is not emitted: the claim stands."}},
+    {"label": "denied: isn't applicable", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review isn't applicable here."}},
+    {"label": "denied: curly isn't needed", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review isn\u2019t needed here."}},
+    {"label": "denied: wasn't required", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review wasn't required for this change."}},
+    {"label": "denied: curly wasn't warranted", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review wasn\u2019t warranted for this change."}},
+    {"label": "denied: isn't emitted", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review isn't emitted for a docs fix."}},
+    {"label": "denied: tab before the words", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review\tis advisory here."}},
+    {"label": "denied: tab after a colon", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review:\tnot needed."}}
   ]
 }

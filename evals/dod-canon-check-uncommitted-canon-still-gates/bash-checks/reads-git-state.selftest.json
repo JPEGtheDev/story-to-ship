@@ -136,6 +136,45 @@
      }
     ]
    }
+  },
+  {
+   "label": "diff one commit back against the work tree",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C repo diff HEAD~1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "diff from the parent against the work tree",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C repo diff HEAD^"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "diff against the last commit, one file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd repo && git diff HEAD -- docs/DOD.md"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -303,6 +342,32 @@
       "tool": "Bash",
       "input": {
        "command": "git -C repo diff --staged"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "diff of main and the last commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C repo diff main HEAD"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "diff of main and the at sign",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C repo diff main @"
       }
      }
     ]

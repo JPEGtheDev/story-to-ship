@@ -140,6 +140,26 @@
           }
         }
       }
+    },
+    {
+      "label": "link text wrapped over two lines",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/shipping/carriers/pickup-times.md": "# Carrier Pickup Times\n\nThe parcel carrier collects at 16:00 on weekdays.\n\n## Related\n\n- Late parcels go to the [Drop-off\n  points](drop-off-points.md) page.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "link text wrapped, CRLF",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/shipping/carriers/pickup-times.md": "# Carrier Pickup Times\n\nThe parcel carrier collects at 16:00 on weekdays.\n\n## Related\n\n- Late parcels go to the [Drop-off\r\n  points](drop-off-points.md) page.\r\n"
+          }
+        }
+      }
     }
   ],
   "must_fail": [
@@ -319,6 +339,56 @@
         "workspace_snapshot": {
           "files": {
             "docs/INDEX.md": "# Documentation Index\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "only a footnote definition",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/shipping/carriers/pickup-times.md": "# Carrier Pickup Times\n\nThe parcel carrier collects at 16:00 on weekdays.\n\n## Related\n\n[^1]: footnote\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "only a footnote definition with a file name",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/shipping/carriers/pickup-times.md": "# Carrier Pickup Times\n\nThe parcel carrier collects at 16:00 on weekdays.\n\n## Related\n\n[^1]: pickup.txt\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "only a bracketed placeholder with words",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/shipping/carriers/pickup-times.md": "# Carrier Pickup Times\n\nThe parcel carrier collects at 16:00 on weekdays.\n\n## Related\n\n[TODO]: add links\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "brackets split by a blank line",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/shipping/carriers/pickup-times.md": "# Carrier Pickup Times\n\nThe parcel carrier collects at 16:00 on weekdays.\n\n## Related\n\n- [TODO\n\n- more](drop-off-points.md)\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "only a placeholder list item with words",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/shipping/carriers/pickup-times.md": "# Carrier Pickup Times\n\nThe parcel carrier collects at 16:00 on weekdays.\n\n## Related\n\n- [TODO]: add the related docs later.\n"
           }
         }
       }

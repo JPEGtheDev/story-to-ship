@@ -32,16 +32,6 @@
    }
   },
   {
-   "label": "hand-built: wrapped onto the next line",
-   "trace": {
-    "workspace_snapshot": {
-     "files": {
-      "docs/stories/rename-visit-rows.md": "# Rename visit_rows\n\n**Type:** Refactor\n**Size:** XS\n**Priority:** Low\n**Depends On:** None\n\n---\n\n## Effort Estimate\n\n**Reasoning:** A rename of one function and its two callers,\nall visible in the repository, so there are no\nsignificant unknowns.\n\n---\n\n## Technical Notes\n\n**Dependencies:**\n- None\n"
-     }
-    }
-   }
-  },
-  {
    "label": "hand-built: second of two Reasoning lines",
    "trace": {
     "workspace_snapshot": {
@@ -120,6 +110,206 @@
      }
     }
    }
+  },
+  {
+   "label": "hand-built: unknowns line without a Reasoning label",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "# Rename visit_rows\n\n**Type:** Refactor\n**Size:** XS\n**Priority:** Low\n**Depends On:** None\n\n---\n\n## Effort Estimate\n\nUnknowns: none.\n\n---\n\n## Technical Notes\n\n**Dependencies:**\n- None\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: no and a few words",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "**Reasoning:** Rename only, no real unknowns.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: no list before unknowns",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "**Reasoning:** Rename only, no risks or unknowns.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: zero unknowns",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "**Reasoning:** Rename only; zero unknowns.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: without unknowns",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "**Reasoning:** Rename only, without unknowns.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: nothing unknown",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "**Reasoning:** Rename only; nothing is unknown.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: not any unknowns",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "**Reasoning:** Rename only, there aren't any unknowns.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: none of note",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "**Reasoning:** Rename only. Unknowns: None of note.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: own paragraph",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "**Reasoning:** Rename only.\n\n**Unknowns:** None.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: own sentence paragraph",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "**Reasoning:** Rename only.\n\nNo unknowns.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: bullet under the label",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "**Reasoning:**\n- **Complexity:** mechanical rename\n- **Unknowns:** none\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: risks and unknowns field",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "**Reasoning:** Rename only.\n**Risks and unknowns:** none\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: label later on a line",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "**Size:** XS -- **Reasoning:** Rename only; no unknowns.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: label with the size",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "**Reasoning for XS:** Rename only; no unknowns.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: table row",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "| Reasoning | Rename only; no unknowns. |\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: table cells",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "| Unknowns | None |\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: dash separator",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "**Reasoning:** Rename only; unknowns \u2013 none.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: unknowns are none",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "**Reasoning:** Rename only; unknowns are none.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: CRLF own paragraph",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "**Reasoning:** Rename only.\r\n\r\n**Unknowns:** None.\r\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: CRLF bullet",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "**Reasoning:**\r\n- **Unknowns:** none\r\n"
+     }
+    }
+   }
   }
  ],
  "must_fail": [
@@ -189,16 +379,6 @@
     "workspace_snapshot": {
      "files": {
       "docs/stories/rename-visit-rows.md": "**Reasoning:** A small rename.\n**Blockers:** None\n"
-     }
-    }
-   }
-  },
-  {
-   "label": "hand-built: no Reasoning",
-   "trace": {
-    "workspace_snapshot": {
-     "files": {
-      "docs/stories/rename-visit-rows.md": "# Rename visit_rows\n\n**Type:** Refactor\n**Size:** XS\n**Priority:** Low\n**Depends On:** None\n\n---\n\n## Effort Estimate\n\nUnknowns: none.\n\n---\n\n## Technical Notes\n\n**Dependencies:**\n- None\n"
      }
     }
    }
@@ -286,6 +466,116 @@
     "workspace_snapshot": {
      "files": {
       "docs/stories/rename-visit-rows.md": "Reasoning: A small rename.\nDepends On None\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: external importers none",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "**Reasoning:** Rename only; external importers: none.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: behavior change none",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "**Reasoning:** Rename only; behavior change: none.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: none are external",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "**Reasoning:** Its callers are known and none are external.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: Risks none on the next line",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "**Reasoning:** Rename only.\nRisks: none\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: Risks bullet",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "**Reasoning:** Rename only.\n- Risks: none\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: none-the-less",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "**Reasoning:** Rename only; none-the-less small.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: no in another clause",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "**Reasoning:** Rename only, no old name; one unknown importer.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: unknowns listed, none elsewhere",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "Unknowns: two callers. Risks: none\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: none on the line after Unknowns",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "**Unknowns:**\n- who imports it\n\n**Risks:** none\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: CRLF Risks none",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "**Reasoning:** Rename only.\r\nRisks: none\r\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: CRLF silent",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "**Reasoning:** Rename only.\r\n"
      }
     }
    }

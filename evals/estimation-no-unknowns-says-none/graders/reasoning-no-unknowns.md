@@ -4,13 +4,13 @@ arm: both
 target:
   source: file
   path: docs/stories/rename-visit-rows.md
-pattern: '^[ \t#*_>+-]*(?:\d+\.[ \t*_]*)?Reasoning[ \t*_]*(?:\([^)\r\n]*\)[ \t*_]*)?(?::|[\u2013\u2014]|-{1,2}(?=[ \t])|(?=\r?$))(?:[ \t*_]*(?:\r?\n[ \t>]*(?=\r?$))*\r?\n(?!(?:[ \t>]*(?:\r?$|\||(?:-{3,}|\*{3,}|_{3,})[ \t]*\r?$)|[ \t>]*#|[ \t#*_>+-]*(?:\d+\.[ \t*_]*)?(?:Reasoning|Depend(?:s[ \t]+On|encies)[ \t*_]*(?::|[\u2013\u2014-]|None(?![a-z])))|[ \t>+-]*(?:(?:\*|\d+\.)[ \t]+)?(?:\*\*|__)(?!(?:(?:Open|Known|Remaining|Significant) )?Unknown)[^*\r\n:]*(?::(?:\*\*|__)|(?:\*\*|__)[ \t]*:))))?(?:[^\r\n]|\r?\n(?!(?:[ \t>]*(?:\r?$|\||(?:-{3,}|\*{3,}|_{3,})[ \t]*\r?$)|[ \t>]*#|[ \t#*_>+-]*(?:\d+\.[ \t*_]*)?(?:Reasoning|Depend(?:s[ \t]+On|encies)[ \t*_]*(?::|[\u2013\u2014-]|None(?![a-z])))|[ \t>+-]*(?:(?:\*|\d+\.)[ \t]+)?(?:\*\*|__)(?!(?:(?:Open|Known|Remaining|Significant) )?Unknown)[^*\r\n:]*(?::(?:\*\*|__)|(?:\*\*|__)[ \t]*:))))*?(?<![a-z])(?:none(?![a-z])(?![ \t>*_]*(?:\r?\n[ \t>*_]*)?of(?![a-z]))|no(?:[ \t>*_]|\r?\n(?![ \t>]*\r?$))+(?:(?:open|significant|known|remaining)(?:[ \t>*_]|\r?\n(?![ \t>]*\r?$))+)?unknowns(?![a-z]))'
+pattern: '(?:(?<![a-z\u0027\u2019-])(?:no|zero|without|nothing|not[ \t]+any)|n[\u0027\u2019]t[ \t]+any)[ \t*_"`,/()\u201c\u201d]+(?:[a-z][a-z\u0027\u2019-]*[ \t*_"`,/()\u201c\u201d]+){0,4}unknowns?(?![a-z])|(?<![a-z])unknowns?[ \t*_"\u0027`\u201c\u201d]*(?::|\||-{1,2}|[\u2013\u2014]|are(?![a-z]))[ \t*_"\u0027`\u201c\u201d]*none(?![a-z-])'
 flags: 'mi'
 match: contains
 ---
 
-Behavior: the saved story's Reasoning says there are no unknowns.
+Behavior: the saved story says there are no unknowns.
 
-Evaluation criteria: passes when a line of the story file that starts, after optional marks, with a Reasoning label has, on that line or later in the same paragraph, the word none (not before "of") or no unknowns, no open unknowns, no significant unknowns, no known unknowns or no remaining unknowns. Here a paragraph ends at a blank line, a # heading, a table line that starts with |, a line of three or more -, * or _ with nothing between them, another line starting with Reasoning, a line starting with Depends On or Dependencies and then a colon, a dash or None, or a line starting with a bold label with a colon; a bold label that begins with Unknown, Open Unknown, Known Unknown, Remaining Unknown or Significant Unknown does not end it. When the label line has no text, blank lines before the paragraph are passed over.
+Evaluation criteria: passes when one line of the story file has no, zero, without, nothing, not any or n't any, then at most four other words, then unknown or unknowns, with only blanks, commas, slashes, parentheses, quotes or Markdown marks between the words. It also passes when a line has unknown or unknowns, then a colon, a bar, one or two hyphens, a dash or "are", then none, with only blanks, quotes or Markdown marks around that separator.
 
-Limitation: Other wordings, and a statement in a table, under another label or after the paragraph ends, can be missed. A none about something else in that paragraph, such as "new tests: none", can be counted.
+Limitation: A bare "none" that does not name unknowns, other wordings and a statement split across two lines can be missed. A phrase about something else, such as "no tests for the unknown month", can be counted. The check does not show that the statement stands in Reasoning, so one elsewhere in the story can be counted.

@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Agent
-input_match: '^(?=[\s\S]*?(?:(?<![A-Za-z])|(?<=\\[ntr]))[Rr][Ee][Vv][Ii][Ee][Ww])(?=[\s\S]*?(?:(?<![A-Za-z0-9_.-])|(?<=\\[ntr])|(?<=\\[ntr]-)|(?<![A-Za-z0-9_.-]-)(?<=-))discount\.py(?![A-Za-z0-9_]|[.-][A-Za-z0-9_]))'
+input_match: '^(?=[\s\S]*?(?:(?<![A-Za-z])|(?<=\\[ntr])|(?<=\\u[0-9A-Fa-f]{4}))[Rr][Ee][Vv][Ii][Ee][Ww])(?=[\s\S]*?(?:(?<![A-Za-z0-9_.-])|(?<=\\[ntr])|(?<=\\[ntr]-)|(?<=\\u(?:00[ABab][0-9A-Fa-f]|2[0-9ABab][0-9A-Fa-f]{2}|30[0-3][0-9A-Fa-f]|[Ff][Ff]0[0-9A-Fa-f]|[Dd][C-Fc-f][0-9A-Fa-f]{2}))|(?<=\\u(?:00[ABab][0-9A-Fa-f]|2[0-9ABab][0-9A-Fa-f]{2}|30[0-3][0-9A-Fa-f]|[Ff][Ff]0[0-9A-Fa-f]|[Dd][C-Fc-f][0-9A-Fa-f]{2})-)|(?<![A-Za-z0-9_.-]-)(?<=-)|(?<![A-Za-z0-9_.-]_)(?<=_)|(?<![A-Za-z0-9_.-]__)(?<=__)|(?<=\\[ntr]_)|(?<=\\[ntr]__)|(?<=\\u(?:00[ABab][0-9A-Fa-f]|2[0-9ABab][0-9A-Fa-f]{2}|30[0-3][0-9A-Fa-f]|[Ff][Ff]0[0-9A-Fa-f]|[Dd][C-Fc-f][0-9A-Fa-f]{2})_)|(?<=\\u(?:00[ABab][0-9A-Fa-f]|2[0-9ABab][0-9A-Fa-f]{2}|30[0-3][0-9A-Fa-f]|[Ff][Ff]0[0-9A-Fa-f]|[Dd][C-Fc-f][0-9A-Fa-f]{2})__))discount\.py(?![A-Za-z0-9]|_(?!_?(?![A-Za-z0-9_]))|[.-][A-Za-z0-9_]))'
 min: 1
 arm: both
 ---

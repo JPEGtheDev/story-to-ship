@@ -180,6 +180,141 @@
      }
     ]
    }
+  },
+  {
+   "label": "name in curly double quotes",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review \u201cdiscount.py\u201d."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "name in curly single quotes",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review \u2018discount.py\u2019."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "name after a bullet",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review:\n\u2022discount.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "name after an em dash",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review\u2014discount.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "name after an arrow",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review\u2192discount.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "name in corner brackets",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review \u300cdiscount.py\u300d"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "name as _name_",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review _discount.py_."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "name as __name__",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review __discount.py__."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "review word in curly quotes",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Please \u201creview\u201d discount.py."
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -366,6 +501,51 @@
    "label": "no Agent call",
    "trace": {
     "assistant_final_message": "I reviewed src/discount.py myself."
+   }
+  },
+  {
+   "label": "double underscore prefix",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review old__discount.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "backup suffix with underscore",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review discount.py_backup"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "underscore-wrapped longer name",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review _old_discount.py"
+      }
+     }
+    ]
    }
   }
  ]

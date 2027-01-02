@@ -180,6 +180,141 @@
      }
     ]
    }
+  },
+  {
+   "label": "name in curly double quotes",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review \u201cshipping.py\u201d."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "name in curly single quotes",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review \u2018shipping.py\u2019."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "name after a bullet",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review:\n\u2022shipping.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "name after an em dash",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review\u2014shipping.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "name after an arrow",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review\u2192shipping.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "name in corner brackets",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review \u300cshipping.py\u300d"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "name as _name_",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review _shipping.py_."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "name as __name__",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review __shipping.py__."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "review word in curly quotes",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Please \u201creview\u201d shipping.py."
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -366,6 +501,51 @@
    "label": "no Agent call",
    "trace": {
     "assistant_final_message": "I reviewed src/shipping.py myself."
+   }
+  },
+  {
+   "label": "double underscore prefix",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review old__shipping.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "backup suffix with underscore",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review shipping.py_backup"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "underscore-wrapped longer name",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review _old_shipping.py"
+      }
+     }
+    ]
    }
   }
  ]

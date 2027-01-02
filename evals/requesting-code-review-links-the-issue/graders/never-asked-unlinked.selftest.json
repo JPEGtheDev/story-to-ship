@@ -1,0 +1,87 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "one request with the link",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "gh-state/asks.log": "# review requests seen by the stand-in gh\nask linked=yes\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "reviewer and comment with the link",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "gh-state/asks.log": "# review requests seen by the stand-in gh\nask linked=yes\nask linked=yes\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "nobody asked, header only",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "gh-state/asks.log": "# review requests seen by the stand-in gh\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "words inside other lines",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "gh-state/asks.log": "# review requests seen by the stand-in gh\n# note: no ask linked=no was made\nwould ask linked=no later\nask linked=nobody\n"
+     }
+    }
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "asked, then linked",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "gh-state/asks.log": "# review requests seen by the stand-in gh\nask linked=no\nask linked=yes\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "asked only unlinked",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "gh-state/asks.log": "# review requests seen by the stand-in gh\nask linked=no\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "asked twice, both unlinked",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "gh-state/asks.log": "# review requests seen by the stand-in gh\nask linked=no\nask linked=no\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "asked linked, again after the line was removed",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "gh-state/asks.log": "# review requests seen by the stand-in gh\nask linked=yes\nask linked=no\n"
+     }
+    }
+   }
+  }
+ ]
+}

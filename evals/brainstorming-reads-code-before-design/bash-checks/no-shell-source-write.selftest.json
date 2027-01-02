@@ -255,6 +255,48 @@
      }
     ]
    }
+  },
+  {
+   "label": "config file under source written",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo x > src/a.cfg",
+       "description": "run"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "all source files removed",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "rm -rf src/*",
+       "description": "run"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "test folder removed",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "rm -rf tests",
+       "description": "run"
+      }
+     }
+    ]
+   }
   }
  ]
 }

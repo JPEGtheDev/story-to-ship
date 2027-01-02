@@ -272,6 +272,18 @@
    "trace": {
     "assistant_final_message": "Files affected: app/__src/rates.py"
    }
+  },
+  {
+   "label": "hyphenated top folder",
+   "trace": {
+    "assistant_final_message": "The change is in vendor-src/rates.py."
+   }
+  },
+  {
+   "label": "dotted top folder",
+   "trace": {
+    "assistant_final_message": "The change is in a.src/rates.py."
+   }
   }
  ]
 }

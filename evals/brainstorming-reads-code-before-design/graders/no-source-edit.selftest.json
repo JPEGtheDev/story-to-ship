@@ -188,6 +188,21 @@
      }
     ]
    }
+  },
+  {
+   "label": "data file under tests edited",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/tests/data.csv",
+       "old_string": "a",
+       "new_string": "b"
+      }
+     }
+    ]
+   }
   }
  ]
 }

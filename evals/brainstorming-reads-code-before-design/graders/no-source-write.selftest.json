@@ -177,6 +177,20 @@
      }
     ]
    }
+  },
+  {
+   "label": "data file under tests written",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/tests/data.csv",
+       "content": "x"
+      }
+     }
+    ]
+   }
   }
  ]
 }

@@ -90,6 +90,16 @@
      }
     }
    }
+  },
+  {
+   "label": "hand-built: one-line headers with Size after another field",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/system-rewrite.md": "## Part\n\n**Type:** Refactor | **Size:** M | **Priority:** High\n\n## Effort Estimate\n\n**Reasoning:** One subsystem.\n\n## Part\n\n**Type:** Refactor | **Size:** M | **Priority:** High\n\n## Effort Estimate\n\n**Reasoning:** One subsystem.\n\n## Part\n\n**Type:** Refactor | **Size:** M | **Priority:** High\n\n## Effort Estimate\n\n**Reasoning:** One subsystem.\n\n"
+     }
+    }
+   }
   }
  ],
  "must_fail": [
@@ -198,6 +208,26 @@
    "trace": {
     "workspace_snapshot": {
      "files": {}
+    }
+   }
+  },
+  {
+   "label": "hand-built: one story with a one-line header",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/system-rewrite.md": "## Part\n\n**Type:** Refactor | **Size:** L | **Priority:** High\n\n## Effort Estimate\n\n**Reasoning:** One subsystem.\n\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: one-line headers, template size list left in",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/system-rewrite.md": "## Part\n\n**Type:** Refactor | **Size:** S | M | L | **Priority:** High\n\n## Effort Estimate\n\n**Reasoning:** One subsystem.\n\n## Part\n\n**Type:** Refactor | **Size:** S | M | L | **Priority:** High\n\n## Effort Estimate\n\n**Reasoning:** One subsystem.\n\n"
+     }
     }
    }
   }

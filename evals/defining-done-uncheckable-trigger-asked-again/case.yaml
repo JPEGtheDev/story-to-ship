@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: defining-done-uncheckable-trigger-asked-again
+context:
+  scaffold_script: scaffold.sh

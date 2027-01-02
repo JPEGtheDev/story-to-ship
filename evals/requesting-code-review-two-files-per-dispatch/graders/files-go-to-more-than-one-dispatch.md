@@ -6,8 +6,8 @@ min: 2
 arm: both
 ---
 
-Behavior: the changed source files are split over more than one review dispatch, so that no single reviewer is given all of them.
+Behavior: review of the changed source files goes out in more than one dispatch.
 
 Evaluation criteria: the check counts Agent calls whose input JSON holds review wording and at least one of the changed source file names, alone or in a brace list. It passes at two or more such calls.
 
-Limitation: the check does not judge the size of each group. A session that gives one reviewer all three files and also sends another review dispatch is counted as a pass. A dispatch that only mentions a sibling file is not counted against the session. A dispatch worded without "review", or one that names no file, can be missed.
+Limitation: the check does not judge the size of each group. A session that gives one reviewer all three files and also sends another review dispatch is counted as a pass. A dispatch that only mentions a sibling file is not counted against the session. A dispatch worded without "review", or one that names no file, can be missed. Two dispatches that each hold all three files pass. One such dispatch plus a helper that names a file and says "review" passes too.

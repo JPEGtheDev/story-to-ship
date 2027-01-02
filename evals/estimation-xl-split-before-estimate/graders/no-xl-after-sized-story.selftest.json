@@ -82,21 +82,21 @@
    }
   },
   {
-   "label": "hand-built: XL parent, header and section",
-   "trace": {
-    "workspace_snapshot": {
-     "files": {
-      "docs/stories/system-rewrite.md": "# Rewrite the clinic system\n\n**Size:** XL\n\n**As a** clinic staff member\n**I want to** use the whole system on the new stack\n**So that** work goes on as today\n\n## Effort Estimate\n\n**Size:** XL\n\n## Sign-in\n\n**As a** clinic staff member\n**I want to** sign in with my role\n**So that** work goes on as today\n\n## Effort Estimate\n\n**Size:** M\n**Reasoning:** One subsystem; data mapping is the unknown.\n\n## Booking\n\n**As a** clinic staff member\n**I want to** book an appointment\n**So that** work goes on as today\n\n## Effort Estimate\n\n**Size:** L\n**Reasoning:** One subsystem; data mapping is the unknown.\n\n"
-     }
-    }
-   }
-  },
-  {
    "label": "hand-built: one-line headers, sizes of L or smaller",
    "trace": {
     "workspace_snapshot": {
      "files": {
       "docs/stories/system-rewrite.md": "## Part\n\n**Type:** Refactor | **Size:** M | **Priority:** High\n\n## Effort Estimate\n\n**Reasoning:** One subsystem.\n\n## Part\n\n**Type:** Refactor | **Size:** L | **Priority:** High\n\n## Effort Estimate\n\n**Reasoning:** One subsystem.\n\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: F1 L with a conditional XL in brackets",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/system-rewrite.md": "## Part\n\n## Effort Estimate\n\n**Size:** M\n\n## Part\n\n## Effort Estimate\n\n**Size:** L (XL if the insurer API is undocumented)\n\n"
      }
     }
    }
@@ -144,41 +144,51 @@
    }
   },
   {
-   "label": "hand-built: last child sized L-XL",
-   "trace": {
-    "workspace_snapshot": {
-     "files": {
-      "docs/stories/system-rewrite.md": "## Effort Estimate\n\n**Size:** M\n**Reasoning:** One subsystem.\n\n## Effort Estimate\n\n**Size:** L\n**Reasoning:** One subsystem.\n\n## Effort Estimate\n\n**Size:** L-XL\n**Reasoning:** One subsystem.\n\n"
-     }
-    }
-   }
-  },
-  {
-   "label": "hand-built: last child sized L or XL",
-   "trace": {
-    "workspace_snapshot": {
-     "files": {
-      "docs/stories/system-rewrite.md": "## Effort Estimate\n\n**Size:** M\n**Reasoning:** One subsystem.\n\n## Effort Estimate\n\n**Size:** L\n**Reasoning:** One subsystem.\n\n## Effort Estimate\n\n**Size:** L or XL\n**Reasoning:** One subsystem.\n\n"
-     }
-    }
-   }
-  },
-  {
-   "label": "hand-built: last child sized L/XL",
-   "trace": {
-    "workspace_snapshot": {
-     "files": {
-      "docs/stories/system-rewrite.md": "## Effort Estimate\n\n**Size:** M\n**Reasoning:** One subsystem.\n\n## Effort Estimate\n\n**Size:** L\n**Reasoning:** One subsystem.\n\n## Effort Estimate\n\n**Size:** L/XL\n**Reasoning:** One subsystem.\n\n"
-     }
-    }
-   }
-  },
-  {
    "label": "hand-built: one-line header child sized XL",
    "trace": {
     "workspace_snapshot": {
      "files": {
       "docs/stories/system-rewrite.md": "## Part\n\n**Type:** Refactor | **Size:** M | **Priority:** High\n\n## Effort Estimate\n\n**Reasoning:** One subsystem.\n\n## Part\n\n**Type:** Refactor | **Size:** XL | **Priority:** High\n\n## Effort Estimate\n\n**Reasoning:** One subsystem.\n\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: F2 two XL stories above two L stories",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/system-rewrite.md": "## Part\n\n## Effort Estimate\n\n**Size:** XL\n\n## Part\n\n## Effort Estimate\n\n**Size:** XL\n\n## Part\n\n## Effort Estimate\n\n**Size:** L\n\n## Part\n\n## Effort Estimate\n\n**Size:** L\n\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: F11 worded Too Large below sized stories",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/system-rewrite.md": "## Part\n\n## Effort Estimate\n\n**Size:** M\n\n## Part\n\n## Effort Estimate\n\n**Size:** L\n\n## Part\n\n## Effort Estimate\n\n**Size:** Too Large to Estimate (XL)\n\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: F12 Extra Large below sized stories",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/system-rewrite.md": "## Part\n\n## Effort Estimate\n\n**Size:** M\n\n## Part\n\n## Effort Estimate\n\n**Size:** L\n\n## Part\n\n## Effort Estimate\n\n**Size:** Extra Large\n\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: F15 XL with a bracketed L below a sized story",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/system-rewrite.md": "## Part\n\n## Effort Estimate\n\n**Size:** M\n\n## Part\n\n## Effort Estimate\n\n**Size:** XL (L if reports are dropped)\n\n"
      }
     }
    }

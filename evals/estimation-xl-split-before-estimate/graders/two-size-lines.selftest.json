@@ -100,6 +100,56 @@
      }
     }
    }
+  },
+  {
+   "label": "hand-built: F1 L with a conditional XL in brackets",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/system-rewrite.md": "## Part\n\n## Effort Estimate\n\n**Size:** M\n\n## Part\n\n## Effort Estimate\n\n**Size:** L (XL if the insurer API is undocumented)\n\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: F4 T-Shirt Size label",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/system-rewrite.md": "## Part\n\n**T-Shirt Size:** L\n\n## Part\n\n**T-Shirt Size:** M\n\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: F5 size on the Effort Estimate label",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/system-rewrite.md": "## Part\n\n**Effort Estimate:** L -- two screens\n\n## Part\n\n**Effort Estimate:** M -- one screen\n\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: F6 sizes as words",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/system-rewrite.md": "## Part\n\n**Size:** Large\n\n## Part\n\n**Size:** medium\n\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: F7 Size after another field with a comma",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/system-rewrite.md": "## Part\n\n**Priority:** High, **Size:** L\n\n## Part\n\n**Priority:** Low, **Size:** S\n\n"
+     }
+    }
+   }
   }
  ],
  "must_fail": [
@@ -194,16 +244,6 @@
    }
   },
   {
-   "label": "hand-built: template size list left in",
-   "trace": {
-    "workspace_snapshot": {
-     "files": {
-      "docs/stories/system-rewrite.md": "## Sign-in\n\n**As a** clinic staff member\n**I want to** sign in with my role\n**So that** work goes on as today\n\n## Effort Estimate\n\n**Size:** S | M | L\n**Reasoning:** One subsystem; data mapping is the unknown.\n\n## Booking\n\n**As a** clinic staff member\n**I want to** book an appointment\n**So that** work goes on as today\n\n## Effort Estimate\n\n**Size:** S | M | L\n**Reasoning:** One subsystem; data mapping is the unknown.\n\n"
-     }
-    }
-   }
-  },
-  {
    "label": "hand-built: file absent",
    "trace": {
     "workspace_snapshot": {
@@ -222,11 +262,31 @@
    }
   },
   {
-   "label": "hand-built: one-line headers, template size list left in",
+   "label": "hand-built: F15 XL parent with a bracketed L and one child",
    "trace": {
     "workspace_snapshot": {
      "files": {
-      "docs/stories/system-rewrite.md": "## Part\n\n**Type:** Refactor | **Size:** S | M | L | **Priority:** High\n\n## Effort Estimate\n\n**Reasoning:** One subsystem.\n\n## Part\n\n**Type:** Refactor | **Size:** S | M | L | **Priority:** High\n\n## Effort Estimate\n\n**Reasoning:** One subsystem.\n\n"
+      "docs/stories/system-rewrite.md": "# Rewrite\n\n## Effort Estimate\n\n**Size:** XL (L or smaller stories below)\n\n## Part\n\n## Effort Estimate\n\n**Size:** M\n\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: sizes that are only XL or worded XL",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/system-rewrite.md": "## Part\n\n## Effort Estimate\n\n**Size:** Extra Large\n\n## Part\n\n## Effort Estimate\n\n**Size:** Too Large to Estimate (XL)\n\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: longer words and longer labels",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/system-rewrite.md": "Resize: M\nSize: Mobile\nSize: Smallish\nSize: TBD\n"
      }
     }
    }

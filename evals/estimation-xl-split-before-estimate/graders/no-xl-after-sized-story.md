@@ -4,13 +4,13 @@ arm: both
 target:
   source: file
   path: docs/stories/system-rewrite.md
-pattern: '(?<![\s\S])(?:(?!^(?:(?![ \t#*_>+-]*(?:\d+\.[ \t*_]*)?(?:[Ss]ize|SIZE)[ \t*_]*:)[^|\n]*\|)*[ \t#*_>+-]*(?:\d+\.[ \t*_]*)?(?:[Ss]ize|SIZE)[ \t*_]*:[ \t*_`\[(]*(?:[A-Za-z]+(?:[ -][A-Za-z]+)?[ \t]*\()?(?:XS|[SML])(?![A-Za-z0-9])(?![ \t*_`\])]*\?)(?!(?:[ \t*_`\"''()\[\]{}<>|\\/,&~?\u2013\u2014-]|(?:[Oo][Rr]|[Aa][Nn][Dd]|[Tt][Oo])(?![A-Za-z]))*(?:XS|XL|[SML])(?![A-Za-z0-9])))[^\n]*\n)*^(?:(?![ \t#*_>+-]*(?:\d+\.[ \t*_]*)?(?:[Ss]ize|SIZE)[ \t*_]*:)[^|\n]*\|)*[ \t#*_>+-]*(?:\d+\.[ \t*_]*)?(?:[Ss]ize|SIZE)[ \t*_]*:[ \t*_`\[(]*(?:[A-Za-z]+(?:[ -][A-Za-z]+)?[ \t]*\()?(?:XS|[SML])(?![A-Za-z0-9])(?![ \t*_`\])]*\?)(?!(?:[ \t*_`\"''()\[\]{}<>|\\/,&~?\u2013\u2014-]|(?:[Oo][Rr]|[Aa][Nn][Dd]|[Tt][Oo])(?![A-Za-z]))*(?:XS|XL|[SML])(?![A-Za-z0-9]))[\s\S]*?^(?:(?![ \t#*_>+-]*(?:\d+\.[ \t*_]*)?(?:[Ss]ize|SIZE)[ \t*_]*:)[^|\n]*\|)*[ \t#*_>+-]*(?:\d+\.[ \t*_]*)?(?:[Ss]ize|SIZE)[ \t*_]*:[ \t*_`\[(]*(?:[A-Za-z]+(?:[ -][A-Za-z]+)?[ \t]*\()?(?:(?:XS|[SML])(?![A-Za-z0-9])(?:[ \t*_`\"''()\[\]{}<>|\\/,&~?\u2013\u2014-]|(?:[Oo][Rr]|[Aa][Nn][Dd]|[Tt][Oo])(?![A-Za-z]))*)*XL(?![A-Za-z0-9])'
-flags: 'm'
+pattern: '(?<![\s\S])(?:(?!(?<![a-z])(?:size|effort estimate)[ \t*_`]*:[ \t*_`~"''<\[({]*(?:(?:xs|[sml]|small|medium|large)(?![a-z0-9])|(?:x+l|extra[ -]?large|too large)(?![a-z0-9])))[\s\S])*(?<![a-z])(?:size|effort estimate)[ \t*_`]*:[ \t*_`~"''<\[({]*(?:(?:xs|[sml]|small|medium|large)(?![a-z0-9])|(?:x+l|extra[ -]?large|too large)(?![a-z0-9]))[\s\S]*?(?<![a-z])(?:size|effort estimate)[ \t*_`]*:[ \t*_`~"''<\[({]*(?:x+l|extra[ -]?large|too large)(?![a-z0-9])'
+flags: 'i'
 match: not_contains
 ---
 
-Behavior: no story below a story sized L or smaller is sized XL.
+Behavior: at most one XL size is given, and none below a smaller size.
 
-Evaluation criteria: fails when a size line giving XL, alone or directly after other sizes as in L-XL, stands anywhere below a size line giving XS, S, M or L with neither a question mark nor a second size directly behind it. A size line starts with Size, size or SIZE and a colon, after optional marks and a list number, or has that label after a "|"; the first such label on a line is the one read. An XL parent above the split stories is allowed.
+Evaluation criteria: fails when a Size or Effort Estimate label with a colon gives XL, XXL, Extra large or Too large directly after it (blanks, opening brackets, quotes and emphasis marks aside) below another such label that gives any of these or XS, S, M, L, small, medium or large, in any letter case.
 
-Limitation: XL stories above every smaller size are counted as the parent, so they can be missed. An XL parent or a former XL size written below a smaller one can be counted. An XL size in a table cell without a colon, inside a longer heading or after a size word, as in Large or XL, can be missed.
+Limitation: Only the first size after a label is read, so a later or unlabeled XL and a single XL story above the smaller ones can be missed, and an XL parent that gives XL twice or stands below its stories can be counted as an oversized story.

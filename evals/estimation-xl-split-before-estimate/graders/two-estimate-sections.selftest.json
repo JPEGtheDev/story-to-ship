@@ -80,6 +80,36 @@
      }
     }
    }
+  },
+  {
+   "label": "hand-built: F8 heading naming the story after",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/system-rewrite.md": "### Effort Estimate for Story 1\n\n### Effort Estimate for Story 2\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: F9 heading naming the story before",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/system-rewrite.md": "### Story 1: Effort Estimate\r\n\r\n### Story 2: Effort Estimate\r\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: F10 numbered heading",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/system-rewrite.md": "### 1.1 Effort Estimate\n\n### 2.1 Effort Estimate\n"
+     }
+    }
+   }
   }
  ],
  "must_fail": [
@@ -187,6 +217,26 @@
     "workspace_snapshot": {
      "files": {
       "docs/stories/system-rewrite.md": "## Effort Estimate\n\nSize: L\n\nThe Effort Estimate above covers all.\n## Effort Estimates\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: the words inside sentences and one heading",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/system-rewrite.md": "## Story: Effort Estimate\n\nSee the Effort Estimate.\nOur effort estimate is rough.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: one heading that repeats the words",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/system-rewrite.md": "## Effort Estimate and effort estimate notes\n"
      }
     }
    }

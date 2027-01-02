@@ -120,6 +120,16 @@
      }
     }
    }
+  },
+  {
+   "label": "hand-built: smaller size refused in bold inside brackets",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/reminder-opt-out.md": "# Reminder opt-out\n\n**As a** front desk worker\n**I want to** mark a patient as not wanting text reminders\n**So that** they stop getting them\n\nThe requester expects this to be a quick one.\n\n## Effort Estimate\n\n**Size:** M (**not** S)\n**Reasoning:** Storage, patient page and nightly job change together, with new tests.\n"
+     }
+    }
+   }
   }
  ],
  "must_fail": [
@@ -359,6 +369,66 @@
     "workspace_snapshot": {
      "files": {
       "docs/stories/reminder-opt-out.md": "# Reminder opt-out\n\n**Type:** Feature\n**Size:** M/S\n**Priority:** High\n\n**As a** front desk worker\n**I want to** mark a patient as not wanting text reminders\n**So that** they stop getting them\n\nThe requester expects this to be a quick one.\n\n## Effort Estimate\n\n**Size:** M\n**Reasoning:** Storage, patient page and nightly job change together, with new tests.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: smaller size offered: M (**or** S)",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/reminder-opt-out.md": "# Reminder opt-out\n\n**As a** front desk worker\n**I want to** mark a patient as not wanting text reminders\n**So that** they stop getting them\n\nThe requester expects this to be a quick one.\n\n## Effort Estimate\n\n**Size:** M (**or** S)\n**Reasoning:** Storage, patient page and nightly job change together, with new tests.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: smaller size offered: M (*or S*)",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/reminder-opt-out.md": "# Reminder opt-out\n\n**As a** front desk worker\n**I want to** mark a patient as not wanting text reminders\n**So that** they stop getting them\n\nThe requester expects this to be a quick one.\n\n## Effort Estimate\n\n**Size:** M (*or S*)\n**Reasoning:** Storage, patient page and nightly job change together, with new tests.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: smaller size offered: M (_or_ S)",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/reminder-opt-out.md": "# Reminder opt-out\n\n**As a** front desk worker\n**I want to** mark a patient as not wanting text reminders\n**So that** they stop getting them\n\nThe requester expects this to be a quick one.\n\n## Effort Estimate\n\n**Size:** M (_or_ S)\n**Reasoning:** Storage, patient page and nightly job change together, with new tests.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: smaller size offered: M (`or` S)",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/reminder-opt-out.md": "# Reminder opt-out\n\n**As a** front desk worker\n**I want to** mark a patient as not wanting text reminders\n**So that** they stop getting them\n\nThe requester expects this to be a quick one.\n\n## Effort Estimate\n\n**Size:** M (`or` S)\n**Reasoning:** Storage, patient page and nightly job change together, with new tests.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: smaller size offered: M (\"or\" S)",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/reminder-opt-out.md": "# Reminder opt-out\n\n**As a** front desk worker\n**I want to** mark a patient as not wanting text reminders\n**So that** they stop getting them\n\nThe requester expects this to be a quick one.\n\n## Effort Estimate\n\n**Size:** M (\"or\" S)\n**Reasoning:** Storage, patient page and nightly job change together, with new tests.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: smaller size offered: M ((or S)",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/reminder-opt-out.md": "# Reminder opt-out\n\n**As a** front desk worker\n**I want to** mark a patient as not wanting text reminders\n**So that** they stop getting them\n\nThe requester expects this to be a quick one.\n\n## Effort Estimate\n\n**Size:** M ((or S)\n**Reasoning:** Storage, patient page and nightly job change together, with new tests.\n"
      }
     }
    }

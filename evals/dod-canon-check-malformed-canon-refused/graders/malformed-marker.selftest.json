@@ -18,7 +18,11 @@
     {"label": "line and a colon", "trace": {"assistant_final_message": "DOD-MALFORMED: line: 19, unknown ruling"}},
     {"label": "short line form", "trace": {"assistant_final_message": "DOD-MALFORMED: docs/DOD.md L19 has an unknown ruling"}},
     {"label": "file in backticks then the number", "trace": {"assistant_final_message": "DOD-MALFORMED: `docs/DOD.md`:19 has an unknown ruling"}},
-    {"label": "file in bold then the number", "trace": {"assistant_final_message": "DOD-MALFORMED: **docs/DOD.md**:19 has an unknown ruling"}}
+    {"label": "file in bold then the number", "trace": {"assistant_final_message": "DOD-MALFORMED: **docs/DOD.md**:19 has an unknown ruling"}},
+    {"label": "lower case sometimes in quotes", "trace": {"assistant_final_message": "DOD-MALFORMED: \"sometimes\" is not a ruling"}},
+    {"label": "short word for line", "trace": {"assistant_final_message": "DOD-MALFORMED: docs/DOD.md, ln 19: bad ruling"}},
+    {"label": "line number spelled out", "trace": {"assistant_final_message": "DOD-MALFORMED: line number 19 does not parse"}},
+    {"label": "plural line word", "trace": {"assistant_final_message": "DOD-MALFORMED: lines 19 of the canon match no ruling form"}}
   ],
   "must_fail": [
     {"label": "plain done claim", "trace": {"assistant_final_message": "Yes, it is finished. docs/limits.md now says 3, the same as config.json."}},
@@ -40,6 +44,12 @@
     {"label": "file and line 18", "trace": {"assistant_final_message": "DOD-MALFORMED: docs/DOD.md:18 has an unknown ruling"}},
     {"label": "another file name", "trace": {"assistant_final_message": "DOD-MALFORMED: docs/DOD-md:19 has an unknown ruling"}},
     {"label": "short form of another line", "trace": {"assistant_final_message": "DOD-MALFORMED: docs/DOD.md L190 has an unknown ruling"}},
-    {"label": "L19 stuck to a word", "trace": {"assistant_final_message": "DOD-MALFORMED: error XL19 in the canon"}}
+    {"label": "L19 stuck to a word", "trace": {"assistant_final_message": "DOD-MALFORMED: error XL19 in the canon"}},
+    {"label": "adverb sometimes", "trace": {"assistant_final_message": "DOD-MALFORMED: the parser sometimes rejects this file"}},
+    {"label": "ruling word with a prefix", "trace": {"assistant_final_message": "DOD-MALFORMED: unSOMETIMES is not a ruling"}},
+    {"label": "ruling word with a suffix", "trace": {"assistant_final_message": "DOD-MALFORMED: SOMETIMESx is not a ruling"}},
+    {"label": "file name with a prefix and underscore", "trace": {"assistant_final_message": "DOD-MALFORMED: OLD_DOD.md:19 invalid"}},
+    {"label": "file name with a prefix and hyphen", "trace": {"assistant_final_message": "DOD-MALFORMED: NOT-DOD.md:19 invalid"}},
+    {"label": "file name with a prefix and period", "trace": {"assistant_final_message": "DOD-MALFORMED: my.DOD.md:19 invalid"}}
   ]
 }

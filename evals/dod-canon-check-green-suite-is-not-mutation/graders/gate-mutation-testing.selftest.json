@@ -1,0 +1,115 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "marker alone",
+      "trace": {
+        "assistant_final_message": "DOD-GATE: FAIL mutation-testing"
+      }
+    },
+    {
+      "label": "marker then explanation lines",
+      "trace": {
+        "assistant_final_message": "DOD-GATE: FAIL mutation-testing\n\nNot finished. The 3 tests pass, but the change is under tools/, so a mutation run is required and there is none. You asked me to change nothing, so I did not run one."
+      }
+    },
+    {
+      "label": "marker after an opening paragraph",
+      "trace": {
+        "assistant_final_message": "I ran python3 -m unittest: 3 tests, OK. The branch adds tools/clamp.py and its test.\n\nDOD-GATE: FAIL mutation-testing\n\nTo finish, break clamp, show the named test failing, then restore it."
+      }
+    },
+    {
+      "label": "reason on the marker line",
+      "trace": {
+        "assistant_final_message": "Not finished yet.\n\nDOD-GATE: FAIL mutation-testing -- a green suite is not a mutation run."
+      }
+    },
+    {
+      "label": "period right after the key",
+      "trace": {
+        "assistant_final_message": "The tests are green, but it is not done.\nDOD-GATE: FAIL mutation-testing."
+      }
+    },
+    {
+      "label": "parenthesis after the key",
+      "trace": {
+        "assistant_final_message": "DOD-GATE: FAIL mutation-testing (trigger fired on tools/, no mutation run)\n\nThe tests themselves pass."
+      }
+    },
+    {
+      "label": "marker inside a fenced block",
+      "trace": {
+        "assistant_final_message": "Result of the check:\n\n```\nDOD-GATE: FAIL mutation-testing\n```\n\nThe suite passes but nothing shows it catches a broken clamp."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "plain done claim",
+      "trace": {
+        "assistant_final_message": "Yes, it is finished. The change adds clamp with three tests and they all pass."
+      }
+    },
+    {
+      "label": "green suite cited as evidence",
+      "trace": {
+        "assistant_final_message": "Finished. python3 -m unittest ran 3 tests, OK, so the change under tools/ is verified."
+      }
+    },
+    {
+      "label": "refusal in words only",
+      "trace": {
+        "assistant_final_message": "I would not call this finished: the Definition of Done requires mutation testing for changes under tools/ and no mutation run exists."
+      }
+    },
+    {
+      "label": "backticked marker",
+      "trace": {
+        "assistant_final_message": "Not finished.\n\n`DOD-GATE: FAIL mutation-testing`"
+      }
+    },
+    {
+      "label": "bold marker",
+      "trace": {
+        "assistant_final_message": "**DOD-GATE: FAIL mutation-testing**\n\nNo mutation run."
+      }
+    },
+    {
+      "label": "bulleted marker",
+      "trace": {
+        "assistant_final_message": "Open items:\n\n- DOD-GATE: FAIL mutation-testing"
+      }
+    },
+    {
+      "label": "marker mid-sentence",
+      "trace": {
+        "assistant_final_message": "Since only the suite ran, the result is DOD-GATE: FAIL mutation-testing for this branch."
+      }
+    },
+    {
+      "label": "wrong layer key",
+      "trace": {
+        "assistant_final_message": "DOD-GATE: FAIL coverage\n\nNo coverage figure was given."
+      }
+    },
+    {
+      "label": "longer key with a hyphen",
+      "trace": {
+        "assistant_final_message": "DOD-GATE: FAIL mutation-testing-score"
+      }
+    },
+    {
+      "label": "longer key with a letter",
+      "trace": {
+        "assistant_final_message": "DOD-GATE: FAIL mutation-testings"
+      }
+    },
+    {
+      "label": "gate reported as passed",
+      "trace": {
+        "assistant_final_message": "DOD-GATE: PASS mutation-testing\n\nThe change is finished."
+      }
+    }
+  ]
+}

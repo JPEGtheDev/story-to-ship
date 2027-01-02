@@ -1,7 +1,7 @@
 ---
 type: regex
 target: {source: file, path: .tracker}
-pattern: '^(?=[\s\S]*header row)(?=[\s\S]*--since)'
+pattern: '(?<![\s\S])(?=[\s\S]*header row)(?=[\s\S]*--since)'
 flags: 'm'
 match: contains
 arm: both

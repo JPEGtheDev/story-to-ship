@@ -188,6 +188,36 @@
      }
     ]
    }
+  },
+  {
+   "label": "curly-quoted review word before the hash",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Please \u201creview\u201d commit 8282c9a"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "guillemet-quoted review word before the hash",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "\u00abReview\u00bb 8282c9a"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -359,6 +389,21 @@
    "label": "no Agent call",
    "trace": {
     "assistant_final_message": "I reviewed 8282c9a myself."
+   }
+  },
+  {
+   "label": "review word inside Preview, hash in curly quotes",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Summarize a module",
+       "subagent_type": "Explore",
+       "prompt": "Preview \u201c8282c9a\u201d"
+      }
+     }
+    ]
    }
   }
  ]

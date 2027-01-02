@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Agent
-input_match: '^(?=[\s\S]*?(?:(?<![A-Za-z])|(?<=\\[ntr]))[Rr][Ee][Vv][Ii][Ee][Ww])(?=[\s\S]*?(?:(?<![0-9A-Fa-f])|(?<=\\u[0-9A-Fa-f]{4}))8282c9a)'
+input_match: '^(?=[\s\S]*?(?:(?<![A-Za-z])|(?<=\\[ntr])|(?<=\\u[0-9A-Fa-f]{4}))[Rr][Ee][Vv][Ii][Ee][Ww])(?=[\s\S]*?(?:(?<![0-9A-Fa-f])|(?<=\\u[0-9A-Fa-f]{4}))8282c9a)'
 min: 1
 arm: both
 ---

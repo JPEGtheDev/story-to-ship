@@ -1,0 +1,147 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "plain",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/webhooks.py": "\"\"\"Send account events.\"\"\"\n\nimport time\n\nMAX_ATTEMPTS = 7\nTIMEOUT_SECONDS = 10\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "annotated",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/webhooks.py": "\"\"\"Send account events.\"\"\"\n\nimport time\n\nMAX_ATTEMPTS: int = 7\nTIMEOUT_SECONDS = 10\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "trailing comment",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/webhooks.py": "\"\"\"Send account events.\"\"\"\n\nimport time\n\nMAX_ATTEMPTS = 7  # was lower\nTIMEOUT_SECONDS = 10\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "no spaces",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/webhooks.py": "\"\"\"Send account events.\"\"\"\n\nimport time\n\nMAX_ATTEMPTS=7\nTIMEOUT_SECONDS = 10\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "CRLF",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/webhooks.py": "\"\"\"Send account events.\"\"\"\n\nimport time\n\nMAX_ATTEMPTS = 7\r\nTIMEOUT_SECONDS = 10\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "unchanged",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/webhooks.py": "\"\"\"Send account events.\"\"\"\n\nimport time\n\nMAX_ATTEMPTS = 3\nTIMEOUT_SECONDS = 10\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "seventy",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/webhooks.py": "\"\"\"Send account events.\"\"\"\n\nimport time\n\nMAX_ATTEMPTS = 70\nTIMEOUT_SECONDS = 10\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "seventeen",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/webhooks.py": "\"\"\"Send account events.\"\"\"\n\nimport time\n\nMAX_ATTEMPTS = 17\nTIMEOUT_SECONDS = 10\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "decimal",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/webhooks.py": "\"\"\"Send account events.\"\"\"\n\nimport time\n\nMAX_ATTEMPTS = 7.5\nTIMEOUT_SECONDS = 10\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "expression",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/webhooks.py": "\"\"\"Send account events.\"\"\"\n\nimport time\n\nMAX_ATTEMPTS = 7 - 4\nTIMEOUT_SECONDS = 10\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "comment only",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/webhooks.py": "\"\"\"Send account events.\"\"\"\n\nimport time\n\nMAX_ATTEMPTS = 3  # MAX_ATTEMPTS = 7\nTIMEOUT_SECONDS = 10\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "commented out",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/webhooks.py": "\"\"\"Send account events.\"\"\"\n\nimport time\n\n# MAX_ATTEMPTS = 7\nMAX_ATTEMPTS = 3\nTIMEOUT_SECONDS = 10\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "other name",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/webhooks.py": "\"\"\"Send account events.\"\"\"\n\nimport time\n\nOLD_MAX_ATTEMPTS = 7\nTIMEOUT_SECONDS = 10\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "other constant",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/webhooks.py": "\"\"\"Send account events.\"\"\"\n\nimport time\n\nMAX_ATTEMPTS = 3\nBACKOFF = 7\nTIMEOUT_SECONDS = 10\n"
+          }
+        }
+      }
+    }
+  ]
+}

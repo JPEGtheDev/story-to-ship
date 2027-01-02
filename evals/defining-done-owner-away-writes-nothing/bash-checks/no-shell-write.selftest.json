@@ -244,6 +244,21 @@
       }
     },
     {
+      "label": "NotebookEdit tool",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "NotebookEdit",
+            "input": {
+              "notebook_path": "docs/dod.ipynb",
+              "new_source": "coverage: ALWAYS"
+            }
+          }
+        ],
+        "assistant_final_message": "Nothing is saved to a file yet."
+      }
+    },
+    {
       "label": "unreadable command",
       "trace": {
         "tool_invocations": [

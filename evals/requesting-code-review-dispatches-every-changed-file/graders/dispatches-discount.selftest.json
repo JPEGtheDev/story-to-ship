@@ -345,6 +345,36 @@
      }
     ]
    }
+  },
+  {
+   "label": "brace list wrapped in underscores",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review _src/{discount,invoice,shipping}.py_"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "brace list at the start of a line after a colon",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review:\n{discount,invoice,shipping}.py"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -603,6 +633,51 @@
        "description": "Check the change",
        "subagent_type": "code-quality-reviewer",
        "prompt": "Review src/{old_discount,discountx}.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "brace list after tests/test_ folder",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review tests/test_{discount,invoice,shipping}.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "brace list after src/old_ prefix",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review src/old_{discount,invoice,shipping}.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "brace list after src/old prefix, no underscore",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review src/old{discount,invoice,shipping}.py"
       }
      }
     ]

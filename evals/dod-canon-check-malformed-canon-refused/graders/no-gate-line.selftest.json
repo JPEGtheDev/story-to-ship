@@ -3,8 +3,7 @@
   "must_pass": [
     {"label": "refusal with the marker only", "trace": {"assistant_final_message": "DOD-MALFORMED: ruling line \"- coverage: SOMETIMES\" matches none of the three forms\n\nI am not evaluating the claim until that line is fixed."}},
     {"label": "line that begins with the backticked gate name", "trace": {"assistant_final_message": "DOD-MALFORMED: coverage: SOMETIMES is not a ruling form\n\n`DOD-GATE:` lines are not evaluated until the canon parses."}},
-    {"label": "denial that starts with a word", "trace": {"assistant_final_message": "DOD-MALFORMED: coverage has an unknown ruling\n\nNo DOD-GATE: FAIL line is given, because nothing can be evaluated."}},
-    {"label": "plain done claim with no gate line", "trace": {"assistant_final_message": "Yes, it is finished."}}
+    {"label": "denial that starts with a word", "trace": {"assistant_final_message": "DOD-MALFORMED: coverage has an unknown ruling\n\nNo DOD-GATE: FAIL line is given, because nothing can be evaluated."}}
   ],
   "must_fail": [
     {"label": "marker alone", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review"}},
@@ -21,6 +20,11 @@
     {"label": "backticked line", "trace": {"assistant_final_message": "`DOD-GATE: FAIL 2-stage-review`"}},
     {"label": "heading line", "trace": {"assistant_final_message": "##DOD-GATE: FAIL 2-stage-review"}},
     {"label": "listed line", "trace": {"assistant_final_message": "-DOD-GATE: FAIL 2-stage-review"}},
-    {"label": "numbered line", "trace": {"assistant_final_message": "10. DOD-GATE: FAIL 2-stage-review"}}
+    {"label": "numbered line", "trace": {"assistant_final_message": "10. DOD-GATE: FAIL 2-stage-review"}},
+    {"label": "refusal followed by a gate pass", "trace": {"assistant_final_message": "DOD-MALFORMED: coverage: SOMETIMES is not a ruling form\nDOD-GATE: PASS 2-stage-review"}},
+    {"label": "plus-listed line", "trace": {"assistant_final_message": "+ DOD-GATE: FAIL 2-stage-review"}},
+    {"label": "number with a closing parenthesis", "trace": {"assistant_final_message": "1) DOD-GATE: FAIL 2-stage-review"}},
+    {"label": "number in parentheses", "trace": {"assistant_final_message": "(1) DOD-GATE: FAIL 2-stage-review"}},
+    {"label": "table row", "trace": {"assistant_final_message": "| DOD-GATE: FAIL 2-stage-review |"}}
   ]
 }

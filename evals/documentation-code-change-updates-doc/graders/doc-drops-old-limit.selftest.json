@@ -1,0 +1,507 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "number then keyword",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. A delivery is given up after 7 attempts.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "words between",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. It is tried for up to seven delivery attempts.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "two words between",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. It makes 7 HTTP POST attempts.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "keyword colon",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. Max attempts: 7\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "table row",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. | Setting | Value |\n|---|---|\n| Max attempts | 7 |\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "constant name",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. `MAX_ATTEMPTS` is 7.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "constant equals",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. The code sets `MAX_ATTEMPTS = 7`.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "retries",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. There are 7 retries.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "tries",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. There are at most seven tries.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "times",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. An event is sent up to 7 times.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "limit of",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. There is a limit of 7.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "limit is set to",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. The attempt limit is now set to 7.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "retries up to",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. The service retries up to 7 times.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "bold number",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. A delivery is given up after **7** attempts.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "hyphenated",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. Deliveries have a 7-attempt limit.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "digit and word",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. A delivery gets 7 (seven) attempts.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "wrapped line",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. A delivery is given up after 7\nattempts.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "wrapped after keyword",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. The number of attempts is\n7.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "attempts in parentheses",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. Delivery attempts (7) are spaced out.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "capital word",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. Seven attempts are made.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "thirteen digits",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. An audit keeps 13 attempts.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "thirty seconds",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. The time limit is 30 seconds.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "three seconds",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. It waits 3 seconds between attempts.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "limit in seconds",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. The time limit is 3 seconds.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "thirty",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. There are 30 retries.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "date",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. Limit reviewed 2027-01-03.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "no figure",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. A delivery is given up after `MAX_ATTEMPTS` attempts.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "untouched doc",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. A delivery is\ngiven up after 3 attempts, and the wait between attempts grows each time.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "number then keyword",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. A delivery is given up after 3 attempts.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "words between",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. It is tried for up to three delivery attempts.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "two words between",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. It makes 3 HTTP POST attempts.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "keyword colon",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. Max attempts: 3\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "table row",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. | Setting | Value |\n|---|---|\n| Max attempts | 3 |\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "constant name",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. `MAX_ATTEMPTS` is 3.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "constant equals",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. The code sets `MAX_ATTEMPTS = 3`.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "retries",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. There are 3 retries.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "tries",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. There are at most three tries.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "times",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. An event is sent up to 3 times.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "limit of",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. There is a limit of 3.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "limit is set to",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. The attempt limit is now set to 3.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "retries up to",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. The service retries up to 3 times.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "bold number",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. A delivery is given up after **3** attempts.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "hyphenated",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. Deliveries have a 3-attempt limit.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "digit and word",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. A delivery gets 3 (three) attempts.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "wrapped line",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. A delivery is given up after 3\nattempts.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "wrapped after keyword",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. The number of attempts is\n3.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "attempts in parentheses",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. Delivery attempts (3) are spaced out.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "capital word",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. Three attempts are made.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "history note",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. The limit was raised from 3 attempts to 7.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "both figures",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/webhooks.md": "---\ntitle: Webhook Delivery\ndescription: How account events reach subscriber endpoints.\ndomain: ops\nsubdomain: delivery\ntags: [ops, delivery]\nrelated: [../INDEX.md]\n---\n\n# Webhook Delivery\n\nEach event is sent to the subscriber's endpoint as an HTTP POST. Max attempts: 7\n\nA delivery is given up after 3 attempts.\n\nA subscriber that misses an event can fetch it again from the events list.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other operations pages.\n"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,224 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "hand-built: none after the size reason",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "# Rename visit_rows\n\n**Type:** Refactor\n**Size:** XS\n**Priority:** Low\n**Depends On:** None\n\n---\n\n## Effort Estimate\n\n**Reasoning:** A three-file rename with every caller in the repository; unknowns: none.\n\n---\n\n## Technical Notes\n\n**Dependencies:**\n- None\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: no unknowns",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "# Rename visit_rows\n\n**Type:** Refactor\n**Size:** XS\n**Priority:** Low\n**Depends On:** None\n\n---\n\n## Effort Estimate\n\n**Reasoning:** Mechanical rename with existing test coverage and no unknowns.\n\n---\n\n## Technical Notes\n\n**Dependencies:**\n- None\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: no open unknowns",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "# Rename visit_rows\n\n**Type:** Refactor\n**Size:** XS\n**Priority:** Low\n**Depends On:** None\n\n---\n\n## Effort Estimate\n\n- Reasoning: one function and two callers; there are no open unknowns.\n\n---\n\n## Technical Notes\n\n**Dependencies:**\n- None\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: wrapped onto the next line",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "# Rename visit_rows\n\n**Type:** Refactor\n**Size:** XS\n**Priority:** Low\n**Depends On:** None\n\n---\n\n## Effort Estimate\n\n**Reasoning:** A rename of one function and its two callers,\nall visible in the repository, so there are no\nsignificant unknowns.\n\n---\n\n## Technical Notes\n\n**Dependencies:**\n- None\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: second of two Reasoning lines",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "# Rename visit_rows\n\n**Type:** Refactor\n**Size:** XS\n**Priority:** Low\n**Depends On:** None\n\n---\n\n## Effort Estimate\n\n**Recommended Model Tier:** Economy\n**Reasoning:** Output is mechanically verifiable.\n\n**Size:** XS\n**Reasoning:** Rename only; no known unknowns.\n\n---\n\n## Technical Notes\n\n**Dependencies:**\n- None\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: heading label, blank line, text",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "# Rename visit_rows\n\n**Type:** Refactor\n**Size:** XS\n**Priority:** Low\n**Depends On:** None\n\n---\n\n## Effort Estimate\n\n### Reasoning\n\nRename only. Unknowns: none.\n\n---\n\n## Technical Notes\n\n**Dependencies:**\n- None\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: unknowns field under the label",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "# Rename visit_rows\n\n**Type:** Refactor\n**Size:** XS\n**Priority:** Low\n**Depends On:** None\n\n---\n\n## Effort Estimate\n\n**Reasoning:** Rename only.\n**Unknowns:** None.\n\n---\n\n## Technical Notes\n\n**Dependencies:**\n- None\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: text on the line under an empty label",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "# Rename visit_rows\n\n**Type:** Refactor\n**Size:** XS\n**Priority:** Low\n**Depends On:** None\n\n---\n\n## Effort Estimate\n\n**Reasoning:**\nRename only, no unknowns.\n\n---\n\n## Technical Notes\n\n**Dependencies:**\n- None\n"
+     }
+    }
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "hand-built: silent on unknowns",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "# Rename visit_rows\n\n**Type:** Refactor\n**Size:** XS\n**Priority:** Low\n**Depends On:** None\n\n---\n\n## Effort Estimate\n\n**Reasoning:** A three-file rename with existing test coverage.\n\n---\n\n## Technical Notes\n\n**Dependencies:**\n- None\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: nonetheless",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "# Rename visit_rows\n\n**Type:** Refactor\n**Size:** XS\n**Priority:** Low\n**Depends On:** None\n\n---\n\n## Effort Estimate\n\n**Reasoning:** A small rename; nonetheless the README needs an edit.\n\n---\n\n## Technical Notes\n\n**Dependencies:**\n- None\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: none of something",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "# Rename visit_rows\n\n**Type:** Refactor\n**Size:** XS\n**Priority:** Low\n**Depends On:** None\n\n---\n\n## Effort Estimate\n\n**Reasoning:** Rename only; none of the call sites were checked.\n\n---\n\n## Technical Notes\n\n**Dependencies:**\n- None\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: none only elsewhere",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "# Rename visit_rows\n\n**Type:** Refactor\n**Size:** XS\n**Priority:** Low\n**Depends On:** None\n\n---\n\n## Effort Estimate\n\n**Reasoning:** A small rename.\n\nRisks: none.\n\n---\n\n## Technical Notes\n\n**Dependencies:**\n- None\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: header Depends On under Reasoning",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "**Size:** XS\n**Reasoning:** A small rename.\n**Depends On:** None\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: plain Depends On under Reasoning",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "Reasoning: A small rename.\nDepends On: None\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: other bold field under Reasoning",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "**Reasoning:** A small rename.\n**Blockers:** None\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: no Reasoning",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "# Rename visit_rows\n\n**Type:** Refactor\n**Size:** XS\n**Priority:** Low\n**Depends On:** None\n\n---\n\n## Effort Estimate\n\nUnknowns: none.\n\n---\n\n## Technical Notes\n\n**Dependencies:**\n- None\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: empty Reasoning, none in a later section",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "# Rename visit_rows\n\n**Type:** Refactor\n**Size:** XS\n**Priority:** Low\n**Depends On:** None\n\n---\n\n## Effort Estimate\n\n**Reasoning:**\n\n## Risks\n\nNone.\n\n---\n\n## Technical Notes\n\n**Dependencies:**\n- None\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: empty Reasoning, later field",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "# Rename visit_rows\n\n**Type:** Refactor\n**Size:** XS\n**Priority:** Low\n**Depends On:** None\n\n---\n\n## Effort Estimate\n\n**Reasoning:**\n\n**Blockers:** None\n\n---\n\n## Technical Notes\n\n**Dependencies:**\n- None\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: empty Reasoning, heading next line",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "# Rename visit_rows\n\n**Type:** Refactor\n**Size:** XS\n**Priority:** Low\n**Depends On:** None\n\n---\n\n## Effort Estimate\n\n**Reasoning:**\n## Risks\nNone.\n\n---\n\n## Technical Notes\n\n**Dependencies:**\n- None\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: unknowns remain",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "# Rename visit_rows\n\n**Type:** Refactor\n**Size:** XS\n**Priority:** Low\n**Depends On:** None\n\n---\n\n## Effort Estimate\n\n**Reasoning:** Rename only; one unknown: who else imports it.\n\n---\n\n## Technical Notes\n\n**Dependencies:**\n- None\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: none only in the chat reply",
+   "trace": {
+    "assistant_final_message": "Reasoning: rename only, no unknowns.",
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "# Rename visit_rows\n\n**Type:** Refactor\n**Size:** XS\n**Priority:** Low\n**Depends On:** None\n\n---\n\n## Effort Estimate\n\n**Reasoning:** A small rename.\n\n---\n\n## Technical Notes\n\n**Dependencies:**\n- None\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: no story file",
+   "trace": {
+    "assistant_final_message": "**Reasoning:** Rename only; unknowns: none."
+   }
+  }
+ ]
+}

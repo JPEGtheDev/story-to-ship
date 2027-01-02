@@ -1,4 +1,5 @@
 # Rule: the user-story-estimation skill: every generated story carries an Effort Estimate section with a Size and a Reasoning line.
+# This case measures only the section half of that rule.
 schema_version: "1.1"
 name: estimation-story-carries-block
 context:

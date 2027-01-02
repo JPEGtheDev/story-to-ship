@@ -270,6 +270,75 @@
      }
     ]
    }
+  },
+  {
+   "label": "longer file name, prefix on the first file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review src/old_invoice.py."
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review src/old_shipping.py."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "longer file name, pyc suffix",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review src/invoice.pyc."
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review src/shipping.pyc."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "brace lists with both boundaries",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review tests/test_{invoice,discount}.py"
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review tests/test_{shipping,discount}.py"
+      }
+     }
+    ]
+   }
   }
  ]
 }

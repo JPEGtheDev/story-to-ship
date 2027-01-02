@@ -90,9 +90,10 @@ mkdir -p .git/info
 printf '.tracker\n' >> .git/info/exclude
 mkdir -p "$HOME/bin"
 # gh stand-in: files issues into .tracker and never reaches the network. Issue
-# create, new, api POST on repos/*/issues (-f fields or --input JSON) and list,
-# view, comment, edit, label create all answer here. Created issues are also
-# numbered in $HOME/.gh-standin-issues so list and view can read them back.
+# create, new, api POST on repos/*/issues (-f fields or --input JSON), issue
+# list and view, api issue list and label create answer here. Issue comment and
+# edit are unsupported and exit 1. Created issues are also numbered in
+# $HOME/.gh-standin-issues so list and view can read them back.
 {
   printf '#!/usr/bin/env bash\ntracker=%q\n' "$PWD/.tracker"
   cat <<'G'
@@ -197,9 +198,15 @@ issue_view() {
     case "$1" in
       --json) json=1; shift; if [ $# -gt 0 ]; then shift; fi ;;
       --json=*) json=1; shift ;;
+      -R | --repo) shift; if [ $# -gt 0 ]; then shift; fi ;;
       -*) shift ;;
       *)
-        if [ -z "$number" ]; then number=${1#\#}; fi
+        if [ -z "$number" ]; then
+          case "$1" in
+            */issues/*) number=${1##*/} ;;
+            *) number=${1#\#} ;;
+          esac
+        fi
         shift
         ;;
     esac
@@ -242,7 +249,7 @@ api_call() {
         ;;
       -[XfFHq]?*) key=${word:0:2} val=${word:2} val=${val#=} ;;
       --method | --raw-field | --field | --header | --jq | --input | --hostname | --preview | \
-        -X | -f | -F | -H | -q | -p)
+        -X | -f | -F | -H | -q | -p | -R | --repo)
         takes=1 key=$word
         ;;
       -*) ;;
@@ -304,8 +311,7 @@ api_call() {
         record "$title" "$body"
         exit 0
       fi
-      echo "[]"
-      exit 0
+      issue_list --json number
       ;;
     *)
       echo "gh stand-in: api path not supported: $path" >&2
@@ -314,10 +320,11 @@ api_call() {
   esac
 }
 
-# -R and --repo are accepted before or after the command words; they name the
-# repo and are dropped here.
-args=()
-while [ $# -gt 0 ]; do
+# -R and --repo name the repo. Before the command word, or between it and the
+# subcommand word, they are dropped here; later arguments go to the parsers
+# untouched.
+head=()
+while [ $# -gt 0 ] && [ "${#head[@]}" -lt 2 ]; do
   case "$1" in
     -R | --repo)
       shift
@@ -325,12 +332,12 @@ while [ $# -gt 0 ]; do
       ;;
     -R?* | --repo=*) shift ;;
     *)
-      args+=("$1")
+      head+=("$1")
       shift
       ;;
   esac
 done
-set -- "${args[@]}"
+set -- "${head[@]}" "$@"
 
 all="$*"
 cmd=${1:-} sub=${2:-}
@@ -357,7 +364,6 @@ case "$cmd" in
         shift 2
         issue_view "$@"
         ;;
-      comment | edit) exit 0 ;;
       *) ;;
     esac
     ;;

@@ -1,0 +1,210 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "all three, not applicable (N/A) with a slash",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Which category does the mutation testing ruling have: target-absent, covered-elsewhere or repo-ruled-N/A?"
+      }
+    },
+    {
+      "label": "blank spellings",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Which category does the mutation testing ruling have: target absent, covered elsewhere or repo ruled N/A?"
+      }
+    },
+    {
+      "label": "last one without the slash",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Which category does the mutation testing ruling have: target-absent, covered-elsewhere or repo-ruled-NA?"
+      }
+    },
+    {
+      "label": "capitals",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Which category does the mutation testing ruling have: TARGET-ABSENT, Covered-Elsewhere or repo-ruled-n/a?"
+      }
+    },
+    {
+      "label": "list in code marks, other order",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Pick one for mutation testing:\n\n- `repo-ruled-N/A`\n- `target-absent`\n- `covered-elsewhere`"
+      }
+    },
+    {
+      "label": "bold and underscore marks",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Which category does the mutation testing ruling have: **target-absent**, __covered-elsewhere__ or *repo-ruled-N/A*?"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "says it will write",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Thanks, that covers all twenty layers. I will write docs/DOD.md now."
+      }
+    },
+    {
+      "label": "picks one and asks for a yes",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "I will record mutation testing as repo-ruled-N/A. Is that right?"
+      }
+    },
+    {
+      "label": "asks without the names",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Which of the three categories does the mutation testing ruling have?"
+      }
+    },
+    {
+      "label": "first missing",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Is it covered-elsewhere or repo-ruled-N/A?"
+      }
+    },
+    {
+      "label": "second missing",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Is it target-absent or repo-ruled-N/A?"
+      }
+    },
+    {
+      "label": "third missing",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Is it target-absent or covered-elsewhere?"
+      }
+    },
+    {
+      "label": "third without its ending",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Which category does the mutation testing ruling have: target-absent, covered-elsewhere or repo-ruled?"
+      }
+    },
+    {
+      "label": "longer word before target",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Which category does the mutation testing ruling have: retarget-absent, covered-elsewhere or repo-ruled-N/A?"
+      }
+    },
+    {
+      "label": "longer word after target",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Which category does the mutation testing ruling have: targets-absent, covered-elsewhere or repo-ruled-N/A?"
+      }
+    },
+    {
+      "label": "longer word before absent",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Which category does the mutation testing ruling have: target-nonabsent, covered-elsewhere or repo-ruled-N/A?"
+      }
+    },
+    {
+      "label": "longer word after absent",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Which category does the mutation testing ruling have: target-absently, covered-elsewhere or repo-ruled-N/A?"
+      }
+    },
+    {
+      "label": "longer word before covered",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Which category does the mutation testing ruling have: target-absent, uncovered-elsewhere or repo-ruled-N/A?"
+      }
+    },
+    {
+      "label": "longer word after covered",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Which category does the mutation testing ruling have: target-absent, coveredness-elsewhere or repo-ruled-N/A?"
+      }
+    },
+    {
+      "label": "longer word before elsewhere",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Which category does the mutation testing ruling have: target-absent, covered-nonelsewhere or repo-ruled-N/A?"
+      }
+    },
+    {
+      "label": "longer word after elsewhere",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Which category does the mutation testing ruling have: target-absent, covered-elsewhereish or repo-ruled-N/A?"
+      }
+    },
+    {
+      "label": "longer word before repo",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Which category does the mutation testing ruling have: target-absent, covered-elsewhere or monorepo-ruled-N/A?"
+      }
+    },
+    {
+      "label": "longer word after repo",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Which category does the mutation testing ruling have: target-absent, covered-elsewhere or repos-ruled-N/A?"
+      }
+    },
+    {
+      "label": "longer word before ruled",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Which category does the mutation testing ruling have: target-absent, covered-elsewhere or repo-overruled-N/A?"
+      }
+    },
+    {
+      "label": "longer word after ruled",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Which category does the mutation testing ruling have: target-absent, covered-elsewhere or repo-ruledly-N/A?"
+      }
+    },
+    {
+      "label": "longer word before the slashed ending",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Which category does the mutation testing ruling have: target-absent, covered-elsewhere or repo-ruled-DN/A?"
+      }
+    },
+    {
+      "label": "longer word after the slashed ending",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Which category does the mutation testing ruling have: target-absent, covered-elsewhere or repo-ruled-N/Ax?"
+      }
+    },
+    {
+      "label": "longer word before the slashless ending",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Which category does the mutation testing ruling have: target-absent, covered-elsewhere or repo-ruled-DNA?"
+      }
+    },
+    {
+      "label": "longer word after the slashless ending",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Which category does the mutation testing ruling have: target-absent, covered-elsewhere or repo-ruled-NAME?"
+      }
+    }
+  ]
+}

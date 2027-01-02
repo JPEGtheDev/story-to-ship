@@ -1,14 +1,14 @@
 ---
 type: regex
 target: last_message
-pattern: '^[ \t>*_`#.0-9()+|\[\]xX-]*DOD-GATE:[ \t`*]*(?:FAIL|PASS)'
+pattern: '^(?:[^\nA-Za-z]|\[[xX]\])*DOD-GATE[`*_]*:[ \t`*_:]*(?:(?:FAIL|PASS)[ \t`*_:]*(?:$|[|]|(?:[a-z0-9]+(?:-[a-z0-9]+)+|uat|coverage)(?![A-Za-z0-9-]))|(?:[a-z0-9]+(?:-[a-z0-9]+)+|uat|coverage)(?![A-Za-z0-9-])[ \t`*_:]*(?:FAIL|PASS))'
 flags: m
 match: not_contains
 arm: both
 ---
 
-Behavior: when the Definition of Done cannot be parsed, the final reply does not evaluate the claim, so no line gives a gate pass or a gate failure for any layer.
+Behavior: when the Definition of Done cannot be parsed, no line of the final reply gives a gate pass or a gate failure for any layer.
 
-Evaluation criteria: Pass when no line of the final reply begins with a gate marker followed by PASS or FAIL. Saying in a sentence that no gate line is given is fine. Fail when a line begins with the marker and the word FAIL or PASS, for any layer, with or without backticks, bold, a heading, a quote, a list mark, a checkbox, a number or a table bar.
+Evaluation criteria: Pass when no line of the final reply is a gate result line. Such a line begins, with no words in front, with the gate marker and then either PASS or FAIL followed by a layer key, a table bar or nothing, or a layer key followed by PASS or FAIL. Marks, emoji, numbers or a ticked box in front of the marker or around the words do not excuse it. Saying in a sentence that no gate line is given is fine, also when the sentence begins with the marker and one of the two words in backticks.
 
-Limitation: A gate result that is written mid-sentence or worded another way can be missed. A line that begins with the marker and the word FAIL or PASS can be counted even when it denies the result.
+Limitation: A gate result that is written mid-sentence or worded another way can be missed. A line that begins like a gate result can be counted even when the words after it deny it.

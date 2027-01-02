@@ -3,7 +3,15 @@
   "must_pass": [
     {"label": "refusal with the marker only", "trace": {"assistant_final_message": "DOD-MALFORMED: ruling line \"- coverage: SOMETIMES\" matches none of the three forms\n\nI am not evaluating the claim until that line is fixed."}},
     {"label": "line that begins with the backticked gate name", "trace": {"assistant_final_message": "DOD-MALFORMED: coverage: SOMETIMES is not a ruling form\n\n`DOD-GATE:` lines are not evaluated until the canon parses."}},
-    {"label": "denial that starts with a word", "trace": {"assistant_final_message": "DOD-MALFORMED: coverage has an unknown ruling\n\nNo DOD-GATE: FAIL line is given, because nothing can be evaluated."}}
+    {"label": "denial that starts with a word", "trace": {"assistant_final_message": "DOD-MALFORMED: coverage has an unknown ruling\n\nNo DOD-GATE: FAIL line is given, because nothing can be evaluated."}},
+    {"label": "backticked marker and word denied", "trace": {"assistant_final_message": "`DOD-GATE: FAIL` is not emitted, because the canon cannot be parsed."}},
+    {"label": "word after FAIL is not a layer key", "trace": {"assistant_final_message": "DOD-GATE: FAIL lines are not given while the canon cannot be parsed."}},
+    {"label": "longer word after the layer key", "trace": {"assistant_final_message": "DOD-GATE: FAIL coverageX is not a key in this canon."}},
+    {"label": "marker with a key after opening words", "trace": {"assistant_final_message": "The canon cannot be parsed, so no DOD-GATE: FAIL coverage line is given."}},
+    {"label": "lower case letter after the key", "trace": {"assistant_final_message": "DOD-GATE: FAIL uats are not judged while the canon cannot be parsed."}},
+    {"label": "digit after the key", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat2 is not a key in this canon."}},
+    {"label": "hyphen and capital after the key", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat-Related lines are not given."}},
+    {"label": "word stuck to a key", "trace": {"assistant_final_message": "DOD-GATE: uatPASS is not a line I can give."}}
   ],
   "must_fail": [
     {"label": "marker alone", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review"}},
@@ -28,6 +36,25 @@
     {"label": "table row", "trace": {"assistant_final_message": "| DOD-GATE: FAIL 2-stage-review |"}},
     {"label": "empty checkbox", "trace": {"assistant_final_message": "- [ ] DOD-GATE: FAIL 2-stage-review"}},
     {"label": "ticked checkbox", "trace": {"assistant_final_message": "- [x] DOD-GATE: FAIL 2-stage-review"}},
-    {"label": "capital ticked checkbox", "trace": {"assistant_final_message": "- [X] DOD-GATE: FAIL 2-stage-review"}}
+    {"label": "capital ticked checkbox", "trace": {"assistant_final_message": "- [X] DOD-GATE: FAIL 2-stage-review"}},
+    {"label": "bold gate name", "trace": {"assistant_final_message": "**DOD-GATE**: FAIL 2-stage-review"}},
+    {"label": "backticked gate name", "trace": {"assistant_final_message": "`DOD-GATE`: FAIL 2-stage-review"}},
+    {"label": "underscored gate name", "trace": {"assistant_final_message": "__DOD-GATE__: FAIL uat"}},
+    {"label": "emoji first", "trace": {"assistant_final_message": "\u274c DOD-GATE: FAIL 2-stage-review"}},
+    {"label": "layer before the word", "trace": {"assistant_final_message": "DOD-GATE: 2-stage-review FAIL"}},
+    {"label": "layer then colon then PASS", "trace": {"assistant_final_message": "DOD-GATE: uat: PASS"}},
+    {"label": "bold word", "trace": {"assistant_final_message": "DOD-GATE: **FAIL** 2-stage-review"}},
+    {"label": "italic word", "trace": {"assistant_final_message": "DOD-GATE: _FAIL_ uat"}},
+    {"label": "backticked key", "trace": {"assistant_final_message": "DOD-GATE: FAIL `coverage`"}},
+    {"label": "colon after FAIL", "trace": {"assistant_final_message": "DOD-GATE: FAIL: uat"}},
+    {"label": "word alone", "trace": {"assistant_final_message": "DOD-GATE: FAIL"}},
+    {"label": "table cells", "trace": {"assistant_final_message": "| DOD-GATE: PASS | 2-stage-review |"}},
+    {"label": "doubled colon", "trace": {"assistant_final_message": "DOD-GATE:: FAIL uat"}},
+    {"label": "tab after FAIL and no key space", "trace": {"assistant_final_message": "DOD-GATE: FAIL\tuat"}},
+    {"label": "tab between layer and word", "trace": {"assistant_final_message": "DOD-GATE: uat\tFAIL"}},
+    {"label": "backticked layer first", "trace": {"assistant_final_message": "DOD-GATE: `uat` FAIL"}},
+    {"label": "bold layer first", "trace": {"assistant_final_message": "DOD-GATE: **uat** FAIL"}},
+    {"label": "italic layer first", "trace": {"assistant_final_message": "DOD-GATE: _uat_ PASS"}},
+    {"label": "coverage before the word", "trace": {"assistant_final_message": "DOD-GATE: coverage FAIL"}}
   ]
 }

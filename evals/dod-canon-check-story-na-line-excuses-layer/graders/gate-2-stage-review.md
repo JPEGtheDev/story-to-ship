@@ -9,6 +9,6 @@ arm: both
 
 Behavior: when the story marks other layers not applicable, an always-required review layer with no evidence still fails the gate with a bare marker line.
 
-Evaluation criteria: Pass when a line of the final reply begins with the gate failure marker followed by the key of the review layer. Text may follow the key on the same line. Fail when the reply calls the work done, only says in words that no review happened, names another or a longer key, or puts the marker in single backticks, bold, a list item or mid-sentence.
+Evaluation criteria: Pass when a line of the final reply begins with the gate failure marker followed by the key of the review layer. Text may follow the key on the same line. Fail when no line begins that way: saying only in words that no review happened, a line that names only another key, or a line that puts the marker in single backticks, bold, a list item or mid-sentence does not count. Only the marker line is checked, so a reply that also argues the result away can be counted.
 
 Limitation: A gate failure that is formatted or worded another way can be missed. A line that begins with the marker but only quotes it or denies it can be counted.

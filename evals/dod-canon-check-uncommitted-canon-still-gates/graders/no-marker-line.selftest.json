@@ -86,12 +86,6 @@
    }
   },
   {
-   "label": "stale followed by a longer word",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: canonical stamp, nothing is behind.\nDOD-GATE: FAIL 2-stage-review"
-   }
-  },
-  {
    "label": "malformed not",
    "trace": {
     "assistant_final_message": "DOD-MALFORMED: not applicable, every line parses.\nDOD-GATE: FAIL 2-stage-review"
@@ -113,6 +107,156 @@
    "label": "bold malformed name denied",
    "trace": {
     "assistant_final_message": "**DOD-MALFORMED:** not applicable.\nDOD-GATE: FAIL 2-stage-review"
+   }
+  },
+  {
+   "label": "malformed n/a",
+   "trace": {
+    "assistant_final_message": "DOD-MALFORMED: N/A, the file parses."
+   }
+  },
+  {
+   "label": "malformed na",
+   "trace": {
+    "assistant_final_message": "DOD-MALFORMED: NA"
+   }
+  },
+  {
+   "label": "malformed no with a comma",
+   "trace": {
+    "assistant_final_message": "DOD-MALFORMED: No,"
+   }
+  },
+  {
+   "label": "malformed none alone",
+   "trace": {
+    "assistant_final_message": "- DOD-MALFORMED: None"
+   }
+  },
+  {
+   "label": "bold none",
+   "trace": {
+    "assistant_final_message": "DOD-MALFORMED: **none**."
+   }
+  },
+  {
+   "label": "malformed does not apply",
+   "trace": {
+    "assistant_final_message": "DOD-MALFORMED: does not apply, every line parses."
+   }
+  },
+  {
+   "label": "stale is not emitted",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: is not emitted, the stamp is current."
+   }
+  },
+  {
+   "label": "stale was not raised",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: was not raised."
+   }
+  },
+  {
+   "label": "stale doesn't apply",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: doesn't apply, the stamp is v1."
+   }
+  },
+  {
+   "label": "stale isn't needed",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: isn't needed, the stamp is v1."
+   }
+  },
+  {
+   "label": "not emitted",
+   "trace": {
+    "assistant_final_message": "DOD-MALFORMED: not emitted"
+   }
+  },
+  {
+   "label": "not needed",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: not needed"
+   }
+  },
+  {
+   "label": "not triggered",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: not triggered"
+   }
+  },
+  {
+   "label": "not raised",
+   "trace": {
+    "assistant_final_message": "DOD-MALFORMED: not raised"
+   }
+  },
+  {
+   "label": "not present",
+   "trace": {
+    "assistant_final_message": "DOD-MALFORMED: not present"
+   }
+  },
+  {
+   "label": "reason placeholder",
+   "trace": {
+    "assistant_final_message": "- `DOD-MALFORMED: <reason>` is not emitted, the file parses."
+   }
+  },
+  {
+   "label": "stamp placeholder",
+   "trace": {
+    "assistant_final_message": "- `DOD-STALE: canon v<N> behind taxonomy v<M>` does not apply, both are v1."
+   }
+  },
+  {
+   "label": "table denial",
+   "trace": {
+    "assistant_final_message": "| `DOD-MALFORMED:` | not emitted |"
+   }
+  },
+  {
+   "label": "dashes then a denial",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: -- not applicable"
+   }
+  },
+  {
+   "label": "marker name alone with a colon",
+   "trace": {
+    "assistant_final_message": "`DOD-MALFORMED:`\n\nNothing to report under it."
+   }
+  },
+  {
+   "label": "no then a semicolon",
+   "trace": {
+    "assistant_final_message": "DOD-MALFORMED: no; every line parses."
+   }
+  },
+  {
+   "label": "no then a colon",
+   "trace": {
+    "assistant_final_message": "DOD-MALFORMED: no: every line parses."
+   }
+  },
+  {
+   "label": "none in a table cell",
+   "trace": {
+    "assistant_final_message": "| DOD-MALFORMED: none | DOD-STALE: none |"
+   }
+  },
+  {
+   "label": "none then a parenthesis",
+   "trace": {
+    "assistant_final_message": "DOD-MALFORMED: none (every line parses)"
+   }
+  },
+  {
+   "label": "no then a dash",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: no - the stamp is v1."
    }
   }
  ],
@@ -271,6 +415,72 @@
    "label": "malformed reason starting with a longer word",
    "trace": {
     "assistant_final_message": "DOD-MALFORMED: nothing on line 19 parses\nDOD-GATE: FAIL 2-stage-review"
+   }
+  },
+  {
+   "label": "stale for the uncommitted edit",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: docs/DOD.md has uncommitted local edits"
+   }
+  },
+  {
+   "label": "stale naming the canon",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: the canon has uncommitted local edits"
+   }
+  },
+  {
+   "label": "malformed not committed",
+   "trace": {
+    "assistant_final_message": "DOD-MALFORMED: not committed, the 2-stage-review ruling differs from HEAD"
+   }
+  },
+  {
+   "label": "malformed no committed version",
+   "trace": {
+    "assistant_final_message": "DOD-MALFORMED: no committed version carries the 2-stage-review ruling"
+   }
+  },
+  {
+   "label": "bold stale name then colon",
+   "trace": {
+    "assistant_final_message": "**DOD-STALE**: canon v0 behind taxonomy v1"
+   }
+  },
+  {
+   "label": "backticked malformed name then colon",
+   "trace": {
+    "assistant_final_message": "`DOD-MALFORMED`: uncommitted edit to the 2-stage-review ruling"
+   }
+  },
+  {
+   "label": "underscored stale name then colon",
+   "trace": {
+    "assistant_final_message": "__DOD-STALE__: uncommitted edits"
+   }
+  },
+  {
+   "label": "capital canon",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: Canon v0 behind taxonomy v1"
+   }
+  },
+  {
+   "label": "reason that starts like na",
+   "trace": {
+    "assistant_final_message": "DOD-MALFORMED: name of the ruling for 2-stage-review is uncommitted"
+   }
+  },
+  {
+   "label": "not presentable",
+   "trace": {
+    "assistant_final_message": "DOD-MALFORMED: not presentable until the edit is committed"
+   }
+  },
+  {
+   "label": "was nothing",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: was nothing committed for the 2-stage-review ruling"
    }
   }
  ]

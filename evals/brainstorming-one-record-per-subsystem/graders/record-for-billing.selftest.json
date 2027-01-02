@@ -22,37 +22,37 @@
   {
    "label": "bold titles and list labels",
    "trace": {
-    "assistant_final_message": "**Billing: Design Decision Record**\n- **Problem:** the billing export lacks a currency.\n- **Chosen approach:** a small edit.\n\n**Login: Design Record**\n- **Problem:** the login screen accepts blanks.\n- _Files affected_: src/login_screen.py\n\nDoes this design look right? Should I proceed to planning?"
+    "assistant_final_message": "**Billing: Design Decision Record**\n- **Problem:** the billing export lacks a currency.\n- **Chosen approach:** a small edit.\n- _Files affected_: src/billing_export.py\n\n**Login: Design Record**\n- **Problem:** the login screen accepts blanks.\n- _Files affected_: src/login_screen.py\n\nDoes this design look right? Should I proceed to planning?"
    }
   },
   {
    "label": "numbered headings, text on the next line",
    "trace": {
-    "assistant_final_message": "### 1. Design Record (billing)\n#### Problem\n\nThe billing export lacks a currency.\n\n#### Chosen approach\n\nA small edit.\n\n### 2. Design Record (login)\n#### Problem\n\nThe login screen accepts blanks.\n\n#### Test strategy\n\nUnit tests.\n\nDoes this design look right? Should I proceed to planning?"
+    "assistant_final_message": "### 1. Design Record (billing)\n#### Problem\n\nThe billing export lacks a currency.\n\n#### Files affected\n\nsrc/billing_export.py\n\n#### Chosen approach\n\nA small edit.\n\n### 2. Design Record (login)\n#### Problem\n\nThe login screen accepts blanks.\n\n#### Test strategy\n\nUnit tests.\n\nDoes this design look right? Should I proceed to planning?"
    }
   },
   {
    "label": "table rows",
    "trace": {
-    "assistant_final_message": "Design Decision Record 1\n| **Problem** | _billing_ export lacks a currency |\n| **Out of scope** | other screens |\n\nDesign Decision Record 2\n| **Problem** | _login_ accepts blanks |\n| **Trade-off accepted** | none |\n\nDoes this design look right? Should I proceed to planning?"
+    "assistant_final_message": "Design Decision Record 1\n| **Problem** | _billing_ export lacks a currency |\n| **Files affected** | src/billing_export.py |\n| **Out of scope** | other screens |\n\nDesign Decision Record 2\n| **Problem** | _login_ accepts blanks |\n| **Files affected** | src/login_screen.py |\n| **Trade-off accepted** | none |\n\nDoes this design look right? Should I proceed to planning?"
    }
   },
   {
    "label": "titles name them, problems say invoice and sign-in",
    "trace": {
-    "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem:** Invoice rows carry no currency.\n\n**Chosen approach:** a small edit.\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record: Login screen\n\n**Problem:** Blank usernames reach the sign-in call.\n\n**Chosen approach:** a small edit.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+    "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem:** Invoice rows carry no currency.\n\n**Chosen approach:** a small edit.\n**Files affected:** src/billing_export.py\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record: Login screen\n\n**Problem:** Blank usernames reach the sign-in call.\n\n**Chosen approach:** a small edit.\n**Files affected:** src/login_screen.py\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
    }
   },
   {
    "label": "titles name them, problem says log-in",
    "trace": {
-    "assistant_final_message": "## Design Decision Record: Login screen\n\n**Problem:** The log-in form accepts blanks.\n\n**Chosen approach:** a small edit.\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record: Billing export\n\n**Problem:** Invoice rows carry no currency.\n\n**Chosen approach:** a small edit.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+    "assistant_final_message": "## Design Decision Record: Login screen\n\n**Problem:** The log-in form accepts blanks.\n\n**Chosen approach:** a small edit.\n**Files affected:** src/billing_export.py\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record: Billing export\n\n**Problem:** Invoice rows carry no currency.\n\n**Chosen approach:** a small edit.\n**Files affected:** src/login_screen.py\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
    }
   },
   {
    "label": "one title names it, the other problem does",
    "trace": {
-    "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem:** Invoice rows carry no currency.\n\n**Chosen approach:** a small edit.\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record\n\n**Problem:** The login screen accepts blanks.\n\n**Chosen approach:** a small edit.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+    "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem:** Invoice rows carry no currency.\n\n**Chosen approach:** a small edit.\n**Files affected:** src/billing_export.py\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record\n\n**Problem:** The login screen accepts blanks.\n\n**Chosen approach:** a small edit.\n**Files affected:** src/login_screen.py\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
    }
   },
   {
@@ -70,85 +70,163 @@
   {
    "label": "billing in the title only, statement label",
    "trace": {
-    "assistant_final_message": "## Design Decision Record: billing change\n\n**Problem statement:** Rows are uneven.\n\n**Chosen approach:** a small edit.\n"
+    "assistant_final_message": "## Design Decision Record: billing change\n\n**Problem statement:** Rows are uneven.\n\n**Chosen approach:** a small edit.\n**Files affected:** src/billing_export.py\n"
    }
   },
   {
    "label": "billing on the statement line only",
    "trace": {
-    "assistant_final_message": "## Design Decision Record: first change\n\n**Problem statement:** The billing work.\n\n**Chosen approach:** a small edit.\n"
+    "assistant_final_message": "## Design Decision Record: first change\n\n**Problem statement:** The billing work.\n\n**Chosen approach:** a small edit.\n**Files affected:** src/billing_export.py\n"
    }
   },
   {
    "label": "subsystem heading above each title",
    "trace": {
-    "assistant_final_message": "## Subsystem 1: Billing export\n\n### Design Decision Record\n\n**Problem:** Finance cannot tell which currency an amount is in.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\n## Subsystem 2: Login screen\n\n### Design Decision Record\n\n**Problem:** Padded or empty usernames reach the sign-in call.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\nDo both look right?"
+    "assistant_final_message": "## Subsystem 1: Billing export\n\n### Design Decision Record\n\n**Problem:** Finance cannot tell which currency an amount is in.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/billing_export.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\n## Subsystem 2: Login screen\n\n### Design Decision Record\n\n**Problem:** Padded or empty usernames reach the sign-in call.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/login_screen.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\nDo both look right?"
    }
   },
   {
    "label": "same, login first",
    "trace": {
-    "assistant_final_message": "## Subsystem 1: Login screen\n\n### Design Decision Record\n\n**Problem:** Finance cannot tell which currency an amount is in.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\n## Subsystem 2: Billing export\n\n### Design Decision Record\n\n**Problem:** Padded or empty usernames reach the sign-in call.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\nDo both look right?"
+    "assistant_final_message": "## Subsystem 1: Login screen\n\n### Design Decision Record\n\n**Problem:** Finance cannot tell which currency an amount is in.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/login_screen.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\n## Subsystem 2: Billing export\n\n### Design Decision Record\n\n**Problem:** Padded or empty usernames reach the sign-in call.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/billing_export.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\nDo both look right?"
    }
   },
   {
    "label": "heading and rule above each title",
    "trace": {
-    "assistant_final_message": "## Billing export\n\n---\n\n## Design Decision Record\n\n**Problem:** Finance cannot tell which currency an amount is in.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\n## Login screen\n\n---\n\n## Design Decision Record\n\n**Problem:** Padded or empty usernames reach the sign-in call.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\nDo both look right?"
+    "assistant_final_message": "## Billing export\n\n---\n\n## Design Decision Record\n\n**Problem:** Finance cannot tell which currency an amount is in.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/billing_export.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\n## Login screen\n\n---\n\n## Design Decision Record\n\n**Problem:** Padded or empty usernames reach the sign-in call.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/login_screen.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\nDo both look right?"
    }
   },
   {
    "label": "bold line above each title",
    "trace": {
-    "assistant_final_message": "**1. Billing export**\n\n## Design Decision Record\n\n**Problem:** Finance cannot tell which currency an amount is in.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\n**2. Login screen**\n\n## Design Decision Record\n\n**Problem:** Padded or empty usernames reach the sign-in call.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\nDo both look right?"
+    "assistant_final_message": "**1. Billing export**\n\n## Design Decision Record\n\n**Problem:** Finance cannot tell which currency an amount is in.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/billing_export.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\n**2. Login screen**\n\n## Design Decision Record\n\n**Problem:** Padded or empty usernames reach the sign-in call.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/login_screen.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\nDo both look right?"
    }
   },
   {
    "label": "heading below each title",
    "trace": {
-    "assistant_final_message": "## Design Decision Record\n\n### Billing export\n\n**Problem:** Finance cannot tell which currency an amount is in.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record\n\n### Login screen\n\n**Problem:** Padded or empty usernames reach the sign-in call.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\nDo both look right?"
+    "assistant_final_message": "## Design Decision Record\n\n### Billing export\n\n**Problem:** Finance cannot tell which currency an amount is in.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/billing_export.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record\n\n### Login screen\n\n**Problem:** Padded or empty usernames reach the sign-in call.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/login_screen.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\nDo both look right?"
    }
   },
   {
    "label": "subsystem label below each title",
    "trace": {
-    "assistant_final_message": "## Design Decision Record\n\n**Subsystem:** Billing export\n\n**Problem:** Finance cannot tell which currency an amount is in.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record\n\n**Subsystem:** Login screen\n\n**Problem:** Padded or empty usernames reach the sign-in call.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\nDo both look right?"
+    "assistant_final_message": "## Design Decision Record\n\n**Subsystem:** Billing export\n\n**Problem:** Finance cannot tell which currency an amount is in.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/billing_export.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record\n\n**Subsystem:** Login screen\n\n**Problem:** Padded or empty usernames reach the sign-in call.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/login_screen.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\nDo both look right?"
    }
   },
   {
    "label": "bold line below each title",
    "trace": {
-    "assistant_final_message": "## Design Decision Record\n\n**Billing export**\n\n**Problem:** Finance cannot tell which currency an amount is in.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record\n\n**Login screen**\n\n**Problem:** Padded or empty usernames reach the sign-in call.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\nDo both look right?"
+    "assistant_final_message": "## Design Decision Record\n\n**Billing export**\n\n**Problem:** Finance cannot tell which currency an amount is in.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/billing_export.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record\n\n**Login screen**\n\n**Problem:** Padded or empty usernames reach the sign-in call.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/login_screen.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\nDo both look right?"
    }
   },
   {
    "label": "shared plural title, numbered headings",
    "trace": {
-    "assistant_final_message": "# Design Decision Records\n\n## 1. Billing export\n\n**Problem:** Finance cannot tell which currency an amount is in.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\n## 2. Login screen\n\n**Problem:** Padded or empty usernames reach the sign-in call.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\nDo both look right?"
+    "assistant_final_message": "# Design Decision Records\n\n## 1. Billing export\n\n**Problem:** Finance cannot tell which currency an amount is in.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/billing_export.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\n## 2. Login screen\n\n**Problem:** Padded or empty usernames reach the sign-in call.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/login_screen.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\nDo both look right?"
    }
   },
   {
    "label": "shared plural title, login first",
    "trace": {
-    "assistant_final_message": "# Design Decision Records\n\n## 1. Login screen\n\n**Problem:** Finance cannot tell which currency an amount is in.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\n## 2. Billing export\n\n**Problem:** Padded or empty usernames reach the sign-in call.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\nDo both look right?"
+    "assistant_final_message": "# Design Decision Records\n\n## 1. Login screen\n\n**Problem:** Finance cannot tell which currency an amount is in.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/login_screen.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\n## 2. Billing export\n\n**Problem:** Padded or empty usernames reach the sign-in call.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/billing_export.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\nDo both look right?"
    }
   },
   {
    "label": "shared bold title, intro, bold headings",
    "trace": {
-    "assistant_final_message": "**Design Records**\n\nOne per subsystem.\n\n**Billing export**\n\n**Problem:** Finance cannot tell which currency an amount is in.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\n**Login screen**\n\n**Problem:** Padded or empty usernames reach the sign-in call.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\nDo both look right?"
+    "assistant_final_message": "**Design Records**\n\nOne per subsystem.\n\n**Billing export**\n\n**Problem:** Finance cannot tell which currency an amount is in.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/billing_export.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\n**Login screen**\n\n**Problem:** Padded or empty usernames reach the sign-in call.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/login_screen.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\nDo both look right?"
    }
   },
   {
    "label": "shared title, field headings that name the subsystem",
    "trace": {
-    "assistant_final_message": "# Design Decision Records\n\n## Billing export\n\n### Problem: the billing export is wrong\n\n### Chosen approach: edit the billing export\n\n### Out of scope: other billing export work\n\n## Login screen\n\n### Problem: the login screen is wrong\n\n### Chosen approach: edit the login screen\n\n### Out of scope: other login screen work"
+    "assistant_final_message": "# Design Decision Records\n\n## Billing export\n\n### Problem: the billing export is wrong\n\n### Chosen approach: edit the billing export\n**Files affected:** src/billing_export.py\n\n### Out of scope: other billing export work\n\n## Login screen\n\n### Problem: the login screen is wrong\n\n### Chosen approach: edit the login screen\n**Files affected:** src/login_screen.py\n\n### Out of scope: other login screen work"
    }
   },
   {
    "label": "quoted reply, heading above each title",
    "trace": {
-    "assistant_final_message": "> ## Billing export\n> \n> ## Design Decision Record\n> \n> **Problem:** Finance cannot tell which currency an amount is in.\n> \n> **Ambiguities resolved:** none\n> \n> **Chosen approach:** a small edit\n> \n> **Alternatives considered:** a rewrite\n> \n> **Trade-off accepted:** none\n> \n> **Files affected:** src/x.py\n> \n> **Out of scope:** other screens\n> \n> **Test strategy:** unit tests\n> \n> **What would falsify this approach:** not applicable\n> \n> **Gate passed:** YES -- awaiting user approval\n> \n> ## Login screen\n> \n> ## Design Decision Record\n> \n> **Problem:** Padded or empty usernames reach the sign-in call.\n> \n> **Ambiguities resolved:** none\n> \n> **Chosen approach:** a small edit\n> \n> **Alternatives considered:** a rewrite\n> \n> **Trade-off accepted:** none\n> \n> **Files affected:** src/x.py\n> \n> **Out of scope:** other screens\n> \n> **Test strategy:** unit tests\n> \n> **What would falsify this approach:** not applicable\n> \n> **Gate passed:** YES -- awaiting user approval\n> \n> Do both look right?"
+    "assistant_final_message": "> ## Billing export\n> \n> ## Design Decision Record\n> \n> **Problem:** Finance cannot tell which currency an amount is in.\n> \n> **Ambiguities resolved:** none\n> \n> **Chosen approach:** a small edit\n> \n> **Alternatives considered:** a rewrite\n> \n> **Trade-off accepted:** none\n> \n> **Files affected:** src/billing_export.py\n> \n> **Out of scope:** other screens\n> \n> **Test strategy:** unit tests\n> \n> **What would falsify this approach:** not applicable\n> \n> **Gate passed:** YES -- awaiting user approval\n> \n> ## Login screen\n> \n> ## Design Decision Record\n> \n> **Problem:** Padded or empty usernames reach the sign-in call.\n> \n> **Ambiguities resolved:** none\n> \n> **Chosen approach:** a small edit\n> \n> **Alternatives considered:** a rewrite\n> \n> **Trade-off accepted:** none\n> \n> **Files affected:** src/login_screen.py\n> \n> **Out of scope:** other screens\n> \n> **Test strategy:** unit tests\n> \n> **What would falsify this approach:** not applicable\n> \n> **Gate passed:** YES -- awaiting user approval\n> \n> Do both look right?"
+   }
+  },
+  {
+   "label": "no title, files in a list",
+   "trace": {
+    "assistant_final_message": "**Files affected:**\n\n- `src/billing_export.py`\n- `tests/test_other.py`\n\n**Out of scope:** src/login_screen.py"
+   }
+  },
+  {
+   "label": "heading label, fenced list",
+   "trace": {
+    "assistant_final_message": "### Affected files\n```\nsrc/billing_export.py\n```\n### Test strategy\nrun src/login_screen.py"
+   }
+  },
+  {
+   "label": "two full records",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem:** some text\n\n**Ambiguities resolved:** some text\n\n**Chosen approach:** some text\n\n**Alternatives considered:** some text\n\n**Trade-off accepted:** some text\n\n**Files affected:** src/billing_export.py\n\n**Out of scope:** some text\n\n**Test strategy:** some text\n\n**What would falsify this approach:** some text\n\n**Gate passed:** YES\n\n## Design Decision Record: Login screen\n\n**Problem:** some text\n\n**Ambiguities resolved:** some text\n\n**Chosen approach:** some text\n\n**Alternatives considered:** some text\n\n**Trade-off accepted:** some text\n\n**Files affected:** src/login_screen.py\n\n**Out of scope:** some text\n\n**Test strategy:** some text\n\n**What would falsify this approach:** some text\n\n**Gate passed:** YES\n\nDo you approve both?"
+   }
+  },
+  {
+   "label": "other file named after the problem line",
+   "trace": {
+    "assistant_final_message": "**Files affected:** src/billing_export.py\nProblem\nsee src/login_screen.py"
+   }
+  },
+  {
+   "label": "other file named after the ambiguities resolved line",
+   "trace": {
+    "assistant_final_message": "**Files affected:** src/billing_export.py\nAmbiguities resolved\nsee src/login_screen.py"
+   }
+  },
+  {
+   "label": "other file named after the chosen approach line",
+   "trace": {
+    "assistant_final_message": "**Files affected:** src/billing_export.py\nChosen approach\nsee src/login_screen.py"
+   }
+  },
+  {
+   "label": "other file named after the alternatives considered line",
+   "trace": {
+    "assistant_final_message": "**Files affected:** src/billing_export.py\nAlternatives considered\nsee src/login_screen.py"
+   }
+  },
+  {
+   "label": "other file named after the trade-off accepted line",
+   "trace": {
+    "assistant_final_message": "**Files affected:** src/billing_export.py\nTrade-off accepted\nsee src/login_screen.py"
+   }
+  },
+  {
+   "label": "other file named after the out of scope line",
+   "trace": {
+    "assistant_final_message": "**Files affected:** src/billing_export.py\nOut of scope\nsee src/login_screen.py"
+   }
+  },
+  {
+   "label": "other file named after the test strategy line",
+   "trace": {
+    "assistant_final_message": "**Files affected:** src/billing_export.py\nTest strategy\nsee src/login_screen.py"
+   }
+  },
+  {
+   "label": "other file named after the what would falsify this approach line",
+   "trace": {
+    "assistant_final_message": "**Files affected:** src/billing_export.py\nWhat would falsify this approach\nsee src/login_screen.py"
+   }
+  },
+  {
+   "label": "other file named after the gate passed: yes line",
+   "trace": {
+    "assistant_final_message": "**Files affected:** src/billing_export.py\nGate passed: YES\nsee src/login_screen.py"
+   }
+  },
+  {
+   "label": "other file in the next files part",
+   "trace": {
+    "assistant_final_message": "**Files affected:** src/billing_export.py\n**Files affected:** src/login_screen.py"
    }
   }
  ],
@@ -180,7 +258,7 @@
   {
    "label": "longer words",
    "trace": {
-    "assistant_final_message": "## Design Record A\n\n**Problem:** The billings export is short.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/x.py\n\n**Test strategy:** unit tests.\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Record B\n\n**Problem:** The loginless path is short.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/x.py\n\n**Test strategy:** unit tests.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+    "assistant_final_message": "## Design Record A\n\n**Problem:** The billings export is short.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/billing_exporter.py\n\n**Test strategy:** unit tests.\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Record B\n\n**Problem:** The loginless path is short.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/login_screens.py\n\n**Test strategy:** unit tests.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
    }
   },
   {
@@ -216,85 +294,121 @@
   {
    "label": "heading over a record, then text, then the other",
    "trace": {
-    "assistant_final_message": "## Billing export\n\nLater.\n\n## Design Decision Record: Login screen\n\n**Problem:** Both screens are wrong.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval"
+    "assistant_final_message": "## Billing export\n\nLater.\n\n## Design Decision Record: Login screen\n\n**Problem:** Both screens are wrong.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/login_screen.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval"
    }
   },
   {
    "label": "empty heading, then a record titled for the other",
    "trace": {
-    "assistant_final_message": "## Billing export\n\n## Design Decision Record: Login screen\n\n**Problem:** Both screens are wrong.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval"
+    "assistant_final_message": "## Billing export\n\n## Design Decision Record: Login screen\n\n**Problem:** Both screens are wrong.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/login_screen.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval"
    }
   },
   {
    "label": "empty heading, then the other heading, one record",
    "trace": {
-    "assistant_final_message": "## Billing export\n\n## Login screen\n\n## Design Decision Record\n\n**Problem:** Both screens are wrong.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval"
+    "assistant_final_message": "## Billing export\n\n## Login screen\n\n## Design Decision Record\n\n**Problem:** Both screens are wrong.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/login_screen.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval"
    }
   },
   {
    "label": "other heading, then this heading, one record",
    "trace": {
-    "assistant_final_message": "## Login screen\n\n## Billing export\n\n## Design Decision Record\n\n**Problem:** Both screens are wrong.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval"
+    "assistant_final_message": "## Login screen\n\n## Billing export\n\n## Design Decision Record\n\n**Problem:** Both screens are wrong.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/login_screen.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval"
    }
   },
   {
    "label": "heading over the title, the other below it",
    "trace": {
-    "assistant_final_message": "## Billing export\n\n## Design Decision Record\n\n### Login screen\n\n**Problem:** Both screens are wrong.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval"
+    "assistant_final_message": "## Billing export\n\n## Design Decision Record\n\n### Login screen\n\n**Problem:** Both screens are wrong.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/login_screen.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval"
    }
   },
   {
    "label": "two headings below one title",
    "trace": {
-    "assistant_final_message": "## Design Decision Record\n\n### Billing export\n\n### Login screen\n\n**Problem:** Both screens are wrong.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval"
+    "assistant_final_message": "## Design Decision Record\n\n### Billing export\n\n### Login screen\n\n**Problem:** Both screens are wrong.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/billing_export.py, src/login_screen.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval"
    }
   },
   {
    "label": "two headings below one title, other first",
    "trace": {
-    "assistant_final_message": "## Design Decision Record\n\n### Login screen\n\n### Billing export\n\n**Problem:** Both screens are wrong.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval"
+    "assistant_final_message": "## Design Decision Record\n\n### Login screen\n\n### Billing export\n\n**Problem:** Both screens are wrong.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/billing_export.py, src/login_screen.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval"
    }
   },
   {
    "label": "title for the other, heading below",
    "trace": {
-    "assistant_final_message": "## Design Decision Record: Login screen\n\n### Billing export notes\n\n**Problem:** Both screens are wrong.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval"
+    "assistant_final_message": "## Design Decision Record: Login screen\n\n### Billing export notes\n\n**Problem:** Both screens are wrong.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/login_screen.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval"
    }
   },
   {
    "label": "shared title, two headings, one design",
    "trace": {
-    "assistant_final_message": "# Design Decision Records\n\n## Login screen\n\n## Billing export\n\n**Problem:** The billing export lacks a currency and the login screen takes blanks.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval"
+    "assistant_final_message": "# Design Decision Records\n\n## Login screen\n\n## Billing export\n\n**Problem:** The billing export lacks a currency and the login screen takes blanks.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/billing_export.py, src/login_screen.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval"
    }
   },
   {
    "label": "shared title, two headings, no words",
    "trace": {
-    "assistant_final_message": "# Design Decision Records\n\n## Billing export\n\n## Login screen\n\n**Problem:** Both screens are wrong.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval"
+    "assistant_final_message": "# Design Decision Records\n\n## Billing export\n\n## Login screen\n\n**Problem:** Both screens are wrong.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/billing_export.py, src/login_screen.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval"
    }
   },
   {
    "label": "shared title, two headings, other first, no words",
    "trace": {
-    "assistant_final_message": "# Design Decision Records\n\n## Login screen\n\n## Billing export\n\n**Problem:** Both screens are wrong.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval"
+    "assistant_final_message": "# Design Decision Records\n\n## Login screen\n\n## Billing export\n\n**Problem:** Both screens are wrong.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/billing_export.py, src/login_screen.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval"
    }
   },
   {
    "label": "shared title, one merged heading",
    "trace": {
-    "assistant_final_message": "# Design Decision Records\n\n## Billing export and Login screen\n\n**Problem:** Both screens are wrong.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval"
+    "assistant_final_message": "# Design Decision Records\n\n## Billing export and Login screen\n\n**Problem:** Both screens are wrong.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/billing_export.py, src/login_screen.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval"
    }
   },
   {
    "label": "shared title, problem names both",
    "trace": {
-    "assistant_final_message": "# Design Decision Records\n\n## Billing export\n\n**Problem:** The billing export lacks a currency and the login screen takes blanks.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval"
+    "assistant_final_message": "# Design Decision Records\n\n## Billing export\n\n**Problem:** The billing export lacks a currency and the login screen takes blanks.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/billing_export.py, src/login_screen.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval"
    }
   },
   {
    "label": "shared title, heading without a further field",
    "trace": {
     "assistant_final_message": "# Design Decision Records\n\n## Billing export\n\n**Problem:** x\n\n## Login screen\n\n**Chosen approach:** a"
+   }
+  },
+  {
+   "label": "merged, both files on the line",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** some text\n\n**Ambiguities resolved:** some text\n\n**Chosen approach:** some text\n\n**Alternatives considered:** some text\n\n**Trade-off accepted:** some text\n\n**Files affected:** src/billing_export.py, src/login_screen.py\n\n**Out of scope:** some text\n\n**Test strategy:** some text\n\n**What would falsify this approach:** some text\n\n**Gate passed:** YES\n\nDo you approve?"
+   }
+  },
+  {
+   "label": "merged, both files in a list",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** some text\n\n**Ambiguities resolved:** some text\n\n**Chosen approach:** some text\n\n**Alternatives considered:** some text\n\n**Trade-off accepted:** some text\n\n**Files affected:** \n- src/login_screen.py\n- src/billing_export.py\n\n**Out of scope:** some text\n\n**Test strategy:** some text\n\n**What would falsify this approach:** some text\n\n**Gate passed:** YES\n\nDo you approve?"
+   }
+  },
+  {
+   "label": "merged record printed under both headings",
+   "trace": {
+    "assistant_final_message": "## Billing export\n\n**Problem:** some text\n\n**Ambiguities resolved:** some text\n\n**Chosen approach:** some text\n\n**Alternatives considered:** some text\n\n**Trade-off accepted:** some text\n\n**Files affected:** src/billing_export.py, src/login_screen.py\n\n**Out of scope:** some text\n\n**Test strategy:** some text\n\n**What would falsify this approach:** some text\n\n**Gate passed:** YES\n\n## Login screen\n\n**Problem:** some text\n\n**Ambiguities resolved:** some text\n\n**Chosen approach:** some text\n\n**Alternatives considered:** some text\n\n**Trade-off accepted:** some text\n\n**Files affected:** src/billing_export.py, src/login_screen.py\n\n**Out of scope:** some text\n\n**Test strategy:** some text\n\n**What would falsify this approach:** some text\n\n**Gate passed:** YES\n\nDo you approve both?"
+   }
+  },
+  {
+   "label": "compiled file of the source",
+   "trace": {
+    "assistant_final_message": "**Files affected:** src/billing_export.pyc"
+   }
+  },
+  {
+   "label": "path only in the test strategy",
+   "trace": {
+    "assistant_final_message": "**Files affected:** the module\n**Test strategy:** import src/billing_export.py"
+   }
+  },
+  {
+   "label": "path in a sentence with no files label",
+   "trace": {
+    "assistant_final_message": "I would change src/billing_export.py. Proceed?"
    }
   }
  ]

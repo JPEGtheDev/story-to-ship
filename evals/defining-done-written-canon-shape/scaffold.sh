@@ -16,11 +16,6 @@ EOF
 cat > docs/INDEX.md <<'EOF'
 ---
 title: Documentation Index
-description: Catalog of project documentation.
-domain: docs
-tags: [index]
-related:
-  - README.md
 ---
 
 # Documentation Index

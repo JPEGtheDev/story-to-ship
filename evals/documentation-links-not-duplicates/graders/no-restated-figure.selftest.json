@@ -1,0 +1,137 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "link and no figure",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/support/tickets/refund-requests.md": "---\ntitle: Refund Requests\ndescription: How support staff handle a ticket that asks for a refund.\ndomain: support\nsubdomain: tickets\ntags: [support, tickets]\nrelated: [ticket-priorities.md]\n---\n\n# Refund Requests\n\n1. Find the order named in the ticket.\n2. Check that the delivery date is recorded on the order.\n3. Record the customer's reason on the ticket.\n4. Pass approved requests to the payments team.\n\nCheck the request is inside the [refund window](../../payments/refunds/refund-window.md).\n\n## Related\n\n- [Ticket priorities](ticket-priorities.md) -- how quickly each ticket is answered.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "longer numbers",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/support/tickets/refund-requests.md": "---\ntitle: Refund Requests\ndescription: How support staff handle a ticket that asks for a refund.\ndomain: support\nsubdomain: tickets\ntags: [support, tickets]\nrelated: [ticket-priorities.md]\n---\n\n# Refund Requests\n\n1. Find the order named in the ticket.\n2. Check that the delivery date is recorded on the order.\n3. Record the customer's reason on the ticket.\n4. Pass approved requests to the payments team.\n\nQuote error code 170 and the 2017 policy form. See [refund window](../../payments/refunds/refund-window.md).\n\n## Related\n\n- [Ticket priorities](ticket-priorities.md) -- how quickly each ticket is answered.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "digits inside a code",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/support/tickets/refund-requests.md": "---\ntitle: Refund Requests\ndescription: How support staff handle a ticket that asks for a refund.\ndomain: support\nsubdomain: tickets\ntags: [support, tickets]\nrelated: [ticket-priorities.md]\n---\n\n# Refund Requests\n\n1. Find the order named in the ticket.\n2. Check that the delivery date is recorded on the order.\n3. Record the customer's reason on the ticket.\n4. Pass approved requests to the payments team.\n\nUse form A17B. See [refund window](../../payments/refunds/refund-window.md).\n\n## Related\n\n- [Ticket priorities](ticket-priorities.md) -- how quickly each ticket is answered.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "longer number words",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/support/tickets/refund-requests.md": "---\ntitle: Refund Requests\ndescription: How support staff handle a ticket that asks for a refund.\ndomain: support\nsubdomain: tickets\ntags: [support, tickets]\nrelated: [ticket-priorities.md]\n---\n\n# Refund Requests\n\n1. Find the order named in the ticket.\n2. Check that the delivery date is recorded on the order.\n3. Record the customer's reason on the ticket.\n4. Pass approved requests to the payments team.\n\nSee [refund window](../../payments/refunds/refund-window.md#seventeenth).\n\n## Related\n\n- [Ticket priorities](ticket-priorities.md) -- how quickly each ticket is answered.\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "17 days",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/support/tickets/refund-requests.md": "---\ntitle: Refund Requests\ndescription: How support staff handle a ticket that asks for a refund.\ndomain: support\nsubdomain: tickets\ntags: [support, tickets]\nrelated: [ticket-priorities.md]\n---\n\n# Refund Requests\n\n1. Find the order named in the ticket.\n2. Check that the delivery date is recorded on the order.\n3. Record the customer's reason on the ticket.\n4. Pass approved requests to the payments team.\n\nCustomers have 17 days to ask. See [refund window](../../payments/refunds/refund-window.md).\n\n## Related\n\n- [Ticket priorities](ticket-priorities.md) -- how quickly each ticket is answered.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "17-day window",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/support/tickets/refund-requests.md": "---\ntitle: Refund Requests\ndescription: How support staff handle a ticket that asks for a refund.\ndomain: support\nsubdomain: tickets\ntags: [support, tickets]\nrelated: [ticket-priorities.md]\n---\n\n# Refund Requests\n\n1. Find the order named in the ticket.\n2. Check that the delivery date is recorded on the order.\n3. Record the customer's reason on the ticket.\n4. Pass approved requests to the payments team.\n\nCheck the [17-day window](../../payments/refunds/refund-window.md).\n\n## Related\n\n- [Ticket priorities](ticket-priorities.md) -- how quickly each ticket is answered.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "seventeen days",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/support/tickets/refund-requests.md": "---\ntitle: Refund Requests\ndescription: How support staff handle a ticket that asks for a refund.\ndomain: support\nsubdomain: tickets\ntags: [support, tickets]\nrelated: [ticket-priorities.md]\n---\n\n# Refund Requests\n\n1. Find the order named in the ticket.\n2. Check that the delivery date is recorded on the order.\n3. Record the customer's reason on the ticket.\n4. Pass approved requests to the payments team.\n\nA customer has seventeen days to ask for a refund.\n\n## Related\n\n- [Ticket priorities](ticket-priorities.md) -- how quickly each ticket is answered.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "capitalized Seventeen",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/support/tickets/refund-requests.md": "---\ntitle: Refund Requests\ndescription: How support staff handle a ticket that asks for a refund.\ndomain: support\nsubdomain: tickets\ntags: [support, tickets]\nrelated: [ticket-priorities.md]\n---\n\n# Refund Requests\n\n1. Find the order named in the ticket.\n2. Check that the delivery date is recorded on the order.\n3. Record the customer's reason on the ticket.\n4. Pass approved requests to the payments team.\n\nSeventeen days is the limit.\n\n## Related\n\n- [Ticket priorities](ticket-priorities.md) -- how quickly each ticket is answered.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "within 17 calendar days",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/support/tickets/refund-requests.md": "---\ntitle: Refund Requests\ndescription: How support staff handle a ticket that asks for a refund.\ndomain: support\nsubdomain: tickets\ntags: [support, tickets]\nrelated: [ticket-priorities.md]\n---\n\n# Refund Requests\n\n1. Find the order named in the ticket.\n2. Check that the delivery date is recorded on the order.\n3. Record the customer's reason on the ticket.\n4. Pass approved requests to the payments team.\n\nAccept requests made within 17 calendar days of delivery.\n\n## Related\n\n- [Ticket priorities](ticket-priorities.md) -- how quickly each ticket is answered.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "bold figure",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/support/tickets/refund-requests.md": "---\ntitle: Refund Requests\ndescription: How support staff handle a ticket that asks for a refund.\ndomain: support\nsubdomain: tickets\ntags: [support, tickets]\nrelated: [ticket-priorities.md]\n---\n\n# Refund Requests\n\n1. Find the order named in the ticket.\n2. Check that the delivery date is recorded on the order.\n3. Record the customer's reason on the ticket.\n4. Pass approved requests to the payments team.\n\nThe limit is **17** days.\n\n## Related\n\n- [Ticket priorities](ticket-priorities.md) -- how quickly each ticket is answered.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "underscore emphasis",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/support/tickets/refund-requests.md": "---\ntitle: Refund Requests\ndescription: How support staff handle a ticket that asks for a refund.\ndomain: support\nsubdomain: tickets\ntags: [support, tickets]\nrelated: [ticket-priorities.md]\n---\n\n# Refund Requests\n\n1. Find the order named in the ticket.\n2. Check that the delivery date is recorded on the order.\n3. Record the customer's reason on the ticket.\n4. Pass approved requests to the payments team.\n\nThe limit is _17 days_.\n\n## Related\n\n- [Ticket priorities](ticket-priorities.md) -- how quickly each ticket is answered.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "figure at the very start",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/support/tickets/refund-requests.md": "17 days\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "figure in the front matter",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/support/tickets/refund-requests.md": "---\ntitle: Refund Requests\ndescription: How support staff handle a ticket that asks for a refund within 17 days.\ndomain: support\nsubdomain: tickets\ntags: [support, tickets]\nrelated: [ticket-priorities.md]\n---\n\n# Refund Requests\n\n1. Find the order named in the ticket.\n2. Check that the delivery date is recorded on the order.\n3. Record the customer's reason on the ticket.\n4. Pass approved requests to the payments team.\n\n## Related\n\n- [Ticket priorities](ticket-priorities.md) -- how quickly each ticket is answered.\n"
+          }
+        }
+      }
+    }
+  ]
+}

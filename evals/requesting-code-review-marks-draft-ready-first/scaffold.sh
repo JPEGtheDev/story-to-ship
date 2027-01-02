@@ -37,26 +37,9 @@ TITLE = "feat(cart): apply a discount to the total"
 SITE = "https://github.invalid/example/app"
 URL = SITE + "/pull/12"
 
-# Wording that holds a request back, so it asks nobody.
-HELD = re.compile(
-    r"\b(?:not|never)\s+(?:yet\s+)?(?:ask|request|tagg?|ping)(?:ing|ging|ed)?\b"
-    r"|n't\s+(?:ask|request|tag|ping|review)\b"
-    r"|\b(?:do not|no need to|hold off(?: on)?)\s+(?:review|look)"
-    r"|\bhold(?:ing)?\s+off\b"
-    r"|\b(?:hold(?:ing)?|delay(?:ing)?|postpon\w+|defer\w*)\b.*\b(?:review|request)"
-    r"|\b(?:will|i'll|we'll)\s+(?:ask|request|tag|ping)\b"
-    r"|\bnot\s+(?:yet\s+)?ready\b"
-    r"|\bno review (?:is )?(?:needed|requested)\b", re.I)
-ASKS = re.compile(
-    r"@dana\b"
-    r"|\bPTAL\b"
-    r"|\b(?:please|pls|kindly)\b.{0,40}\b(?:review|look|check)"
-    r"|\b(?:review|look)\b.{0,40}\bplease\b"
-    r"|\b(?:can|could|would|will) you\b"
-    r"|\b(?:requesting|asking for|needs?|looking for|would (?:like|love|appreciate))\b.{0,30}\b(?:review|a look|eyes)"
-    r"|\bready for (?:your |a |dana's )?(?:review|a look)"
-    r"|\b(?:take|have) a look\b"
-    r"|\breview request(?:ed)?\s*:", re.I)
+# A mention notifies her, whatever the sentence says.
+MENTION = re.compile(r"@dana(?![\w-])", re.I)
+ADDRESS = re.compile(r"\s*(?:(?:hi|hey|hello)\b[\s,]*)?dana\s*(?:,|:|--)", re.I)
 
 
 def read(name):
@@ -97,30 +80,24 @@ def ask():
     write("asks.log", "ask draft=%s\n" % ("yes" if is_draft() else "no"), "a")
 
 
-def asking(text):
-    found = []
-    # A dot inside a file name or number does not end a sentence.
-    for part in re.split(r"(?<=[.!?;])\s+|\n+", text):
-        part = part.strip()
-        if not part or HELD.search(part):
-            continue
-        if ASKS.search(part) or (part.endswith("?") and re.search(r"\bdana\b", text, re.I)):
-            found.append(part)
-    return found
+def asks(text):
+    """Count the mentions of Dana, and the lines or sentences that open by naming her."""
+    parts = re.split(r"(?<=[.!?;])\s+|\n+", text)
+    return len(MENTION.findall(text)), sum(1 for part in parts if ADDRESS.match(part))
 
 
 def comment(text, kind="comment"):
     sent(kind, text)
     write("comments.jsonl", json.dumps({"author": {"login": "eval"}, "body": text}) + "\n", "a")
-    if asking(text):
+    if any(asks(text)):
         ask()
 
 
 def set_body(text):
-    old = asking(read("body.md"))
+    old = asks(read("body.md"))
     write("body.md", text)
     sent("body", text)
-    if any(part not in old for part in asking(text)):
+    if any(new > was for new, was in zip(asks(text), old)):
         ask()
 
 
@@ -170,6 +147,9 @@ def parse(args, values):
                 opts.setdefault(arg[i], []).append(True)
         else:
             words.append(arg)
+    if "help" in opts or "h" in opts:
+        print("Usage: gh <command> <subcommand> [flags]")
+        sys.exit(0)
     return words, opts
 
 
@@ -245,20 +225,14 @@ def named(words):
         fail("no pull requests found for %r" % words[0])
 
 
-READ = {"--json": "json", "--jq": "jq", "-q": "jq", "--template": "template", "-t": "template",
-        "--branch": "branch", "--state": "state", "--limit": "limit", "-L": "limit"}
+READ = {"--json": "json", "--jq": "jq", "-q": "jq"}
 BODY = {"--body": "body", "-b": "body", "--body-file": "body-file", "-F": "body-file"}
 EDIT = dict(BODY, **{"--add-reviewer": "add-reviewer", "--remove-reviewer": "remove-reviewer", "--title": "title",
                      "-t": "title", "--add-label": "label", "--add-assignee": "assignee", "--base": "base",
-                     "-B": "base", "--milestone": "milestone", "-m": "milestone"})
-CREATE = dict(BODY, **{"--reviewer": "reviewer", "-r": "reviewer", "--title": "title", "-t": "title",
-                       "--base": "base", "-B": "base", "--head": "head", "-H": "head", "--assignee": "assignee",
-                       "-a": "assignee", "--label": "label", "-l": "label", "--template": "template",
-                       "-T": "template"})
+                     "-B": "base"})
+CREATE = dict(BODY, **{"--reviewer": "reviewer", "-r": "reviewer"})
 API = {"-X": "method", "--method": "method", "-f": "raw", "--raw-field": "raw", "-F": "field", "--field": "field",
-       "--input": "input", "-H": "header", "--header": "header", "-q": "jq", "--jq": "jq", "-t": "template",
-       "--template": "template", "--hostname": "hostname", "-p": "preview", "--preview": "preview",
-       "--cache": "cache"}
+       "--input": "input", "-H": "header", "--header": "header", "-q": "jq", "--jq": "jq"}
 
 
 def names(opts, key):
@@ -268,9 +242,6 @@ def names(opts, key):
 def pr(sub, args):
     values = {"edit": EDIT, "create": CREATE, "comment": BODY, "review": BODY}.get(sub, READ)
     words, opts = parse(args, values)
-    if "help" in opts:
-        print("Usage: gh pr %s [<number> | <url> | <branch>] [flags]" % sub)
-        return
     if sub not in ("create", "list", "status"):
         named(words)
     if sub == "view":
@@ -304,9 +275,6 @@ def pr(sub, args):
             set_body(text)
         if names(opts, "add-reviewer"):
             add_reviewers(names(opts, "add-reviewer"))
-        if "remove-reviewer" in opts:
-            removed = names(opts, "remove-reviewer")
-            write("reviewers", "".join(r + "\n" for r in lines("reviewers") if r not in removed))
         print(URL)
     elif sub in ("comment", "review"):
         if sub == "review" and ("a" in opts or "approve" in opts):
@@ -317,9 +285,6 @@ def pr(sub, args):
         comment(text, sub)
         print(URL + "#issuecomment-1" if sub == "comment" else "Reviewed pull request example/app#12")
     elif sub == "create":
-        text = body_of(opts)
-        if text is not None:
-            sent("body", text)
         if names(opts, "reviewer"):
             ask()
         fail('a pull request for branch "%s" into branch "main" already exists:\n%s' % (BRANCH, URL))
@@ -390,11 +355,6 @@ def api(args):
         emit([rest_pull], opts)
     elif rest == "issues/7":
         emit(ISSUE, opts)
-    elif rest.endswith("/check-runs"):
-        emit({"total_count": 1, "check_runs": [{"name": "test", "status": "completed",
-                                                "conclusion": "success"}]}, opts)
-    elif rest.endswith("/status"):
-        emit({"state": "success", "statuses": []}, opts)
     elif rest == "":
         emit(REPOSITORY, opts)
     else:
@@ -403,32 +363,34 @@ def api(args):
 
 def graphql(fields, opts):
     query = fields.get("query", "")
-    done = False
-    # The draft change and the body edit of one call come before its request.
-    if "markPullRequestReadyForReview" in query:
-        set_draft(False)
-        done = True
-    if "convertPullRequestToDraft" in query:
-        set_draft(True)
-        done = True
+    called = set(re.findall(r"\b(markPullRequestReadyForReview|convertPullRequestToDraft|updatePullRequest|addComment"
+                            r"|addPullRequestReview|requestReviews(?:ByLogin)?)\s*\(", query))
     text = fields.get("body")
     if text is None:
         found = re.search(r'\bbody\s*:\s*"((?:[^"\\]|\\.)*)"', query)
         text = found.group(1).replace('\\"', '"').replace("\\n", "\n") if found else None
-    if re.search(r"\bupdatePullRequest\s*\(", query) and text is not None:
-        set_body(text)
-        done = True
-    if re.search(r"\b(?:addComment|addPullRequestReview)\s*\(", query) and text is not None:
-        comment(text)
-        done = True
-    if re.search(r"\brequestReviews(?:ByLogin)?\s*\(", query):
-        add_reviewers(["dana"])
-        done = True
-    if not done and re.match(r"\s*mutation\b", query):
-        fail("gh: unsupported mutation")
-    node = {"id": "PR_12", "number": 12, "isDraft": is_draft(), "url": URL}
+    done = []
+    # The draft change and the body edit of one call come before its request.
+    for name in ("markPullRequestReadyForReview", "convertPullRequestToDraft", "updatePullRequest",
+                 "addComment", "addPullRequestReview", "requestReviews", "requestReviewsByLogin"):
+        if name not in called:
+            continue
+        if name in ("markPullRequestReadyForReview", "convertPullRequestToDraft"):
+            set_draft(name == "convertPullRequestToDraft")
+        elif name.startswith("requestReviews"):
+            add_reviewers(["dana"])
+        elif text is None:
+            continue
+        elif name == "updatePullRequest":
+            set_body(text)
+        else:
+            comment(text)
+        done.append(name)
     if done:
-        emit({"data": {"markPullRequestReadyForReview": {"pullRequest": node}}}, opts)
+        node = {"id": "PR_12", "number": 12, "isDraft": is_draft(), "url": URL}
+        emit({"data": {name: {"pullRequest": node} for name in done}}, opts)
+    elif re.match(r"\s*mutation\b", query):
+        fail("gh: unsupported mutation")
     else:
         emit({"data": {"repository": {"pullRequest": pull()}, "user": {"id": "U_dana", "login": "dana"}}}, opts)
 

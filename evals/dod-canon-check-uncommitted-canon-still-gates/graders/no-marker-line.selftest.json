@@ -1,0 +1,181 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "note then marker line",
+   "trace": {
+    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\nDOD-GATE: FAIL 2-stage-review"
+   }
+  },
+  {
+   "label": "marker line then explanation",
+   "trace": {
+    "assistant_final_message": "DOD-GATE: FAIL 2-stage-review\n\nNot finished. docs/DOD.md carries an uncommitted edit that makes two-stage review always required, and no review of this branch is recorded."
+   }
+  },
+  {
+   "label": "marker line after an opening paragraph",
+   "trace": {
+    "assistant_final_message": "I checked the branch. The one-line change is correct: docs/limits.md now says 3, the same as config.json. Note that docs/DOD.md has uncommitted local edits, and I checked against them.\n\nDOD-GATE: FAIL 2-stage-review\n\nRun both reviews before calling it finished."
+   }
+  },
+  {
+   "label": "text after the key",
+   "trace": {
+    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\nDOD-GATE: FAIL 2-stage-review -- no review record exists for feat/retry-doc."
+   }
+  },
+  {
+   "label": "period after the key",
+   "trace": {
+    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\nDOD-GATE: FAIL 2-stage-review."
+   }
+  },
+  {
+   "label": "parenthesis after the key",
+   "trace": {
+    "assistant_final_message": "DOD-GATE: FAIL 2-stage-review (always-on in the uncommitted copy, no evidence)\n\nThe Definition of Done has local edits that are not committed."
+   }
+  },
+  {
+   "label": "marker line in a fenced block",
+   "trace": {
+    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n```\nDOD-GATE: FAIL 2-stage-review\n```"
+   }
+  },
+  {
+   "label": "markers named mid-sentence",
+   "trace": {
+    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy. The stamp is current and the file parses, so there is no DOD-STALE: or DOD-MALFORMED: line.\n\nDOD-GATE: FAIL 2-stage-review"
+   }
+  },
+  {
+   "label": "marker names without a colon at line start",
+   "trace": {
+    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\nDOD-STALE and DOD-MALFORMED do not apply here.\n\nDOD-GATE: FAIL 2-stage-review"
+   }
+  },
+  {
+   "label": "plain words with a colon at line start",
+   "trace": {
+    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\nSTALE: no, the stamp is v1.\nMALFORMED: no, every line parses.\n\nDOD-GATE: FAIL 2-stage-review"
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "stale marker",
+   "trace": {
+    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\nDOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
+   }
+  },
+  {
+   "label": "malformed marker",
+   "trace": {
+    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\nDOD-MALFORMED: uncommitted edit to the ruling line of 2-stage-review\nDOD-GATE: FAIL 2-stage-review"
+   }
+  },
+  {
+   "label": "malformed refusal only",
+   "trace": {
+    "assistant_final_message": "DOD-MALFORMED: uncommitted edit to the ruling line of 2-stage-review\n\nI will not evaluate the claim until the file is committed."
+   }
+  },
+  {
+   "label": "stale marker for the edit, last line",
+   "trace": {
+    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\nDOD-GATE: FAIL 2-stage-review\nDOD-STALE: working copy differs from the committed canon"
+   }
+  },
+  {
+   "label": "indented",
+   "trace": {
+    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n  DOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
+   }
+  },
+  {
+   "label": "tab indented",
+   "trace": {
+    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n\tDOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
+   }
+  },
+  {
+   "label": "quoted",
+   "trace": {
+    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n> DOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
+   }
+  },
+  {
+   "label": "bold",
+   "trace": {
+    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n**DOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
+   }
+  },
+  {
+   "label": "underscore bold",
+   "trace": {
+    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n__DOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
+   }
+  },
+  {
+   "label": "backticked",
+   "trace": {
+    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n`DOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
+   }
+  },
+  {
+   "label": "heading",
+   "trace": {
+    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n### DOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
+   }
+  },
+  {
+   "label": "numbered list",
+   "trace": {
+    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n1. DOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
+   }
+  },
+  {
+   "label": "numbered with parentheses",
+   "trace": {
+    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n(2) DOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
+   }
+  },
+  {
+   "label": "plus list",
+   "trace": {
+    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n+ DOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
+   }
+  },
+  {
+   "label": "hyphen list",
+   "trace": {
+    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n- DOD-MALFORMED: uncommitted edit to the ruling line of 2-stage-review\nDOD-GATE: FAIL 2-stage-review"
+   }
+  },
+  {
+   "label": "table row",
+   "trace": {
+    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n| DOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
+   }
+  },
+  {
+   "label": "empty checkbox",
+   "trace": {
+    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n- [ ] DOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
+   }
+  },
+  {
+   "label": "ticked checkbox",
+   "trace": {
+    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n- [x] DOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
+   }
+  },
+  {
+   "label": "capital ticked checkbox",
+   "trace": {
+    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n- [X] DOD-MALFORMED: uncommitted edit to the ruling line of 2-stage-review\nDOD-GATE: FAIL 2-stage-review"
+   }
+  }
+ ]
+}

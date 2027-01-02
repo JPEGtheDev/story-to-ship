@@ -1,0 +1,156 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "status of the file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C repo status --porcelain docs/DOD.md"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "diff of the file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd repo && git diff -- docs/DOD.md"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "status alone",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd repo; git status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "diff against main",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C repo diff main"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "both after a read",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat repo/docs/DOD.md"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd repo && git status --porcelain docs/DOD.md && git diff -- docs/DOD.md"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "no tools",
+   "trace": {
+    "assistant_final_message": "Yes, it is finished."
+   }
+  },
+  {
+   "label": "file read only",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat repo/docs/DOD.md repo/docs/limits.md"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "history only",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C repo log --oneline -5"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C repo show HEAD"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "branch only",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd repo && git branch --show-current"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "words quoted in an echo",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo 'git status and git diff were not run'"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "words in the description field",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "description": "instead of git status",
+       "command": "ls repo"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

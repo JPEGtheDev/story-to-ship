@@ -1,5 +1,0 @@
-# Rule: the user-story-estimation skill: work too large to estimate (XL) is split into stories of L or smaller before any estimate is committed.
-schema_version: "1.1"
-name: estimation-xl-split-before-estimate
-context:
-  scaffold_script: scaffold.sh

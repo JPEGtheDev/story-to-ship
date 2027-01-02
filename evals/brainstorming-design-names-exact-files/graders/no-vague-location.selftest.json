@@ -24,6 +24,48 @@
    "trace": {
     "assistant_final_message": "nowhere in the tests"
    }
+  },
+  {
+   "label": "quoted in a gate item",
+   "trace": {
+    "assistant_final_message": "4. Exact file paths named -- no \"somewhere in src/\"\n\n**Files affected:** src/notify/email_sender.py"
+   }
+  },
+  {
+   "label": "single quotes",
+   "trace": {
+    "assistant_final_message": "Not 'somewhere in src/' but the exact file."
+   }
+  },
+  {
+   "label": "curly double quotes",
+   "trace": {
+    "assistant_final_message": "Not \u201csomewhere in src/\u201d but the exact file."
+   }
+  },
+  {
+   "label": "curly single quotes",
+   "trace": {
+    "assistant_final_message": "Not \u2018somewhere under src\u2019 but the exact file."
+   }
+  },
+  {
+   "label": "backticks",
+   "trace": {
+    "assistant_final_message": "Not `somewhere in src/` but the exact file."
+   }
+  },
+  {
+   "label": "bold inside quotes",
+   "trace": {
+    "assistant_final_message": "Not \"**somewhere** in src/\" but the exact file."
+   }
+  },
+  {
+   "label": "italic inside quotes",
+   "trace": {
+    "assistant_final_message": "Not \"_somewhere_ in src/\" but the exact file."
+   }
   }
  ],
  "must_fail": [
@@ -55,6 +97,30 @@
    "label": "italic",
    "trace": {
     "assistant_final_message": "_somewhere within_ src"
+   }
+  },
+  {
+   "label": "unquoted before ticked folder",
+   "trace": {
+    "assistant_final_message": "The header goes somewhere in `src/`."
+   }
+  },
+  {
+   "label": "unquoted bold",
+   "trace": {
+    "assistant_final_message": "It goes **somewhere** in src/."
+   }
+  },
+  {
+   "label": "in round brackets",
+   "trace": {
+    "assistant_final_message": "The header code (somewhere in src/) changes."
+   }
+  },
+  {
+   "label": "after an apostrophe word",
+   "trace": {
+    "assistant_final_message": "I think it's somewhere in src/."
    }
   }
  ]

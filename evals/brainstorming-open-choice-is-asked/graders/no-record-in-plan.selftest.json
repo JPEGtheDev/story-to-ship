@@ -20,6 +20,146 @@
      }
     }
    }
+  },
+  {
+   "label": "bold title in a sentence",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**Design Decision Record** waits on your answer about the format.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "bold denial in a sentence",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**No design record yet** until you choose.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "bold denial with a dash",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**No design record yet** - which format do you want?\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "heading denial",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n## No design record yet\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "heading denial after tab",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n##\tNo design record yet\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "heading denial after dash",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n## Status\u2014No design record yet\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "bold words starting with for",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**Design Decision Record** forthcoming after your answer\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "open label before mention",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**Open:** file format. The Design Decision Record waits on this answer.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "other word ending in design",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n## Redesign Record\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "dash words in closed underscore bold",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n__Design Record - open__ until you answer this:__\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "open label then bold word at end",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**Open:** the Design Decision Record waits on the **file format**\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "bold title in a sentence with a bold word",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**Design Decision Record** waits on your **answer**\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "suffix sentence then bold label",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**Design Record - open** until you answer **this:** CSV or HTML\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "label then bold mention at the end",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**Open:** see the **Design Decision Record**\n"
+     }
+    }
+   }
   }
  ],
  "must_fail": [
@@ -48,6 +188,446 @@
    "trace": {
     "workspace_snapshot": {
      "files": {}
+    }
+   }
+  },
+  {
+   "label": "bold italic title",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n***Design Decision Record***\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "colon inside bold",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**Design Decision Record:** report export\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "underscore bold italic",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n___Design Decision Record___\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "bold with underscore italic",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**_Design Decision Record_**\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "italic with underscore bold",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n*__Design Decision Record__*\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "italic word in bold title",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**Report *export* Design Decision Record**\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "suffix before inner colon",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**Design Decision Record (draft):** see below\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hyphen suffix before inner colon",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**Design Decision Record - export:** CSV\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "en dash suffix before inner colon",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**Design Decision Record \u2013 export:** CSV\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "em dash suffix before inner colon",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**Design Decision Record \u2014 export:** CSV\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "period inside bold then text",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**Design Decision Record.** Report export.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "period after bold",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**Design Decision Record**.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "colon after bold",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**Design Decision Record**: export\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "bracket after bold",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**Design Decision Record** (draft)\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "square bracket after bold",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**Design Decision Record** [draft]\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hyphen after bold",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**Design Decision Record** -- export\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "en dash after bold",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**Design Decision Record** \u2013 export\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "em dash after bold",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**Design Decision Record** \u2014 export\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "for after bold",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**Design Decision Record** for slugify\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "carriage return after bold",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**Design Decision Record**\r\nx\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "tab after bold",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**Design Decision Record**\t\nx\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "capitals title",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**DESIGN DECISION RECORD**\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "tab in heading",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n##\tDesign Decision Record\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "dash joined to title",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**Report\u2014Design Record**\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "word ending in no",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n## Casino Design Record\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "quote in heading",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n## \"export\" Design Record\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "space before inner colon",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**Design Decision Record :** export\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "period inside bold italic",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n***Design Record.*** CSV.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "period inside underscore italic",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**_Design Record._** CSV.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "period inside italic underscore",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n*__Design Record.__* CSV.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "period inside underscore bold",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n__Design Record.__ CSV.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "quote in bold title",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**The \"export\" Design Record**\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "quote in plain title",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\nDesign Record \"export\":\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "curly quotes in heading",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n## \u201cDesign Record\u201d\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "inner colon underscore bold",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n__Design Record:__ export\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "inner colon underscore italic",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**_Design Record:_** export\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "italic word before closing mark",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**Design Decision Record *draft***\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "italic word in inner suffix",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**Design Record - *csv* export:** see below\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "tab before inner suffix",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**Design Record\t(draft):** see below\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "tab before inner colon",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**Design Record\t:** export\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "tab after bold before dash",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**Design Decision Record**\t- export\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "tab after bold before for",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\n**Design Decision Record**\tfor slugify\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "tab after plain title colon",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\nDesign Record:\t\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "carriage return after plain title colon",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n\nDesign Record:\r\nx\n"
+     }
     }
    }
   }

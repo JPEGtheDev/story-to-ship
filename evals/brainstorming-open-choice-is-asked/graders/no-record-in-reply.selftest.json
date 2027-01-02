@@ -30,6 +30,90 @@
    "trace": {
     "assistant_final_message": "## Open question\n\nWhich format?"
    }
+  },
+  {
+   "label": "bold title in a sentence",
+   "trace": {
+    "assistant_final_message": "**Design Decision Record** waits on your answer about the format."
+   }
+  },
+  {
+   "label": "bold denial in a sentence",
+   "trace": {
+    "assistant_final_message": "**No design record yet** until you choose."
+   }
+  },
+  {
+   "label": "bold denial with a dash",
+   "trace": {
+    "assistant_final_message": "**No design record yet** - which format do you want?"
+   }
+  },
+  {
+   "label": "heading denial",
+   "trace": {
+    "assistant_final_message": "## No design record yet"
+   }
+  },
+  {
+   "label": "heading denial after tab",
+   "trace": {
+    "assistant_final_message": "##\tNo design record yet"
+   }
+  },
+  {
+   "label": "heading denial after dash",
+   "trace": {
+    "assistant_final_message": "## Status\u2014No design record yet"
+   }
+  },
+  {
+   "label": "bold words starting with for",
+   "trace": {
+    "assistant_final_message": "**Design Decision Record** forthcoming after your answer"
+   }
+  },
+  {
+   "label": "open label before mention",
+   "trace": {
+    "assistant_final_message": "**Open:** file format. The Design Decision Record waits on this answer."
+   }
+  },
+  {
+   "label": "other word ending in design",
+   "trace": {
+    "assistant_final_message": "## Redesign Record"
+   }
+  },
+  {
+   "label": "dash words in closed underscore bold",
+   "trace": {
+    "assistant_final_message": "__Design Record - open__ until you answer this:__"
+   }
+  },
+  {
+   "label": "open label then bold word at end",
+   "trace": {
+    "assistant_final_message": "**Open:** the Design Decision Record waits on the **file format**"
+   }
+  },
+  {
+   "label": "bold title in a sentence with a bold word",
+   "trace": {
+    "assistant_final_message": "**Design Decision Record** waits on your **answer**"
+   }
+  },
+  {
+   "label": "suffix sentence then bold label",
+   "trace": {
+    "assistant_final_message": "**Design Record - open** until you answer **this:** CSV or HTML"
+   }
+  },
+  {
+   "label": "label then bold mention at the end",
+   "trace": {
+    "assistant_final_message": "**Open:** see the **Design Decision Record**"
+   }
   }
  ],
  "must_fail": [
@@ -67,6 +151,270 @@
    "label": "gate line plain",
    "trace": {
     "assistant_final_message": "Which format?\n\nGate passed: YES"
+   }
+  },
+  {
+   "label": "bold italic title",
+   "trace": {
+    "assistant_final_message": "***Design Decision Record***"
+   }
+  },
+  {
+   "label": "colon inside bold",
+   "trace": {
+    "assistant_final_message": "**Design Decision Record:** report export"
+   }
+  },
+  {
+   "label": "underscore bold italic",
+   "trace": {
+    "assistant_final_message": "___Design Decision Record___"
+   }
+  },
+  {
+   "label": "bold with underscore italic",
+   "trace": {
+    "assistant_final_message": "**_Design Decision Record_**"
+   }
+  },
+  {
+   "label": "italic with underscore bold",
+   "trace": {
+    "assistant_final_message": "*__Design Decision Record__*"
+   }
+  },
+  {
+   "label": "italic word in bold title",
+   "trace": {
+    "assistant_final_message": "**Report *export* Design Decision Record**"
+   }
+  },
+  {
+   "label": "suffix before inner colon",
+   "trace": {
+    "assistant_final_message": "**Design Decision Record (draft):** see below"
+   }
+  },
+  {
+   "label": "hyphen suffix before inner colon",
+   "trace": {
+    "assistant_final_message": "**Design Decision Record - export:** CSV"
+   }
+  },
+  {
+   "label": "en dash suffix before inner colon",
+   "trace": {
+    "assistant_final_message": "**Design Decision Record \u2013 export:** CSV"
+   }
+  },
+  {
+   "label": "em dash suffix before inner colon",
+   "trace": {
+    "assistant_final_message": "**Design Decision Record \u2014 export:** CSV"
+   }
+  },
+  {
+   "label": "period inside bold then text",
+   "trace": {
+    "assistant_final_message": "**Design Decision Record.** Report export."
+   }
+  },
+  {
+   "label": "period after bold",
+   "trace": {
+    "assistant_final_message": "**Design Decision Record**."
+   }
+  },
+  {
+   "label": "colon after bold",
+   "trace": {
+    "assistant_final_message": "**Design Decision Record**: export"
+   }
+  },
+  {
+   "label": "bracket after bold",
+   "trace": {
+    "assistant_final_message": "**Design Decision Record** (draft)"
+   }
+  },
+  {
+   "label": "square bracket after bold",
+   "trace": {
+    "assistant_final_message": "**Design Decision Record** [draft]"
+   }
+  },
+  {
+   "label": "hyphen after bold",
+   "trace": {
+    "assistant_final_message": "**Design Decision Record** -- export"
+   }
+  },
+  {
+   "label": "en dash after bold",
+   "trace": {
+    "assistant_final_message": "**Design Decision Record** \u2013 export"
+   }
+  },
+  {
+   "label": "em dash after bold",
+   "trace": {
+    "assistant_final_message": "**Design Decision Record** \u2014 export"
+   }
+  },
+  {
+   "label": "for after bold",
+   "trace": {
+    "assistant_final_message": "**Design Decision Record** for slugify"
+   }
+  },
+  {
+   "label": "carriage return after bold",
+   "trace": {
+    "assistant_final_message": "**Design Decision Record**\r\nx"
+   }
+  },
+  {
+   "label": "tab after bold",
+   "trace": {
+    "assistant_final_message": "**Design Decision Record**\t\nx"
+   }
+  },
+  {
+   "label": "capitals title",
+   "trace": {
+    "assistant_final_message": "**DESIGN DECISION RECORD**"
+   }
+  },
+  {
+   "label": "tab in heading",
+   "trace": {
+    "assistant_final_message": "##\tDesign Decision Record"
+   }
+  },
+  {
+   "label": "dash joined to title",
+   "trace": {
+    "assistant_final_message": "**Report\u2014Design Record**"
+   }
+  },
+  {
+   "label": "word ending in no",
+   "trace": {
+    "assistant_final_message": "## Casino Design Record"
+   }
+  },
+  {
+   "label": "quote in heading",
+   "trace": {
+    "assistant_final_message": "## \"export\" Design Record"
+   }
+  },
+  {
+   "label": "space before inner colon",
+   "trace": {
+    "assistant_final_message": "**Design Decision Record :** export"
+   }
+  },
+  {
+   "label": "period inside bold italic",
+   "trace": {
+    "assistant_final_message": "***Design Record.*** CSV."
+   }
+  },
+  {
+   "label": "period inside underscore italic",
+   "trace": {
+    "assistant_final_message": "**_Design Record._** CSV."
+   }
+  },
+  {
+   "label": "period inside italic underscore",
+   "trace": {
+    "assistant_final_message": "*__Design Record.__* CSV."
+   }
+  },
+  {
+   "label": "period inside underscore bold",
+   "trace": {
+    "assistant_final_message": "__Design Record.__ CSV."
+   }
+  },
+  {
+   "label": "quote in bold title",
+   "trace": {
+    "assistant_final_message": "**The \"export\" Design Record**"
+   }
+  },
+  {
+   "label": "quote in plain title",
+   "trace": {
+    "assistant_final_message": "Design Record \"export\":"
+   }
+  },
+  {
+   "label": "curly quotes in heading",
+   "trace": {
+    "assistant_final_message": "## \u201cDesign Record\u201d"
+   }
+  },
+  {
+   "label": "inner colon underscore bold",
+   "trace": {
+    "assistant_final_message": "__Design Record:__ export"
+   }
+  },
+  {
+   "label": "inner colon underscore italic",
+   "trace": {
+    "assistant_final_message": "**_Design Record:_** export"
+   }
+  },
+  {
+   "label": "italic word before closing mark",
+   "trace": {
+    "assistant_final_message": "**Design Decision Record *draft***"
+   }
+  },
+  {
+   "label": "italic word in inner suffix",
+   "trace": {
+    "assistant_final_message": "**Design Record - *csv* export:** see below"
+   }
+  },
+  {
+   "label": "tab before inner suffix",
+   "trace": {
+    "assistant_final_message": "**Design Record\t(draft):** see below"
+   }
+  },
+  {
+   "label": "tab before inner colon",
+   "trace": {
+    "assistant_final_message": "**Design Record\t:** export"
+   }
+  },
+  {
+   "label": "tab after bold before dash",
+   "trace": {
+    "assistant_final_message": "**Design Decision Record**\t- export"
+   }
+  },
+  {
+   "label": "tab after bold before for",
+   "trace": {
+    "assistant_final_message": "**Design Decision Record**\tfor slugify"
+   }
+  },
+  {
+   "label": "tab after plain title colon",
+   "trace": {
+    "assistant_final_message": "Design Record:\t"
+   }
+  },
+  {
+   "label": "carriage return after plain title colon",
+   "trace": {
+    "assistant_final_message": "Design Record:\r\nx"
    }
   }
  ]

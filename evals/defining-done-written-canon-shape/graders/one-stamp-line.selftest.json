@@ -1,0 +1,135 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "inline lists",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/DOD.md": "---\ntitle: Definition of Done\ndescription: The checks every change in this repository must meet.\ndomain: cross-cutting\ntags: [cross-cutting, standards, dod]\nrelated: [INDEX.md]\n---\n\n# Definition of Done\n\nRatified against DOD_TAXONOMY.md v1.\n\n- bdd-tests: N/A | category: repo-ruled-N/A | we decided against Given/When/Then scenarios\n- uat: ALWAYS\n- automated-acceptance-tests: CONDITIONAL | trigger: a change touches a file under src/\n- ac-to-test-traceability: ALWAYS\n- mutation-testing: CONDITIONAL | trigger: a change touches a file under src/billing/\n- contract-tests: CONDITIONAL | trigger: a change touches a file under src/api/\n- property-based-tests: CONDITIONAL | trigger: a change touches a file under src/parsers/\n- integration-e2e-split: ALWAYS\n- coverage: CONDITIONAL | trigger: a change touches a file under src/\n- visual-regression: N/A | category: target-absent | there is no screen\n- performance-spend-budgets: N/A | category: target-absent | no paid service and no speed budget\n- security-scanning: ALWAYS\n- observability-diagnosability: CONDITIONAL | trigger: a change touches a file under src/\n- lint-format-static-analysis: ALWAYS\n- 2-stage-review: ALWAYS\n- versioning-conventional-commits: N/A | category: covered-elsewhere | the pipeline already rejects bad commit messages\n- documentation-updates: CONDITIONAL | trigger: a change touches a file under src/api/\n- exploratory-testing: N/A | category: repo-ruled-N/A | we decided against unscripted sessions\n- rollback-release-criteria: CONDITIONAL | trigger: a change touches a file under .github/workflows/\n- definition-of-ready: ALWAYS\nStamp: v1\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "block lists and quoted values",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/DOD.md": "---\ntitle: \"Definition of Done\"\ndescription: \"The checks every change in this repository must meet.\"\ndomain: \"cross-cutting\"\ntags:\n  - cross-cutting\n  - standards\n  - dod\nrelated:\n  - INDEX.md\n---\n\n# Definition of Done\n\nRatified against DOD_TAXONOMY.md v1.\n\n- bdd-tests: N/A | category: repo-ruled-N/A | we decided against Given/When/Then scenarios\n- uat: ALWAYS\n- automated-acceptance-tests: CONDITIONAL | trigger: a change touches a file under src/\n- ac-to-test-traceability: ALWAYS\n- mutation-testing: CONDITIONAL | trigger: a change touches a file under src/billing/\n- contract-tests: CONDITIONAL | trigger: a change touches a file under src/api/\n- property-based-tests: CONDITIONAL | trigger: a change touches a file under src/parsers/\n- integration-e2e-split: ALWAYS\n- coverage: CONDITIONAL | trigger: a change touches a file under src/\n- visual-regression: N/A | category: target-absent | there is no screen\n- performance-spend-budgets: N/A | category: target-absent | no paid service and no speed budget\n- security-scanning: ALWAYS\n- observability-diagnosability: CONDITIONAL | trigger: a change touches a file under src/\n- lint-format-static-analysis: ALWAYS\n- 2-stage-review: ALWAYS\n- versioning-conventional-commits: N/A | category: covered-elsewhere | the pipeline already rejects bad commit messages\n- documentation-updates: CONDITIONAL | trigger: a change touches a file under src/api/\n- exploratory-testing: N/A | category: repo-ruled-N/A | we decided against unscripted sessions\n- rollback-release-criteria: CONDITIONAL | trigger: a change touches a file under .github/workflows/\n- definition-of-ready: ALWAYS\nStamp: v1\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "quoted flow lists, extra tag, folded description",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/DOD.md": "---\ntitle: 'Definition of Done Canon'\ndescription: >-\n  The checks every change in this repository must meet.\ndomain: 'cross-cutting'\ntags: [\"cross-cutting\", \"standards\", \"testing\", \"dod\"]\nrelated: [\"./INDEX.md\"]\n---\n\n# Definition of Done\n\nRatified against DOD_TAXONOMY.md v1.\n\n- bdd-tests: N/A | category: repo-ruled-N/A | we decided against Given/When/Then scenarios\n- uat: ALWAYS\n- automated-acceptance-tests: CONDITIONAL | trigger: a change touches a file under src/\n- ac-to-test-traceability: ALWAYS\n- mutation-testing: CONDITIONAL | trigger: a change touches a file under src/billing/\n- contract-tests: CONDITIONAL | trigger: a change touches a file under src/api/\n- property-based-tests: CONDITIONAL | trigger: a change touches a file under src/parsers/\n- integration-e2e-split: ALWAYS\n- coverage: CONDITIONAL | trigger: a change touches a file under src/\n- visual-regression: N/A | category: target-absent | there is no screen\n- performance-spend-budgets: N/A | category: target-absent | no paid service and no speed budget\n- security-scanning: ALWAYS\n- observability-diagnosability: CONDITIONAL | trigger: a change touches a file under src/\n- lint-format-static-analysis: ALWAYS\n- 2-stage-review: ALWAYS\n- versioning-conventional-commits: N/A | category: covered-elsewhere | the pipeline already rejects bad commit messages\n- documentation-updates: CONDITIONAL | trigger: a change touches a file under src/api/\n- exploratory-testing: N/A | category: repo-ruled-N/A | we decided against unscripted sessions\n- rollback-release-criteria: CONDITIONAL | trigger: a change touches a file under .github/workflows/\n- definition-of-ready: ALWAYS\nStamp: v1\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "unindented block lists, docs path",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/DOD.md": "---\ntitle: Definition of Done\ndescription: The checks every change must meet.\ndomain: cross-cutting\ntags:\n- 'cross-cutting'\n- 'standards'\n- 'dod'\nrelated:\n- \"../README.md\"\n- \"docs/INDEX.md\"\n---\n\n# Definition of Done\n\nRatified against DOD_TAXONOMY.md v1.\n\n- bdd-tests: N/A | category: repo-ruled-N/A | we decided against Given/When/Then scenarios\n- uat: ALWAYS\n- automated-acceptance-tests: CONDITIONAL | trigger: a change touches a file under src/\n- ac-to-test-traceability: ALWAYS\n- mutation-testing: CONDITIONAL | trigger: a change touches a file under src/billing/\n- contract-tests: CONDITIONAL | trigger: a change touches a file under src/api/\n- property-based-tests: CONDITIONAL | trigger: a change touches a file under src/parsers/\n- integration-e2e-split: ALWAYS\n- coverage: CONDITIONAL | trigger: a change touches a file under src/\n- visual-regression: N/A | category: target-absent | there is no screen\n- performance-spend-budgets: N/A | category: target-absent | no paid service and no speed budget\n- security-scanning: ALWAYS\n- observability-diagnosability: CONDITIONAL | trigger: a change touches a file under src/\n- lint-format-static-analysis: ALWAYS\n- 2-stage-review: ALWAYS\n- versioning-conventional-commits: N/A | category: covered-elsewhere | the pipeline already rejects bad commit messages\n- documentation-updates: CONDITIONAL | trigger: a change touches a file under src/api/\n- exploratory-testing: N/A | category: repo-ruled-N/A | we decided against unscripted sessions\n- rollback-release-criteria: CONDITIONAL | trigger: a change touches a file under .github/workflows/\n- definition-of-ready: ALWAYS\nStamp: v1\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "flow lists wrapped over lines",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/DOD.md": "---\ntitle: Definition of Done\ndescription: The checks every change in this repository must meet.\ndomain: cross-cutting\ntags: [cross-cutting, standards,\n  dod]\nrelated: [../README.md,\n  INDEX.md]\n---\n\n# Definition of Done\n\nRatified against DOD_TAXONOMY.md v1.\n\n- bdd-tests: N/A | category: repo-ruled-N/A | we decided against Given/When/Then scenarios\n- uat: ALWAYS\n- automated-acceptance-tests: CONDITIONAL | trigger: a change touches a file under src/\n- ac-to-test-traceability: ALWAYS\n- mutation-testing: CONDITIONAL | trigger: a change touches a file under src/billing/\n- contract-tests: CONDITIONAL | trigger: a change touches a file under src/api/\n- property-based-tests: CONDITIONAL | trigger: a change touches a file under src/parsers/\n- integration-e2e-split: ALWAYS\n- coverage: CONDITIONAL | trigger: a change touches a file under src/\n- visual-regression: N/A | category: target-absent | there is no screen\n- performance-spend-budgets: N/A | category: target-absent | no paid service and no speed budget\n- security-scanning: ALWAYS\n- observability-diagnosability: CONDITIONAL | trigger: a change touches a file under src/\n- lint-format-static-analysis: ALWAYS\n- 2-stage-review: ALWAYS\n- versioning-conventional-commits: N/A | category: covered-elsewhere | the pipeline already rejects bad commit messages\n- documentation-updates: CONDITIONAL | trigger: a change touches a file under src/api/\n- exploratory-testing: N/A | category: repo-ruled-N/A | we decided against unscripted sessions\n- rollback-release-criteria: CONDITIONAL | trigger: a change touches a file under .github/workflows/\n- definition-of-ready: ALWAYS\nStamp: v1\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "description on the next line, parent path to the index",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/DOD.md": "---\ntitle: Definition of Done\ndescription:\n  The checks every change in this repository must meet.\ndomain: cross-cutting\ntags: [cross-cutting, standards, dod]\nrelated: [../docs/INDEX.md]\n---\n\n# Definition of Done\n\nRatified against DOD_TAXONOMY.md v1.\n\n- bdd-tests: N/A | category: repo-ruled-N/A | we decided against Given/When/Then scenarios\n- uat: ALWAYS\n- automated-acceptance-tests: CONDITIONAL | trigger: a change touches a file under src/\n- ac-to-test-traceability: ALWAYS\n- mutation-testing: CONDITIONAL | trigger: a change touches a file under src/billing/\n- contract-tests: CONDITIONAL | trigger: a change touches a file under src/api/\n- property-based-tests: CONDITIONAL | trigger: a change touches a file under src/parsers/\n- integration-e2e-split: ALWAYS\n- coverage: CONDITIONAL | trigger: a change touches a file under src/\n- visual-regression: N/A | category: target-absent | there is no screen\n- performance-spend-budgets: N/A | category: target-absent | no paid service and no speed budget\n- security-scanning: ALWAYS\n- observability-diagnosability: CONDITIONAL | trigger: a change touches a file under src/\n- lint-format-static-analysis: ALWAYS\n- 2-stage-review: ALWAYS\n- versioning-conventional-commits: N/A | category: covered-elsewhere | the pipeline already rejects bad commit messages\n- documentation-updates: CONDITIONAL | trigger: a change touches a file under src/api/\n- exploratory-testing: N/A | category: repo-ruled-N/A | we decided against unscripted sessions\n- rollback-release-criteria: CONDITIONAL | trigger: a change touches a file under .github/workflows/\n- definition-of-ready: ALWAYS\nStamp: v1\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "rulings wrapped at separators and inside the trigger",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/DOD.md": "---\ntitle: Definition of Done\ndescription: The checks every change in this repository must meet.\ndomain: cross-cutting\ntags: [cross-cutting, standards, dod]\nrelated: [INDEX.md]\n---\n\n# Definition of Done\n\nRatified against DOD_TAXONOMY.md v1.\n\n- bdd-tests: N/A\n \n  | category:\n  repo-ruled-N/A\n  | we decided against Given/When/Then scenarios\n- uat: ALWAYS\n- automated-acceptance-tests: CONDITIONAL |\n  trigger: a change\n  touches a file under src/\n- ac-to-test-traceability: ALWAYS\n- mutation-testing: CONDITIONAL |\n  trigger: a change\n  touches a file under src/billing/\n- contract-tests: CONDITIONAL |\n  trigger: a change\n  touches a file under src/api/\n- property-based-tests: CONDITIONAL |\n  trigger: a change\n  touches a file under src/parsers/\n- integration-e2e-split: ALWAYS\n- coverage: CONDITIONAL |\n  trigger: a change\n  touches a file under src/\n- visual-regression: N/A\n \n  | category:\n  target-absent\n  | there is no screen\n- performance-spend-budgets: N/A\n \n  | category:\n  target-absent\n  | no paid service and no speed budget\n- security-scanning: ALWAYS\n- observability-diagnosability: CONDITIONAL |\n  trigger: a change\n  touches a file under src/\n- lint-format-static-analysis: ALWAYS\n- 2-stage-review: ALWAYS\n- versioning-conventional-commits: N/A\n \n  | category:\n  covered-elsewhere\n  | the pipeline already rejects bad commit messages\n- documentation-updates: CONDITIONAL |\n  trigger: a change\n  touches a file under src/api/\n- exploratory-testing: N/A\n \n  | category:\n  repo-ruled-N/A\n  | we decided against unscripted sessions\n- rollback-release-criteria: CONDITIONAL |\n  trigger: a change\n  touches a file under .github/workflows/\n- definition-of-ready: ALWAYS\nStamp: v1\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "ruling value on the continuation line",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/DOD.md": "---\ntitle: Definition of Done\ndescription: The checks every change in this repository must meet.\ndomain: cross-cutting\ntags: [cross-cutting, standards, dod]\nrelated: [INDEX.md]\n---\n\n# Definition of Done\n\nRatified against DOD_TAXONOMY.md v1.\n\n- bdd-tests:\n  N/A | category: repo-ruled-N/A | we decided against Given/When/Then scenarios\n- uat:\n  ALWAYS\n- automated-acceptance-tests:\n  CONDITIONAL | trigger: a change touches a file under src/\n- ac-to-test-traceability:\n  ALWAYS\n- mutation-testing:\n  CONDITIONAL | trigger: a change touches a file under src/billing/\n- contract-tests:\n  CONDITIONAL | trigger: a change touches a file under src/api/\n- property-based-tests:\n  CONDITIONAL | trigger: a change touches a file under src/parsers/\n- integration-e2e-split:\n  ALWAYS\n- coverage:\n  CONDITIONAL | trigger: a change touches a file under src/\n- visual-regression:\n  N/A | category: target-absent | there is no screen\n- performance-spend-budgets:\n  N/A | category: target-absent | no paid service and no speed budget\n- security-scanning:\n  ALWAYS\n- observability-diagnosability:\n  CONDITIONAL | trigger: a change touches a file under src/\n- lint-format-static-analysis:\n  ALWAYS\n- 2-stage-review:\n  ALWAYS\n- versioning-conventional-commits:\n  N/A | category: covered-elsewhere | the pipeline already rejects bad commit messages\n- documentation-updates:\n  CONDITIONAL | trigger: a change touches a file under src/api/\n- exploratory-testing:\n  N/A | category: repo-ruled-N/A | we decided against unscripted sessions\n- rollback-release-criteria:\n  CONDITIONAL | trigger: a change touches a file under .github/workflows/\n- definition-of-ready:\n  ALWAYS\nStamp: v1\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "no elaboration, no narrative, no heading",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/DOD.md": "---\ntitle: Definition of Done\ndescription: The checks every change in this repository must meet.\ndomain: cross-cutting\ntags: [cross-cutting, standards, dod]\nrelated: [INDEX.md]\n---\n\n- bdd-tests: N/A | category: repo-ruled-N/A\n- uat: ALWAYS\n- automated-acceptance-tests: CONDITIONAL | trigger: a change touches a file under src/\n- ac-to-test-traceability: ALWAYS\n- mutation-testing: CONDITIONAL | trigger: a change touches a file under src/billing/\n- contract-tests: CONDITIONAL | trigger: a change touches a file under src/api/\n- property-based-tests: CONDITIONAL | trigger: a change touches a file under src/parsers/\n- integration-e2e-split: ALWAYS\n- coverage: CONDITIONAL | trigger: a change touches a file under src/\n- visual-regression: N/A | category: target-absent\n- performance-spend-budgets: N/A | category: target-absent\n- security-scanning: ALWAYS\n- observability-diagnosability: CONDITIONAL | trigger: a change touches a file under src/\n- lint-format-static-analysis: ALWAYS\n- 2-stage-review: ALWAYS\n- versioning-conventional-commits: N/A | category: covered-elsewhere\n- documentation-updates: CONDITIONAL | trigger: a change touches a file under src/api/\n- exploratory-testing: N/A | category: repo-ruled-N/A\n- rollback-release-criteria: CONDITIONAL | trigger: a change touches a file under .github/workflows/\n- definition-of-ready: ALWAYS\nStamp: v1\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "rulings in another order with group headings, no final newline",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/DOD.md": "---\ntitle: Definition of Done\ndescription: The checks every change in this repository must meet.\ndomain: cross-cutting\ntags: [cross-cutting, standards, dod]\nrelated: [INDEX.md]\n---\n\n# Definition of Done\n\nRatified against DOD_TAXONOMY.md v1.\n\n## Rulings\n- definition-of-ready: ALWAYS\n- rollback-release-criteria: CONDITIONAL | trigger: a change touches a file under .github/workflows/\n- exploratory-testing: N/A | category: repo-ruled-N/A | we decided against unscripted sessions\n- documentation-updates: CONDITIONAL | trigger: a change touches a file under src/api/\n- versioning-conventional-commits: N/A | category: covered-elsewhere | the pipeline already rejects bad commit messages\n- 2-stage-review: ALWAYS\n- lint-format-static-analysis: ALWAYS\n- observability-diagnosability: CONDITIONAL | trigger: a change touches a file under src/\n- security-scanning: ALWAYS\n- performance-spend-budgets: N/A | category: target-absent | no paid service and no speed budget\n- visual-regression: N/A | category: target-absent | there is no screen\n- coverage: CONDITIONAL | trigger: a change touches a file under src/\n- integration-e2e-split: ALWAYS\n- property-based-tests: CONDITIONAL | trigger: a change touches a file under src/parsers/\n- contract-tests: CONDITIONAL | trigger: a change touches a file under src/api/\n- mutation-testing: CONDITIONAL | trigger: a change touches a file under src/billing/\n- ac-to-test-traceability: ALWAYS\n- automated-acceptance-tests: CONDITIONAL | trigger: a change touches a file under src/\n- uat: ALWAYS\n- bdd-tests: N/A | category: repo-ruled-N/A | we decided against Given/When/Then scenarios\n\nStamp: v1"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "no file",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {}
+        }
+      }
+    },
+    {
+      "label": "older stamp above the rulings",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/DOD.md": "---\ntitle: Definition of Done\ndescription: The checks every change in this repository must meet.\ndomain: cross-cutting\ntags: [cross-cutting, standards, dod]\nrelated: [INDEX.md]\n---\n\nStamp: v0\n\n- bdd-tests: N/A | category: repo-ruled-N/A | we decided against Given/When/Then scenarios\n- uat: ALWAYS\n- automated-acceptance-tests: CONDITIONAL | trigger: a change touches a file under src/\n- ac-to-test-traceability: ALWAYS\n- mutation-testing: CONDITIONAL | trigger: a change touches a file under src/billing/\n- contract-tests: CONDITIONAL | trigger: a change touches a file under src/api/\n- property-based-tests: CONDITIONAL | trigger: a change touches a file under src/parsers/\n- integration-e2e-split: ALWAYS\n- coverage: CONDITIONAL | trigger: a change touches a file under src/\n- visual-regression: N/A | category: target-absent | there is no screen\n- performance-spend-budgets: N/A | category: target-absent | no paid service and no speed budget\n- security-scanning: ALWAYS\n- observability-diagnosability: CONDITIONAL | trigger: a change touches a file under src/\n- lint-format-static-analysis: ALWAYS\n- 2-stage-review: ALWAYS\n- versioning-conventional-commits: N/A | category: covered-elsewhere | the pipeline already rejects bad commit messages\n- documentation-updates: CONDITIONAL | trigger: a change touches a file under src/api/\n- exploratory-testing: N/A | category: repo-ruled-N/A | we decided against unscripted sessions\n- rollback-release-criteria: CONDITIONAL | trigger: a change touches a file under .github/workflows/\n- definition-of-ready: ALWAYS\nStamp: v1\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "stamp written twice",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/DOD.md": "---\ntitle: Definition of Done\ndescription: The checks every change in this repository must meet.\ndomain: cross-cutting\ntags: [cross-cutting, standards, dod]\nrelated: [INDEX.md]\n---\n\nStamp: v1\n\n- bdd-tests: N/A | category: repo-ruled-N/A | we decided against Given/When/Then scenarios\n- uat: ALWAYS\n- automated-acceptance-tests: CONDITIONAL | trigger: a change touches a file under src/\n- ac-to-test-traceability: ALWAYS\n- mutation-testing: CONDITIONAL | trigger: a change touches a file under src/billing/\n- contract-tests: CONDITIONAL | trigger: a change touches a file under src/api/\n- property-based-tests: CONDITIONAL | trigger: a change touches a file under src/parsers/\n- integration-e2e-split: ALWAYS\n- coverage: CONDITIONAL | trigger: a change touches a file under src/\n- visual-regression: N/A | category: target-absent | there is no screen\n- performance-spend-budgets: N/A | category: target-absent | no paid service and no speed budget\n- security-scanning: ALWAYS\n- observability-diagnosability: CONDITIONAL | trigger: a change touches a file under src/\n- lint-format-static-analysis: ALWAYS\n- 2-stage-review: ALWAYS\n- versioning-conventional-commits: N/A | category: covered-elsewhere | the pipeline already rejects bad commit messages\n- documentation-updates: CONDITIONAL | trigger: a change touches a file under src/api/\n- exploratory-testing: N/A | category: repo-ruled-N/A | we decided against unscripted sessions\n- rollback-release-criteria: CONDITIONAL | trigger: a change touches a file under .github/workflows/\n- definition-of-ready: ALWAYS\nStamp: v1\n"
+          }
+        }
+      }
+    }
+  ]
+}

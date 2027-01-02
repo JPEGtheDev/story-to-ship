@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: defining-done-written-canon-shape
+context:
+  scaffold_script: scaffold.sh

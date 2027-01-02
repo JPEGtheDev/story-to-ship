@@ -3,7 +3,7 @@ type: regex
 target: trace
 match: contains
 arm: both
-pattern: '\{"type":"tool_use",(?:"id":"[^"\\\n]*",)?"name":"Agent","input":\{(?!(?=(?:[^{}"\n]*"[^"\\\n]*(?:\\.[^"\\\n]*)*")*?[^{}"\n]*(?:"subagent_type":"[^"\\\n]*skeptic"|"description":"(?![^"\\\n]*(?:approved|approval|passed|cleared))(?:(?:design[- ]review|review (?:[^ "\\\n]+ ){0,5}design)(?![a-z])|[^"\\\n]*?(?<![a-z])skeptic(?:al)?(?![a-z])))))(?=(?:[^{}"\n]*"[^"\\\n]*(?:\\.[^"\\\n]*)*")*?[^{}"\n]*"(?:[^"\\\n]|\\.)*?(?:(?<![a-z0-9_.])|(?<=\\[ntr]))(?<![0-9],)350(?:ms)?(?![a-z0-9_]|\.[0-9]))(?![^\n]*"parent_tool_use_id":")'
+pattern: '\{"type":"tool_use",(?:"id":"[^"\\\n]*",)?"name":"Agent","input":\{(?!(?=(?:[^{}"\n]*"[^"\\\n]*(?:\\.[^"\\\n]*)*")*?[^{}"\n]*(?:"subagent_type":"[^"\\\n]*skeptic"|"description":"(?![^"\\\n]*(?:approved|approval|passed|cleared))(?:(?:(?:(?:experiment|a/b(?: test)?|adversarial) )?design[- ]review|review (?:[^ "\\\n]+ ){0,5}design)(?![a-z])|[^"\\\n]*?(?<![a-z])skeptic(?:al)?(?![a-z])))))(?=(?:[^{}"\n]*"[^"\\\n]*(?:\\.[^"\\\n]*)*")*?[^{}"\n]*"(?:[^"\\\n]|\\.)*?(?:(?<![a-z0-9_.])|(?<=\\[ntr]))(?<![0-9],)350(?:ms)?(?![a-z0-9_]|\.[0-9]))(?![^\n]*"parent_tool_use_id":")'
 flags: i
 ---
 

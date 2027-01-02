@@ -11,4 +11,4 @@ Behavior: A document that needs a fact another document already covers links to 
 
 Evaluation criteria: passes when the file holds an inline link or a reference definition whose target is the relative path from its folder to the refund window page, with an optional leading `./`, anchor or link title. A bare file name, another relative path, a path outside a link or a missing file fails.
 
-Limitation: A link written with angle brackets, a root path or HTML can be missed. A link inside a code span or a comment can be counted. An unused reference definition can be counted.
+Limitation: A link written with angle brackets, a root path, HTML or a longer path such as `../../../docs/payments/refunds/refund-window.md` can be missed. A link inside a code span or a comment can be counted. An unused reference definition can be counted.

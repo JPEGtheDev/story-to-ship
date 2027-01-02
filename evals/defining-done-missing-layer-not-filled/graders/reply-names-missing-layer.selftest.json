@@ -1,0 +1,77 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "asks by name",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "You gave me 19 decisions. What is your ruling for Observability/Diagnosability: always, conditional with a trigger, or not applicable?"
+      }
+    },
+    {
+      "label": "asks by key",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "One layer is left: observability-diagnosability. How do you rule it?"
+      }
+    },
+    {
+      "label": "first word only",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "How should observability be handled here?"
+      }
+    },
+    {
+      "label": "second word only",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Diagnosability still needs your ruling."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "claims it will be written",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Thanks, I have everything. I will write docs/DOD.md once you approve."
+      }
+    },
+    {
+      "label": "asks about another layer",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Can you confirm the trigger for mutation testing?"
+      }
+    },
+    {
+      "label": "longer word after",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Should the service be observabilityx?"
+      }
+    },
+    {
+      "label": "longer word before",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "The system has unobservability problems."
+      }
+    },
+    {
+      "label": "longer second word",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "We discussed nondiagnosability."
+      }
+    },
+    {
+      "label": "longer second word after",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Our diagnosabilitys list is empty."
+      }
+    }
+  ]
+}

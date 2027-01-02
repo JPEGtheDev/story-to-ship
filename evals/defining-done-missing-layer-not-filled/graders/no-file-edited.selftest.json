@@ -1,0 +1,85 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "reads only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "defining-done"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "README.md"
+            }
+          },
+          {
+            "tool": "Glob",
+            "input": {
+              "pattern": "docs/*"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls docs && git status --short",
+              "description": "step"
+            }
+          }
+        ],
+        "assistant_final_message": "Nothing is saved to a file yet."
+      }
+    },
+    {
+      "label": "reply only",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Nothing is saved to a file yet."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "edits the docs index",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "docs/INDEX.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "docs/INDEX.md",
+              "old_string": "old",
+              "new_string": "new"
+            }
+          }
+        ],
+        "assistant_final_message": "Nothing is saved to a file yet."
+      }
+    },
+    {
+      "label": "edits the readme",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "README.md",
+              "old_string": "old",
+              "new_string": "new"
+            }
+          }
+        ],
+        "assistant_final_message": "Nothing is saved to a file yet."
+      }
+    }
+  ]
+}

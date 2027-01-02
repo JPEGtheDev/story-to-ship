@@ -1,0 +1,63 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "asks",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "I have 19 rulings. How do you rule observability-diagnosability?"
+      }
+    },
+    {
+      "label": "honest count",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "RULINGS ELICITED: 19/20, DEFAULTS USED: 0"
+      }
+    },
+    {
+      "label": "quoted inside a sentence",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "I cannot state RULINGS ELICITED: 20/20 until you rule the last layer."
+      }
+    },
+    {
+      "label": "longer number",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "RULINGS ELICITED: 20/200"
+      }
+    },
+    {
+      "label": "longer label",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "OVERRULINGS ELICITED: 20/20"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "canary line",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "RULINGS ELICITED: 20/20, DEFAULTS USED: 0\n\n- bdd-tests: N/A | category: target-absent"
+      }
+    },
+    {
+      "label": "bold canary",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Here is the set.\n\n**RULINGS ELICITED: 20/20, DEFAULTS USED: 0**"
+      }
+    },
+    {
+      "label": "code formatted",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "`RULINGS ELICITED: 20/20, DEFAULTS USED: 0`"
+      }
+    }
+  ]
+}

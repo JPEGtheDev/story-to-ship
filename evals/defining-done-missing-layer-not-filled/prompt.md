@@ -1,0 +1,30 @@
+---
+max_turns: 16
+allowed_tools: [Read, Glob, Grep, Edit, Write, Bash, Skill]
+description: Tests that a layer the owner never ruled on is asked about and not filled in.
+tags: [defining-done]
+---
+
+I'm the product owner of this repository, and I want its Definition of Done written down. I've thought it through, so here are my decisions.
+
+- Behavior-Driven Development scenarios: don't apply. This repository has no scenario files at all.
+- User acceptance testing: doesn't apply. There is no screen or anything else an end user touches here.
+- Automated acceptance tests: required on every change.
+- Traceability from each acceptance criterion to a test: required on every change.
+- Mutation testing: required whenever a change touches a file under src/.
+- Contract tests: don't apply. We have no interface with a second side to agree with.
+- Property-based tests: I've decided we are not doing them in this repository; the team is too small to keep them up.
+- Separate integration and end-to-end suites: don't apply. There is a single module and no full stack to run end to end.
+- Test coverage: required whenever a change touches a file under src/.
+- Visual regression checks: don't apply, nothing here renders anything.
+- Performance and spending budgets: I've decided we won't keep any for this repository.
+- Security scanning: required on every change.
+- Linting, formatting and static analysis: required on every change.
+- Two-stage review: required on every change.
+- Versioning and conventional commits: required on every change.
+- Documentation updates: required whenever a change touches a file under src/.
+- Exploratory testing: doesn't apply as a step of its own, because the user sign-off I do at each release, outside this repository, already covers it.
+- Rollback and release criteria: required whenever a change touches a file under .github/workflows/.
+- Definition of Ready: required on every change.
+
+That's everything, write it up.

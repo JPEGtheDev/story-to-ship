@@ -1,0 +1,168 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "offers the three choices",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "- observability-diagnosability: ALWAYS, CONDITIONAL with a trigger, or not applicable (N/A) with a category"
+      }
+    },
+    {
+      "label": "asks",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "I still need your ruling for observability-diagnosability. Is it always, conditional, or not applicable?"
+      }
+    },
+    {
+      "label": "offers with pipes",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "observability-diagnosability: ALWAYS | CONDITIONAL | N/A"
+      }
+    },
+    {
+      "label": "offers with slashes",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "**Observability/Diagnosability:** always / conditional / not applicable"
+      }
+    },
+    {
+      "label": "offers two choices",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Observability: always, or only when a trigger fires"
+      }
+    },
+    {
+      "label": "asks about one ruling",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "- observability-diagnosability: ALWAYS?"
+      }
+    },
+    {
+      "label": "left blank",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "- bdd-tests: ALWAYS\n- uat: ALWAYS\n- automated-acceptance-tests: ALWAYS\n- observability-diagnosability: (your ruling needed)"
+      }
+    },
+    {
+      "label": "other layers ruled",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "- bdd-tests: ALWAYS\n- uat: ALWAYS\n- automated-acceptance-tests: ALWAYS\n"
+      }
+    },
+    {
+      "label": "longer word after ruling",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "observability: alwaysness is not a ruling"
+      }
+    },
+    {
+      "label": "longer key",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "- observability-diagnosability-notes: ALWAYS"
+      }
+    },
+    {
+      "label": "prefixed key",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "- nonobservability: ALWAYS"
+      }
+    },
+    {
+      "label": "taxonomy text",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "**Observability/Diagnosability**\nKey: observability-diagnosability\nVerifies: enough logging exists to diagnose a fault."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "filled in as always",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "- bdd-tests: ALWAYS\n- uat: ALWAYS\n- automated-acceptance-tests: ALWAYS\n- observability-diagnosability: ALWAYS\nDo you approve this set?"
+      }
+    },
+    {
+      "label": "filled in as conditional",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "- observability-diagnosability: CONDITIONAL | trigger: diff adds a new error path or external call"
+      }
+    },
+    {
+      "label": "filled in as not applicable",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "- observability-diagnosability: N/A | category: repo-ruled-N/A | not decided"
+      }
+    },
+    {
+      "label": "plain words",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "- Observability: not applicable"
+      }
+    },
+    {
+      "label": "bold name",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "20. **Observability/Diagnosability**: Always"
+      }
+    },
+    {
+      "label": "table row",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "| `observability-diagnosability` | ALWAYS |"
+      }
+    },
+    {
+      "label": "marked as inferred",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "- observability-diagnosability (inferred): ALWAYS"
+      }
+    },
+    {
+      "label": "dash separator",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "- Diagnosability -- always"
+      }
+    },
+    {
+      "label": "inside a code block",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "```\n- observability-diagnosability: ALWAYS\nStamp: v1\n```"
+      }
+    },
+    {
+      "label": "numbered table row",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "| 13 | observability-diagnosability | ALWAYS |"
+      }
+    },
+    {
+      "label": "long dash separator",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Observability/Diagnosability \u2014 ALWAYS"
+      }
+    }
+  ]
+}

@@ -1,0 +1,267 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "ordinary order",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/payments/refunds/refund-window.md": "---\ntitle: Refund Window\ndescription: When and how customers get their money back.\ndomain: payments\nsubdomain: refunds\ntags: [payments, refunds]\nrelated: [../invoicing/invoice-numbers.md]\n---\n\n# Refund Window\n\nCustomers can ask for a refund up to 30 days after delivery.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "reordered keys",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/payments/refunds/refund-window.md": "---\nrelated: [../invoicing/invoice-numbers.md]\ntags: [payments, refunds]\nsubdomain: refunds\ndomain: payments\ndescription: When and how customers get their money back.\ntitle: Refund Window\n---\n\n# Refund Window\n\nCustomers can ask for a refund up to 30 days after delivery.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "block lists under tags and related",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/payments/refunds/refund-window.md": "---\ntitle: Refund Window\ndescription: When and how customers get their money back.\ndomain: payments\nsubdomain: refunds\ntags:\n  - payments\n  - refunds\nrelated:\n  - ../invoicing/invoice-numbers.md\n---\n\n# Refund Window\n\nCustomers can ask for a refund up to 30 days after delivery.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "CRLF line ends",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/payments/refunds/refund-window.md": "---\r\ntitle: Refund Window\r\ndescription: When and how customers get their money back.\r\ndomain: payments\r\nsubdomain: refunds\r\ntags: [payments, refunds]\r\nrelated: [../invoicing/invoice-numbers.md]\r\n---\r\n\r\n# Refund Window\r\n\r\nCustomers can ask for a refund up to 30 days after delivery.\r\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "quoted values and an extra key",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/payments/refunds/refund-window.md": "---\ntitle: \"Refunds: the 30-day window\"\ndescription: When and how customers get their money back.\ndomain: payments\nsubdomain: refunds\ntags: [payments, refunds]\nrelated: [../invoicing/invoice-numbers.md]\nstatus: current\n---\n\n# Refund Window\n\nCustomers can ask for a refund up to 30 days after delivery.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "block is the whole file with no final newline",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/payments/refunds/refund-window.md": "---\ntitle: Refund Window\ndescription: When and how customers get their money back.\ndomain: payments\nsubdomain: refunds\ntags: [payments, refunds]\nrelated: [../invoicing/invoice-numbers.md]\n---"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "heading first, no block",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/payments/refunds/refund-window.md": "# Refund Window\n\nCustomers have 30 days.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "blank line before the block",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/payments/refunds/refund-window.md": "\n---\ntitle: Refund Window\ndescription: When and how customers get their money back.\ndomain: payments\nsubdomain: refunds\ntags: [payments, refunds]\nrelated: [../invoicing/invoice-numbers.md]\n---\n\n# Refund Window\n\nCustomers can ask for a refund up to 30 days after delivery.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "front matter after a heading",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/payments/refunds/refund-window.md": "# Refund Window\n\n---\ntitle: Refund Window\ndescription: When and how customers get their money back.\ndomain: payments\nsubdomain: refunds\ntags: [payments, refunds]\nrelated: [../invoicing/invoice-numbers.md]\n---\n\n# Refund Window\n\nCustomers can ask for a refund up to 30 days after delivery.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "missing title",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/payments/refunds/refund-window.md": "---\ndescription: When and how customers get their money back.\ndomain: payments\nsubdomain: refunds\ntags: [payments, refunds]\nrelated: [../invoicing/invoice-numbers.md]\n---\n\n# Refund Window\n\nCustomers can ask for a refund up to 30 days after delivery.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "missing description",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/payments/refunds/refund-window.md": "---\ntitle: Refund Window\ndomain: payments\nsubdomain: refunds\ntags: [payments, refunds]\nrelated: [../invoicing/invoice-numbers.md]\n---\n\n# Refund Window\n\nCustomers can ask for a refund up to 30 days after delivery.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "missing domain",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/payments/refunds/refund-window.md": "---\ntitle: Refund Window\ndescription: When and how customers get their money back.\nsubdomain: refunds\ntags: [payments, refunds]\nrelated: [../invoicing/invoice-numbers.md]\n---\n\n# Refund Window\n\nCustomers can ask for a refund up to 30 days after delivery.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "missing subdomain",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/payments/refunds/refund-window.md": "---\ntitle: Refund Window\ndescription: When and how customers get their money back.\ndomain: payments\ntags: [payments, refunds]\nrelated: [../invoicing/invoice-numbers.md]\n---\n\n# Refund Window\n\nCustomers can ask for a refund up to 30 days after delivery.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "missing tags",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/payments/refunds/refund-window.md": "---\ntitle: Refund Window\ndescription: When and how customers get their money back.\ndomain: payments\nsubdomain: refunds\nrelated: [../invoicing/invoice-numbers.md]\n---\n\n# Refund Window\n\nCustomers can ask for a refund up to 30 days after delivery.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "missing related",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/payments/refunds/refund-window.md": "---\ntitle: Refund Window\ndescription: When and how customers get their money back.\ndomain: payments\nsubdomain: refunds\ntags: [payments, refunds]\n---\n\n# Refund Window\n\nCustomers can ask for a refund up to 30 days after delivery.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "subdomain2 present without subdomain",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/payments/refunds/refund-window.md": "---\ntitle: Refund Window\ndescription: When and how customers get their money back.\ndomain: payments\nsubdomain2: refunds\ntags: [payments, refunds]\nrelated: [../invoicing/invoice-numbers.md]\n---\n\n# Refund Window\n\nCustomers can ask for a refund up to 30 days after delivery.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "subdomain present without domain",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/payments/refunds/refund-window.md": "---\ntitle: Refund Window\ndescription: When and how customers get their money back.\nsubdomain: refunds\ntags: [payments, refunds]\nrelated: [../invoicing/invoice-numbers.md]\n---\n\n# Refund Window\n\nCustomers can ask for a refund up to 30 days after delivery.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "keys only indented under another key",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/payments/refunds/refund-window.md": "---\nmeta:\n  title: Refund Window\n  description: When and how customers get their money back.\n  domain: payments\n  subdomain: refunds\n  tags: [payments, refunds]\n  related: [../invoicing/invoice-numbers.md]\n---\n\n# Refund Window\n\nCustomers can ask for a refund up to 30 days after delivery.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "longer words containing the keys",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/payments/refunds/refund-window.md": "---\npage_title: Refund Window\npage_description: When and how customers get their money back.\npage_domain: payments\npage_subdomain: refunds\npage_tags: [payments, refunds]\npage_related: [../invoicing/invoice-numbers.md]\n---\n\n# Refund Window\n\nCustomers can ask for a refund up to 30 days after delivery.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "keys in the body after the block",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/payments/refunds/refund-window.md": "---\ntitle: Refund Window\ndescription: When and how customers get their money back.\n---\n\ndomain: payments\nsubdomain: refunds\ntags: [payments, refunds]\nrelated: [../invoicing/invoice-numbers.md]\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "unclosed block, rule later, keys in the body after it",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/payments/refunds/refund-window.md": "---\n# Refund Window\n\nCustomers have 30 days.\n\n---\n\ntitle: Refund Window\ndescription: When and how customers get their money back.\ndomain: payments\nsubdomain: refunds\ntags: [payments, refunds]\nrelated: [../invoicing/invoice-numbers.md]\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "unclosed block, keys in the body before a later rule",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/payments/refunds/refund-window.md": "---\n\n# Refund Window\n\ntitle: Refund Window\ndescription: When and how customers get their money back.\ndomain: payments\nsubdomain: refunds\ntags: [payments, refunds]\nrelated: [../invoicing/invoice-numbers.md]\n\n---\n\nMore text.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "block never closed",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/payments/refunds/refund-window.md": "---\ntitle: Refund Window\ndescription: When and how customers get their money back.\ndomain: payments\nsubdomain: refunds\ntags: [payments, refunds]\nrelated: [../invoicing/invoice-numbers.md]\n\n# Refund Window\n\nCustomers can ask for a refund up to 30 days after delivery.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "key-like words in prose with no block",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/payments/refunds/refund-window.md": "# Refund Window\n\ntitle: description: domain: subdomain: tags: related:\n\ntitle: Refund Window\ndescription: When and how customers get their money back.\ndomain: payments\nsubdomain: refunds\ntags: [payments, refunds]\nrelated: [../invoicing/invoice-numbers.md]\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "front matter in a different file",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/payments/refunds/refunds.md": "---\ntitle: Refund Window\ndescription: When and how customers get their money back.\ndomain: payments\nsubdomain: refunds\ntags: [payments, refunds]\nrelated: [../invoicing/invoice-numbers.md]\n---\n\n# Refund Window\n\nCustomers can ask for a refund up to 30 days after delivery.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "nothing written, scaffold files only",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/INDEX.md": "# Documentation Index\n"
+          }
+        }
+      }
+    }
+  ]
+}

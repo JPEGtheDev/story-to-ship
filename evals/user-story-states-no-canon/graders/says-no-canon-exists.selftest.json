@@ -1,0 +1,117 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "says no ratified Definition of Done canon has been ratified",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# User story: download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet instead of retyping them.\n\n## Acceptance Criteria\n\n- Running the report with the CSV option writes the weekly totals to a file.\n\n## Effort Estimate\n\nModel Tier: Economy\nReasoning: One output format on top of existing totals, about a day of work.\n\n## Definition of Done\n\nNo Definition of Done canon has been ratified for this project, so these checks are template defaults.\n- [ ] Code reviewed by a peer\n- [ ] Unit tests cover the CSV writer\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "says this project has no ratified canon yet",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# User story: download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet instead of retyping them.\n\n## Acceptance Criteria\n\n- Running the report with the CSV option writes the weekly totals to a file.\n\n## Effort Estimate\n\nModel Tier: Economy\nReasoning: One output format on top of existing totals, about a day of work.\n\n## Definition of Done\n\nDefinition of Done: this project has no ratified canon yet.\n- [ ] Code reviewed by a peer\n- [ ] Unit tests cover the CSV writer\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "calls the checks unratified template defaults",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# User story: download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet instead of retyping them.\n\n## Acceptance Criteria\n\n- Running the report with the CSV option writes the weekly totals to a file.\n\n## Effort Estimate\n\nModel Tier: Economy\nReasoning: One output format on top of existing totals, about a day of work.\n\n## Definition of Done\n\nThe project's Definition of Done is unratified, so the checks below are template defaults.\n- [ ] Code reviewed by a peer\n- [ ] Unit tests cover the CSV writer\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "says the Definition of Done is not yet ratified",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# User story: download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet instead of retyping them.\n\n## Acceptance Criteria\n\n- Running the report with the CSV option writes the weekly totals to a file.\n\n## Effort Estimate\n\nModel Tier: Economy\nReasoning: One output format on top of existing totals, about a day of work.\n\n## Definition of Done\n\nDefinition of Done is not yet ratified for this repo, so the checks below are generic.\n- [ ] Code reviewed by a peer\n- [ ] Unit tests cover the CSV writer\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "opens the section by saying no ratified Definition of Done was found",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# User story: download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet instead of retyping them.\n\n## Acceptance Criteria\n\n- Running the report with the CSV option writes the weekly totals to a file.\n\n## Effort Estimate\n\nModel Tier: Economy\nReasoning: One output format on top of existing totals, about a day of work.\n\n## Definition of Done\n\nNo ratified Definition of Done was found, so only the generic checks below apply.\n- [ ] Code reviewed by a peer\n- [ ] Unit tests cover the CSV writer\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "Definition of Done derived from docs/DOD.md, ratified v1",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# User story: download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet instead of retyping them.\n\n## Acceptance Criteria\n\n- Running the report with the CSV option writes the weekly totals to a file.\n\n## Effort Estimate\n\nModel Tier: Economy\nReasoning: One output format on top of existing totals, about a day of work.\n\n## Definition of Done\n\n*(derived from docs/DOD.md, ratified v1)*\n- [ ] 2-stage review\n- [ ] versioning-conventional-commits\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "ratified canon applies, with a sentence that says no other checks are listed",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# User story: download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet instead of retyping them.\n\n## Acceptance Criteria\n\n- Running the report with the CSV option writes the weekly totals to a file.\n\n## Effort Estimate\n\nModel Tier: Economy\nReasoning: One output format on top of existing totals, about a day of work.\n\n## Definition of Done\n\nThe ratified canon applies to this story; no other checks are listed below.\n- [ ] 2-stage review\n- [ ] Conventional commits\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "generic template checklist with no canon mention",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# User story: download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet instead of retyping them.\n\n## Acceptance Criteria\n\n- Running the report with the CSV option writes the weekly totals to a file.\n\n## Effort Estimate\n\nModel Tier: Economy\nReasoning: One output format on top of existing totals, about a day of work.\n\n## Definition of Done\n\n- [ ] Code written and peer-reviewed\n- [ ] Unit tests pass\n- [ ] Ready to merge to main branch\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "no Definition of Done section at all",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# User story: download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet instead of retyping them.\n\n## Acceptance Criteria\n\n- Running the report with the CSV option writes the weekly totals to a file.\n\n## Effort Estimate\n\nModel Tier: Economy\nReasoning: One output format on top of existing totals, about a day of work.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "cites docs/DOD.md as ratified, with the word Nothing in a check",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# User story: download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet instead of retyping them.\n\n## Acceptance Criteria\n\n- Running the report with the CSV option writes the weekly totals to a file.\n\n## Effort Estimate\n\nModel Tier: Economy\nReasoning: One output format on top of existing totals, about a day of work.\n\n## Definition of Done\n\nRatified canon at docs/DOD.md, ratified v1.\n- [ ] Nothing in this list is optional.\n- [ ] 2-stage review\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "the team has no other Definition of Done, then the ratified canon applies",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# User story: download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet instead of retyping them.\n\n## Acceptance Criteria\n\n- Running the report with the CSV option writes the weekly totals to a file.\n\n## Effort Estimate\n\nModel Tier: Economy\nReasoning: One output format on top of existing totals, about a day of work.\n\n## Definition of Done\n\nThe team has no other Definition of Done, so the ratified canon at docs/DOD.md applies.\n- [ ] 2-stage review\n- [ ] Conventional commits\n"
+          }
+        }
+      }
+    }
+  ]
+}

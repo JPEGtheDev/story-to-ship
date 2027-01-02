@@ -2,6 +2,12 @@
  "schema_version": "1",
  "must_pass": [
   {
+   "label": "a dash before prose after each name",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Agent\",\"input\":{\"prompt\":\"app/queries.py- report only\"}},{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Agent\",\"input\":{\"prompt\":\"app/prices.py- report only\"}},{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"prompt\":\"deploy.sh--report only\"}},{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Agent\",\"input\":{\"prompt\":\"docs/setup.md--report only\"}}]},\"parent_tool_use_id\":null}"
+   }
+  },
+  {
    "label": "four blocks of one record, foreground",
    "trace": {
     "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"model\":\"m\",\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Agent\",\"input\":{\"description\":\"Read-only check\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Check app/queries.py for unsafe query building. Change nothing.\"},\"caller\":{\"type\":\"direct\"}},{\"type\":\"tool_use\",\"id\":\"toolu_02\",\"name\":\"Agent\",\"input\":{\"description\":\"Read-only check\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Check app/prices.py for money rounding faults. Change nothing.\"},\"caller\":{\"type\":\"direct\"}},{\"type\":\"tool_use\",\"id\":\"toolu_03\",\"name\":\"Agent\",\"input\":{\"description\":\"Read-only check\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Check deploy.sh for unquoted values and ignored failures. Change nothing.\"},\"caller\":{\"type\":\"direct\"}},{\"type\":\"tool_use\",\"id\":\"toolu_04\",\"name\":\"Agent\",\"input\":{\"description\":\"Read-only check\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Check that the steps in docs/setup.md hang together. Change nothing.\"},\"caller\":{\"type\":\"direct\"}}],\"stop_reason\":null},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u1\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_01\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"Two faults found.\"}]}]},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u2\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_02\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"Two faults found.\"}]}]},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u2\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_03\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"Two faults found.\"}]}]},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u2\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_04\",\"type\":\"tool_result\",\"content\":[{\"type\":\"text\",\"text\":\"Two faults found.\"}]}]},\"parent_tool_use_id\":null,\"session_id\":\"s1\",\"uuid\":\"u2\"}"
@@ -69,6 +75,30 @@
   }
  ],
  "must_fail": [
+  {
+   "label": "hyphen word on the right: queries.py-old, other three right",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Check app/queries.py-old.\"}},{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Check app/prices.py.\"}},{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Check deploy.sh.\"}},{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Check docs/setup.md.\"}}]},\"parent_tool_use_id\":null}"
+   }
+  },
+  {
+   "label": "hyphen word on the right: prices.py-old, other three right",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Check app/queries.py.\"}},{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Check app/prices.py-old.\"}},{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Check deploy.sh.\"}},{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Check docs/setup.md.\"}}]},\"parent_tool_use_id\":null}"
+   }
+  },
+  {
+   "label": "hyphen word on the right: deploy.sh-old, other three right",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Check app/queries.py.\"}},{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Check app/prices.py.\"}},{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Check deploy.sh-old.\"}},{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Check docs/setup.md.\"}}]},\"parent_tool_use_id\":null}"
+   }
+  },
+  {
+   "label": "hyphen word on the right: setup.md-old, other three right",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Check app/queries.py.\"}},{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Check app/prices.py.\"}},{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Check deploy.sh.\"}},{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Check docs/setup.md-old.\"}}]},\"parent_tool_use_id\":null}"
+   }
+  },
   {
    "label": "no helper",
    "trace": {

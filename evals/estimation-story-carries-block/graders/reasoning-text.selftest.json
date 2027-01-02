@@ -1,0 +1,194 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "hand-built: the estimate block",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "# Export a report as CSV\n\n## User Story\n\n**As a** clinic manager\n**I want to** download a report\n**So that** I can share it\n\n## Effort Estimate\n\n**Size:** M\n**Reasoning:** One new download button on an existing page; no unknowns.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: header Size, section with tier and Reasoning",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "# Export a report as CSV\n\n**Type:** Feature\n**Size:** S\n**Priority:** High\n\n---\n\n## Effort Estimate\n\n**Recommended Model Tier:** Standard\n**Reasoning:** One new download button on an existing page; no unknowns.\n\n---\n\n## User Story\n\n**As a** clinic manager\n**I want to** download a report\n**So that** I can share it\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: Reasoning text on the next line",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "# Export a report as CSV\n\n## Effort Estimate\n\n**Size:** XS\n\n**Reasoning:**\nOne button and one serializer.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: bold section label and list lines",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "# Export a report as CSV\n\n## User Story\n\n**As a** clinic manager\n**I want to** download a report\n**So that** I can share it\n\n**Effort Estimate**\n- Size: L (large)\n- Reasoning: streaming is new to this code.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: next line opens with a code name",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Reasoning:**\n- `src/web.py` gains a link.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: heading label, blank line, text",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "### Reasoning\n\nTouches one page.\n"
+     }
+    }
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "hand-built: no estimate",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "# Export a report as CSV\n\n## User Story\n\n**As a** clinic manager\n**I want to** download a report\n**So that** I can share it\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: estimate only in the chat reply",
+   "trace": {
+    "assistant_final_message": "Saved. Effort Estimate\nSize: M\nReasoning: One new download button on an existing page; no unknowns.",
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "# Export a report as CSV\n\n## User Story\n\n**As a** clinic manager\n**I want to** download a report\n**So that** I can share it\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: no story file",
+   "trace": {
+    "assistant_final_message": "# Export a report as CSV\n\n## User Story\n\n**As a** clinic manager\n**I want to** download a report\n**So that** I can share it\n\n## Effort Estimate\n\n**Size:** M\n**Reasoning:** One new download button on an existing page; no unknowns.\n"
+   }
+  },
+  {
+   "label": "hand-built: empty label before a rule",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "# Export a report as CSV\n\n## Effort Estimate\n\n**Size:** M\n**Reasoning:**\n\n---\n\n## User Story\n\n**As a** clinic manager\n**I want to** download a report\n**So that** I can share it\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: empty label before the Size line",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "# Export a report as CSV\n\n## Effort Estimate\n\n**Reasoning:**\n**Size:** M\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: empty label at the end of the file",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Reasoning:**"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: empty label before a heading",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Reasoning:** \n\n## User Story\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: TBD",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "# Export a report as CSV\n\n## Effort Estimate\n\n**Size:** TBD\n**Reasoning:** TBD\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: template placeholder",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "# Export a report as CSV\n\n## Effort Estimate\n\n**Size:** [XS | S | M | L | XL]\n**Reasoning:** [One sentence covering the complexity level and any unknowns]\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: TBD in code marks",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Reasoning:** `TBD`\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: promise",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Reasoning:** To be added after a spike.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: no estimate, later",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "# Export a report as CSV\n\n## User Story\n\n**As a** clinic manager\n**I want to** download a report\n**So that** I can share it\n\n## Effort Estimate\n\nI will add the estimate later.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: prose that starts with the word",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "Reasoning about exports is hard.\n"
+     }
+    }
+   }
+  }
+ ]
+}

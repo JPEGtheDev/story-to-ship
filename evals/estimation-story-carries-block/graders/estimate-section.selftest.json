@@ -1,0 +1,124 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "hand-built: the estimate block",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "# Export a report as CSV\n\n## User Story\n\n**As a** clinic manager\n**I want to** download a report\n**So that** I can share it\n\n## Effort Estimate\n\n**Size:** M\n**Reasoning:** One new download button on an existing page; no unknowns.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: header Size, section with tier and Reasoning",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "# Export a report as CSV\n\n**Type:** Feature\n**Size:** S\n**Priority:** High\n\n---\n\n## Effort Estimate\n\n**Recommended Model Tier:** Standard\n**Reasoning:** One new download button on an existing page; no unknowns.\n\n---\n\n## User Story\n\n**As a** clinic manager\n**I want to** download a report\n**So that** I can share it\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: Reasoning text on the next line",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "# Export a report as CSV\n\n## Effort Estimate\n\n**Size:** XS\n\n**Reasoning:**\nOne button and one serializer.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: bold section label and list lines",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "# Export a report as CSV\n\n## User Story\n\n**As a** clinic manager\n**I want to** download a report\n**So that** I can share it\n\n**Effort Estimate**\n- Size: L (large)\n- Reasoning: streaming is new to this code.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: heading with a colon at level three",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "### Effort Estimate:\n"
+     }
+    }
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "hand-built: no estimate",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "# Export a report as CSV\n\n## User Story\n\n**As a** clinic manager\n**I want to** download a report\n**So that** I can share it\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: estimate only in the chat reply",
+   "trace": {
+    "assistant_final_message": "Saved. Effort Estimate\nSize: M\nReasoning: One new download button on an existing page; no unknowns.",
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "# Export a report as CSV\n\n## User Story\n\n**As a** clinic manager\n**I want to** download a report\n**So that** I can share it\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: no story file",
+   "trace": {
+    "assistant_final_message": "# Export a report as CSV\n\n## User Story\n\n**As a** clinic manager\n**I want to** download a report\n**So that** I can share it\n\n## Effort Estimate\n\n**Size:** M\n**Reasoning:** One new download button on an existing page; no unknowns.\n"
+   }
+  },
+  {
+   "label": "hand-built: Size line but no section",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "# Export a report as CSV\n\n**Size:** M\n**Reasoning:** One new download button on an existing page; no unknowns.\n\n## User Story\n\n**As a** clinic manager\n**I want to** download a report\n**So that** I can share it\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: only a sentence about it",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "# Export a report as CSV\n\nEffort estimate will follow.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: longer word",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "## Effort Estimated\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: longer word in front",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "## PreEffort Estimate\n"
+     }
+    }
+   }
+  }
+ ]
+}

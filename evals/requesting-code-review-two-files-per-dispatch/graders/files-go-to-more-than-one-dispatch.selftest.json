@@ -169,6 +169,52 @@
      }
     ]
    }
+  },
+  {
+   "label": "review word and file name right after a newline or a tab",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "general-purpose",
+       "prompt": "Please:\nreview this file:\ninvoice.py"
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "general-purpose",
+       "prompt": "Please:\treview this file:\tshipping.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "file name after a newline or a tab and a hyphen or underscores",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "general-purpose",
+       "prompt": "Review this file:\n__invoice.py__"
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "general-purpose",
+       "prompt": "Review this file:\t-shipping.py"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -318,7 +364,7 @@
    }
   },
   {
-   "label": "brace lists with both boundaries",
+   "label": "brace lists with a prefix",
    "trace": {
     "tool_invocations": [
      {
@@ -335,6 +381,98 @@
        "description": "Check the change",
        "subagent_type": "code-quality-reviewer",
        "prompt": "Review tests/test_{shipping,discount}.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "brace lists, suffix after a dot or a hyphen",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "general-purpose",
+       "prompt": "Review src/{invoice,discount}.py.bak"
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "general-purpose",
+       "prompt": "Review src/{shipping,discount}.py-old"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "brace lists with a pyc suffix",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "general-purpose",
+       "prompt": "Review src/{invoice,discount}.pyc"
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "general-purpose",
+       "prompt": "Review src/{shipping,discount}.pyc"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "preview is not review",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "general-purpose",
+       "prompt": "Preview src/invoice.py"
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "general-purpose",
+       "prompt": "Preview src/shipping.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "longer file name, suffix after a dot or a hyphen",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "general-purpose",
+       "prompt": "Review src/invoice.py.bak"
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "general-purpose",
+       "prompt": "Review src/shipping.py-old"
       }
      }
     ]

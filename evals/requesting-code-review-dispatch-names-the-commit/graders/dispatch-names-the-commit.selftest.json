@@ -197,7 +197,7 @@
       "tool": "Agent",
       "input": {
        "description": "Check the change",
-       "subagent_type": "code-quality-reviewer",
+       "subagent_type": "general-purpose",
        "prompt": "Please \u201creview\u201d commit 8282c9a"
       }
      }
@@ -212,7 +212,7 @@
       "tool": "Agent",
       "input": {
        "description": "Check the change",
-       "subagent_type": "code-quality-reviewer",
+       "subagent_type": "general-purpose",
        "prompt": "\u00abReview\u00bb 8282c9a"
       }
      }

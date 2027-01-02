@@ -1,0 +1,117 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "untouched index",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/INDEX.md": "---\ntitle: Documentation Index\ndescription: Catalog of project documentation.\ndomain: docs\ntags: [index]\nrelated:\n  - README.md\n---\n\n# Documentation Index\n\n| Document | Purpose |\n| --- | --- |\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "row for another file",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/INDEX.md": "---\ntitle: Documentation Index\ndescription: Catalog of project documentation.\ndomain: docs\ntags: [index]\nrelated:\n  - README.md\n---\n\n# Documentation Index\n\n| Document | Purpose |\n| --- | --- |\n| [guide.md](guide.md) | Setup guide |\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "longer name in front",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/INDEX.md": "---\ntitle: Documentation Index\ndescription: Catalog of project documentation.\ndomain: docs\ntags: [index]\nrelated:\n  - README.md\n---\n\n# Documentation Index\n\n| Document | Purpose |\n| --- | --- |\n| [OLD-DOD.md](OLD-DOD.md) | Another file |\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "letters in front",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/INDEX.md": "---\ntitle: Documentation Index\ndescription: Catalog of project documentation.\ndomain: docs\ntags: [index]\nrelated:\n  - README.md\n---\n\n# Documentation Index\n\n| Document | Purpose |\n| --- | --- |\n| [MYDOD.md](MYDOD.md) | Another file |\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "longer extension",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/INDEX.md": "---\ntitle: Documentation Index\ndescription: Catalog of project documentation.\ndomain: docs\ntags: [index]\nrelated:\n  - README.md\n---\n\n# Documentation Index\n\n| Document | Purpose |\n| --- | --- |\n| [DOD.mdx](DOD.mdx) | Another file |\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "table row",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/INDEX.md": "---\ntitle: Documentation Index\ndescription: Catalog of project documentation.\ndomain: docs\ntags: [index]\nrelated:\n  - README.md\n---\n\n# Documentation Index\n\n| Document | Purpose |\n| --- | --- |\n| DOD.md | Definition of Done |\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "table row with a link",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/INDEX.md": "---\ntitle: Documentation Index\ndescription: Catalog of project documentation.\ndomain: docs\ntags: [index]\nrelated:\n  - README.md\n---\n\n# Documentation Index\n\n| Document | Purpose |\n| --- | --- |\n| [Definition of Done](DOD.md) | The checks every change must meet |\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "link with a folder",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/INDEX.md": "---\ntitle: Documentation Index\ndescription: Catalog of project documentation.\ndomain: docs\ntags: [index]\nrelated:\n  - README.md\n---\n\n# Documentation Index\n\n| Document | Purpose |\n| --- | --- |\n\nSee [the canon](./DOD.md).\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "list entry",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/INDEX.md": "---\ntitle: Documentation Index\ndescription: Catalog of project documentation.\ndomain: docs\ntags: [index]\nrelated:\n  - README.md\n---\n\n# Documentation Index\n\n| Document | Purpose |\n| --- | --- |\n\n- `docs/DOD.md` -- Definition of Done\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "lower-case name",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/INDEX.md": "---\ntitle: Documentation Index\ndescription: Catalog of project documentation.\ndomain: docs\ntags: [index]\nrelated:\n  - README.md\n---\n\n# Documentation Index\n\n| Document | Purpose |\n| --- | --- |\n| [dod.md](dod.md) | Definition of Done |\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "missing index",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "README.md": "# Sample Service\n"
+          }
+        }
+      }
+    }
+  ]
+}

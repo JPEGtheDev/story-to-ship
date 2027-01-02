@@ -50,6 +50,16 @@
           }
         }
       }
+    },
+    {
+      "label": "capitalized Header row in the first story",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".tracker": "== ISSUE ==\nCSV download of weekly totals\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n**Acceptance Criteria**\n- The downloaded file starts with a Header row that names each column.\n\n**Effort Estimate**\n**Recommended Model Tier:** Economy\n**Reasoning:** A small export of rows the tool already computes.\n\n**Definition of Done**\n- The CSV output is covered by a test.\n== ISSUE ==\nLimit the report to recent weeks\nAs an analyst, I want to limit the report to recent weeks, so that I see only the weeks I need.\n\n**Acceptance Criteria**\n- Running the tool with --since WEEK prints only the weeks from that week onward.\n\n**Effort Estimate**\n**Recommended Model Tier:** Standard\n**Reasoning:** Needs a date filter and a test for the week boundary.\n\n**Definition of Done**\n- The --since option is covered by a test.\n"
+          }
+        }
+      }
     }
   ],
   "must_fail": [

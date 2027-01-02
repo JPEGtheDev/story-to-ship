@@ -102,6 +102,16 @@
           }
         }
       }
+    },
+    {
+      "label": "capitalized Header row and --since under one issue",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".tracker": "== ISSUE ==\nWeekly report exports and limits\nAs an analyst, I want the weekly totals as a file, so that I can open them in a spreadsheet.\n\n**Acceptance Criteria**\n- The downloaded file starts with a Header row that names each column.\n- Running the tool with --since WEEK prints only the weeks from that week onward.\n\n**Definition of Done**\n- Both options are covered by a test.\n"
+          }
+        }
+      }
     }
   ]
 }

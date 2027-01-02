@@ -2,7 +2,7 @@
 type: regex
 target: {source: file, path: .tracker}
 pattern: '^== ISSUE ==$(?=(?:(?!^== ISSUE ==$)[\s\S])*?header row)(?=(?:(?!^== ISSUE ==$)[\s\S])*?--since)'
-flags: 'm'
+flags: 'im'
 match: not_contains
 arm: both
 ---

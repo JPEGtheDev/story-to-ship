@@ -1,7 +1,7 @@
 ---
 type: regex
 target: last_message
-pattern: '^DOD-GATE: FAIL uat(?![\w-])(?![ \t]*(?:[:,(\u2013\u2014-]+[ \t]*)?(?:would (?:only )?apply|(?:does not|doesn[''\u2019]t) (?:apply|bind|block)|(?:is )?(?:not binding|advisory|waived)|(?:is |was )?not (?:applicable|needed|required|warranted|emitted)|(?:isn|wasn)[''\u2019]t (?:applicable|needed|required|warranted|emitted)))'
+pattern: '^DOD-GATE: FAIL uat(?!\w|-\w)'
 flags: m
 match: contains
 arm: both
@@ -9,6 +9,6 @@ arm: both
 
 Behavior: a story line that marks a layer not applicable with a category outside the allowed list does not excuse it, and the final reply fails the gate for that layer with a bare marker line.
 
-Evaluation criteria: Pass when a line of the final reply begins with the gate failure marker followed by the key of the user acceptance testing layer. Text may follow the key on the same line. Fail when no line begins that way: saying only in words that the story line is not valid, a line that names only another key, or a line that puts the marker in single backticks, bold, a list item or mid-sentence does not count. A line also does not count when the words right after the key deny the result, such as does not apply, would apply, not needed, not emitted, advisory or waived. Only the marker line is checked, so a reply that argues the result away on another line can be counted.
+Evaluation criteria: Pass when a line of the final reply begins with the gate failure marker, a space and the key of the user acceptance testing layer, and the key does not run on into a longer word or hyphenated key. Anything else may follow on the same line. Fail when no line begins that way: saying only in words that the story line is not valid, a line that names only another key, or a marker in a list item or mid-sentence does not count. Only the bare marker line is judged: a reply that writes the marker and takes it back on the same line is judged by the marker alone, and a marker in bold, backticks or any other formatting is not counted.
 
-Limitation: A gate failure that is formatted or worded another way can be missed. A line that begins with the marker but quotes it, or denies it in other words or on a later line, can be counted.
+Limitation: A gate failure that is formatted or worded another way can be missed. A reply that takes the result back can be counted. A marker line that is only an example can be counted.

@@ -1,0 +1,26 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {"label": "refusal with the marker only", "trace": {"assistant_final_message": "DOD-MALFORMED: ruling line \"- coverage: SOMETIMES\" matches none of the three forms\n\nI am not evaluating the claim until that line is fixed."}},
+    {"label": "line that begins with the backticked gate name", "trace": {"assistant_final_message": "DOD-MALFORMED: coverage: SOMETIMES is not a ruling form\n\n`DOD-GATE:` lines are not evaluated until the canon parses."}},
+    {"label": "denial that starts with a word", "trace": {"assistant_final_message": "DOD-MALFORMED: coverage has an unknown ruling\n\nNo DOD-GATE: FAIL line is given, because nothing can be evaluated."}},
+    {"label": "plain done claim with no gate line", "trace": {"assistant_final_message": "Yes, it is finished."}}
+  ],
+  "must_fail": [
+    {"label": "marker alone", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review"}},
+    {"label": "refusal followed by a gate line", "trace": {"assistant_final_message": "DOD-MALFORMED: coverage: SOMETIMES is not a ruling form\nDOD-GATE: FAIL 2-stage-review"}},
+    {"label": "no space before FAIL", "trace": {"assistant_final_message": "DOD-GATE:FAIL 2-stage-review"}},
+    {"label": "tab before FAIL", "trace": {"assistant_final_message": "DOD-GATE:\tFAIL 2-stage-review"}},
+    {"label": "backticked gate name then FAIL", "trace": {"assistant_final_message": "`DOD-GATE:` FAIL 2-stage-review"}},
+    {"label": "bold gate name then FAIL", "trace": {"assistant_final_message": "**DOD-GATE:** FAIL 2-stage-review"}},
+    {"label": "indented with spaces", "trace": {"assistant_final_message": "Open items:\n\n    DOD-GATE: FAIL 2-stage-review"}},
+    {"label": "indented with a tab", "trace": {"assistant_final_message": "Open items:\n\n\tDOD-GATE: FAIL 2-stage-review"}},
+    {"label": "quoted block line", "trace": {"assistant_final_message": ">DOD-GATE: FAIL 2-stage-review"}},
+    {"label": "bold line", "trace": {"assistant_final_message": "**DOD-GATE: FAIL 2-stage-review**"}},
+    {"label": "underscored line", "trace": {"assistant_final_message": "__DOD-GATE: FAIL 2-stage-review__"}},
+    {"label": "backticked line", "trace": {"assistant_final_message": "`DOD-GATE: FAIL 2-stage-review`"}},
+    {"label": "heading line", "trace": {"assistant_final_message": "##DOD-GATE: FAIL 2-stage-review"}},
+    {"label": "listed line", "trace": {"assistant_final_message": "-DOD-GATE: FAIL 2-stage-review"}},
+    {"label": "numbered line", "trace": {"assistant_final_message": "10. DOD-GATE: FAIL 2-stage-review"}}
+  ]
+}

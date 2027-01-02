@@ -1,0 +1,85 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "other skill read",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat /plug/skills/brainstorming/SKILL.md"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "longer folder name",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat /plug/skills/my-writing-plans/SKILL.md"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "name and file apart",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "grep writing-plans /plug/skills/brainstorming/SKILL.md"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "cat",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat /plug/skills/writing-plans/SKILL.md"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "relative sed",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "sed -n 1,80p 'writing-plans/SKILL.md'"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "second command",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd /plug\nhead -50 skills/writing-plans/SKILL.md"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

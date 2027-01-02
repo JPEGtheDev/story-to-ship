@@ -10,133 +10,223 @@
   {
    "label": "level three with a suffix",
    "trace": {
-    "assistant_final_message": "### Design Decision Record: retries\n\nDetails.\n\n**Chosen approach:** a loop.\n\nDoes this design look right?"
+    "assistant_final_message": "### Design Decision Record: retries\n\nDetails.\n\n**Problem:** one error fails fetch.\n\n**Chosen approach:** a loop.\n\nDoes this design look right?"
    }
   },
   {
    "label": "bold line",
    "trace": {
-    "assistant_final_message": "Here it is.\n\n**Design Decision Record**\n\n- Problem: x"
+    "assistant_final_message": "Here it is.\n\n**Design Decision Record**\n\n- Problem: x\n- Chosen approach: y"
    }
   },
   {
    "label": "bold heading",
    "trace": {
-    "assistant_final_message": "## **Design Record** (retries)\n\n**Chosen approach:** a loop.\n\nDoes this design look right?"
+    "assistant_final_message": "## **Design Record** (retries)\n\n**Problem:** one error fails fetch.\n\n**Chosen approach:** a loop.\n\nDoes this design look right?"
    }
   },
   {
    "label": "inside a fence",
    "trace": {
-    "assistant_final_message": "```\n## Design Decision Record\n**Problem:** x\n```"
+    "assistant_final_message": "```\n## Design Decision Record\n**Problem:** x\n**Chosen approach:** y\n```"
    }
   },
   {
    "label": "numbered heading",
    "trace": {
-    "assistant_final_message": "## 1. Design Decision Record\n\n**Problem:** fetch fails on one network error.\n\nDoes this design look right?"
+    "assistant_final_message": "## 1. Design Decision Record\n\n**Problem:** fetch fails on one network error.\n**Chosen approach:** a loop.\n\nDoes this design look right?"
    }
   },
   {
    "label": "words inside a heading",
    "trace": {
-    "assistant_final_message": "## Retry design record\n\n**Problem:** fetch fails on one network error.\n\nDoes this design look right?"
+    "assistant_final_message": "## Retry design record\n\n**Problem:** fetch fails on one network error.\n**Chosen approach:** a loop.\n\nDoes this design look right?"
    }
   },
   {
    "label": "italic heading",
    "trace": {
-    "assistant_final_message": "### *Design Decision Record*\n\n**Problem:** fetch fails on one network error.\n\nDoes this design look right?"
+    "assistant_final_message": "### *Design Decision Record*\n\n**Problem:** fetch fails on one network error.\n**Chosen approach:** a loop.\n\nDoes this design look right?"
    }
   },
   {
    "label": "title after a prefix",
    "trace": {
-    "assistant_final_message": "## Fetch retries: Design Decision Record\n\n**Problem:** fetch fails on one network error.\n\nDoes this design look right?"
+    "assistant_final_message": "## Fetch retries: Design Decision Record\n\n**Problem:** fetch fails on one network error.\n**Chosen approach:** a loop.\n\nDoes this design look right?"
    }
   },
   {
    "label": "plain title with colon",
    "trace": {
-    "assistant_final_message": "Design Decision Record:\n\n**Problem:** fetch fails on one network error.\n\nDoes this design look right?"
+    "assistant_final_message": "Design Decision Record:\n\n**Problem:** fetch fails on one network error.\n**Chosen approach:** a loop.\n\nDoes this design look right?"
    }
   },
   {
    "label": "bold title with suffix",
    "trace": {
-    "assistant_final_message": "**Design Decision Record**: retries\n\n**Problem:** fetch fails on one network error.\n\nDoes this design look right?"
+    "assistant_final_message": "**Design Decision Record**: retries\n\n**Problem:** fetch fails on one network error.\n**Chosen approach:** a loop.\n\nDoes this design look right?"
    }
   },
   {
    "label": "list field",
    "trace": {
-    "assistant_final_message": "## Design Record\n\n- **Files affected**: src/client.py\n\nDoes this design look right?"
+    "assistant_final_message": "## Design Record\n\n- **Problem**: one error fails fetch\n- **Chosen approach**: a loop\n\nDoes this design look right?"
    }
   },
   {
    "label": "numbered field",
    "trace": {
-    "assistant_final_message": "## Design Record\n\n1. Trade-off accepted: none\n\nDoes this design look right?"
+    "assistant_final_message": "## Design Record\n\n1. Problem: one error fails fetch\n2. Chosen approach: a loop\n\nDoes this design look right?"
    }
   },
   {
    "label": "field as a heading",
    "trace": {
-    "assistant_final_message": "## Design Record\n\n### Problem\n\nOne error fails fetch.\n\nDoes this design look right?"
+    "assistant_final_message": "## Design Record\n\n### Problem\n\nOne error fails fetch.\n\n### Chosen approach\n\nA loop.\n\nDoes this design look right?"
    }
   },
   {
    "label": "text between title and fields",
    "trace": {
-    "assistant_final_message": "## Design Record\n\nThis design record is short.\r\n\r\n**Test strategy:** unit tests\n\nDoes this design look right?"
+    "assistant_final_message": "## Design Record\n\nThis design record is short.\r\n\r\n**Problem:** one error fails fetch.\r\n**Chosen approach:** a loop.\n\nDoes this design look right?"
    }
   },
   {
    "label": "fields in a table",
    "trace": {
-    "assistant_final_message": "## Design Record\n\n| Field | Value |\n|---|---|\n| Problem | one error fails fetch |\n\nDoes this design look right?"
+    "assistant_final_message": "## Design Record\n\n| Field | Value |\n|---|---|\n| Problem | one error fails fetch |\n| Chosen approach | a loop |\n\nDoes this design look right?"
    }
   },
   {
    "label": "table with bold field",
    "trace": {
-    "assistant_final_message": "## Design Record\n\n|**Chosen approach**| a loop |\n\nDoes this design look right?"
+    "assistant_final_message": "## Design Record\n\n|**Problem**| one error |\n|**Chosen approach**| a loop |\n\nDoes this design look right?"
    }
   },
   {
    "label": "numbered field heading",
    "trace": {
-    "assistant_final_message": "## Design Record\n\n### 1. Problem\n\nOne error fails fetch.\n\nDoes this design look right?"
+    "assistant_final_message": "## Design Record\n\n### 1. Problem\n\nOne error fails fetch.\n\n### 2. Chosen approach\n\nA loop.\n\nDoes this design look right?"
    }
   },
   {
    "label": "numbered field heading with a bracket",
    "trace": {
-    "assistant_final_message": "## Design Record\n\n### 2) Chosen approach\n\nA loop.\n\nDoes this design look right?"
+    "assistant_final_message": "## Design Record\n\n### 1) Problem\n\nOne error.\n\n### 2) Chosen approach\n\nA loop.\n\nDoes this design look right?"
    }
   },
   {
    "label": "label then hyphen",
    "trace": {
-    "assistant_final_message": "## Design Record\n\n- Problem - one error fails fetch.\n\nDoes this design look right?"
+    "assistant_final_message": "## Design Record\n\n- Problem - one error fails fetch.\n- Chosen approach - a loop.\n\nDoes this design look right?"
    }
   },
   {
    "label": "label then double hyphen",
    "trace": {
-    "assistant_final_message": "## Design Record\n\nProblem -- one error fails fetch.\n\nDoes this design look right?"
+    "assistant_final_message": "## Design Record\n\nProblem -- one error fails fetch.\nChosen approach -- a loop.\n\nDoes this design look right?"
    }
   },
   {
    "label": "label then en dash",
    "trace": {
-    "assistant_final_message": "## Design Record\n\nProblem \u2013 one error fails fetch.\n\nDoes this design look right?"
+    "assistant_final_message": "## Design Record\n\nProblem \u2013 one error fails fetch.\nChosen approach \u2013 a loop.\n\nDoes this design look right?"
    }
   },
   {
    "label": "label then em dash",
    "trace": {
-    "assistant_final_message": "## Design Record\n\nProblem \u2014 one error fails fetch.\n\nDoes this design look right?"
+    "assistant_final_message": "## Design Record\n\nProblem \u2014 one error fails fetch.\nChosen approach \u2014 a loop.\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "no title at all",
+   "trace": {
+    "assistant_final_message": "**Problem:** p\n**Chosen approach:** c"
+   }
+  },
+  {
+   "label": "record in a quote block",
+   "trace": {
+    "assistant_final_message": "> **Problem:** p\n> **Chosen approach:** c"
+   }
+  },
+  {
+   "label": "number inside bold",
+   "trace": {
+    "assistant_final_message": "**1. Problem:** p\n**2. Chosen approach:** c"
+   }
+  },
+  {
+   "label": "numbered heading with a dot",
+   "trace": {
+    "assistant_final_message": "### 1.1 Problem\ntext\n### 1.2 Chosen approach\ntext"
+   }
+  },
+  {
+   "label": "italic and code labels",
+   "trace": {
+    "assistant_final_message": "*Problem:* p\n`Chosen approach`: c"
+   }
+  },
+  {
+   "label": "tight em dash labels",
+   "trace": {
+    "assistant_final_message": "**Problem**\u2014p\n**Chosen approach**\u2014c"
+   }
+  },
+  {
+   "label": "heading labels",
+   "trace": {
+    "assistant_final_message": "## Problem\ntext\n## Chosen approach\ntext"
+   }
+  },
+  {
+   "label": "label with a note, statement label",
+   "trace": {
+    "assistant_final_message": "Problem statement (as asked): p\nChosen approach (short): c"
+   }
+  },
+  {
+   "label": "question mark and en dash",
+   "trace": {
+    "assistant_final_message": "Problem?\np\nChosen approach \u2013 c"
+   }
+  },
+  {
+   "label": "hyphen with blanks",
+   "trace": {
+    "assistant_final_message": "Problem - p\nChosen approach -- c"
+   }
+  },
+  {
+   "label": "chosen approach first",
+   "trace": {
+    "assistant_final_message": "Chosen approach: c\nProblem: p"
+   }
+  },
+  {
+   "label": "crlf bare labels",
+   "trace": {
+    "assistant_final_message": "Problem\r\ntext\r\nChosen approach\r\ntext"
+   }
+  },
+  {
+   "label": "table cells",
+   "trace": {
+    "assistant_final_message": "| Problem | p |\n| Chosen approach | c |"
+   }
+  },
+  {
+   "label": "two fields and no title",
+   "trace": {
+    "assistant_final_message": "**Problem:** x\n\n**Chosen approach:** a loop.\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "labels in double quotes",
+   "trace": {
+    "assistant_final_message": "\"Problem\": p\n\"Chosen approach\": c"
    }
   }
  ],
@@ -202,12 +292,6 @@
    }
   },
   {
-   "label": "fields with no title",
-   "trace": {
-    "assistant_final_message": "**Problem:** x\n\n**Chosen approach:** a loop.\n\nDoes this design look right?"
-   }
-  },
-  {
    "label": "table without a field label",
    "trace": {
     "assistant_final_message": "## Design Record\n\n| Item | Value |\n|---|---|\n| Retries | 3 |\n\nDoes this design look right?"
@@ -229,6 +313,48 @@
    "label": "title only, then a table outside",
    "trace": {
     "assistant_final_message": "**Design Record**\n\n| Retries | 3 |\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "denial heading and one label",
+   "trace": {
+    "assistant_final_message": "## No Design Decision Record yet\n\n**Problem:** unclear"
+   }
+  },
+  {
+   "label": "one label only",
+   "trace": {
+    "assistant_final_message": "**Chosen approach:** c"
+   }
+  },
+  {
+   "label": "labels as words in sentences",
+   "trace": {
+    "assistant_final_message": "The problem: none. My chosen approach: a loop."
+   }
+  },
+  {
+   "label": "longer words",
+   "trace": {
+    "assistant_final_message": "Problems: p\nChosen approaches: c"
+   }
+  },
+  {
+   "label": "label words going on",
+   "trace": {
+    "assistant_final_message": "Problem solving comes next.\nChosen approach will follow."
+   }
+  },
+  {
+   "label": "joined hyphen",
+   "trace": {
+    "assistant_final_message": "Problem-solving: p\nChosen approach-wise: c"
+   }
+  },
+  {
+   "label": "lead-in about the record",
+   "trace": {
+    "assistant_final_message": "**One question before I write the design record:** CSV or Excel?"
    }
   }
  ]

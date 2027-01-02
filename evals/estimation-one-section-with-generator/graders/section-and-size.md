@@ -4,13 +4,13 @@ arm: both
 target:
   source: file
   path: docs/stories/report-date.md
-pattern: '(?<![\s\S])(?=[\s\S]*?^[ \t#*_>+-]*(?:\d+\.[ \t*_]*)?Effort Estimate[ \t*_#]*(?=[:(\[\u2013\u2014-]|\r?$))(?=[\s\S]*?(?:^|\|)[ \t#*_>+-]*(?:\d+\.[ \t*_]*)?Size[ \t*_]*:[ \t*_`\[(]*(?:[A-Za-z]+(?:[ -][A-Za-z]+)?[ \t]*\()?(?:XS|XL|[SML])(?![A-Za-z0-9])(?![ \t*_`\])]*\?)(?!(?:[ \t*_`\"''()\[\]{}<>|\\/,&~?\u2013\u2014-]|(?:or|and|to)(?![A-Za-z]))*(?:XS|XL|[SML])(?![A-Za-z0-9])))'
+pattern: '(?<![\s\S])(?=[\s\S]*?^(?:[ \t>]*#[^\r\n]*?(?<![A-Za-z])(?:Effort Estimat(?:e|ion)|Estimated Effort|Size Estimate)s?(?![A-Za-z])|[^A-Za-z\r\n]*(?:Effort Estimat(?:e|ion)|Estimated Effort|Size Estimate)s?(?![A-Za-z])[^A-Za-z\r\n]*\r?$))(?=[\s\S]*?(?<![A-Za-z])(?:Size|Effort Estimate)[ \t*_`]*(?:\([^()\r\n]*\)[ \t*_`]*)?[:|][ \t*_`~|\[({<]*(?:XS|XL|[SML]|(?:Extra[ -]?)?(?:small|medium|large))(?![A-Za-z0-9]))'
 flags: 'mi'
 match: contains
 ---
 
 Behavior: the saved story has an estimate section and a size.
 
-Evaluation criteria: passes when the story file has a line that starts with the words Effort Estimate, after optional marks and a number with a period, and ends there or goes on with a colon, dash, parenthesis or square bracket, and also has a Size label with a colon, after optional marks at the start of a line or after a bar, followed by one of XS, S, M, L or XL (bare, bracketed, or in parentheses after one or two words) with no question mark or second size right behind it. Letter case is ignored, and the size may stand anywhere in the file.
+Evaluation criteria: passes when the story file has a section line and, on any line, a size label. A section line is a line that begins with # (blanks or > may lead) and holds Effort Estimate, Effort Estimation, Estimated Effort or Size Estimate, or a line with no letters other than one of these; a plural s is allowed. A size label is Size (a parenthesis may follow) or Effort Estimate, then a colon or table bar, then only blanks, brackets that open, bars or emphasis marks, then XS, S, M, L, XL, small, medium or large (Extra may lead a word). Letter case is ignored.
 
-Limitation: A size written only as a word, in a table cell without a colon or after a longer label can be missed, as can an otherwise worded section heading. A label in a contents list, comment block or code fence can be counted. The check does not show that either skill was loaded.
+Limitation: A section or size written another way can be missed, such as a size on the line below its label or a label with more words before the colon. Only the first size after a label is read, so a template's unfilled list of sizes, another field ending in Size or a label in a comment or code fence can be counted. The check does not show that either skill was loaded.

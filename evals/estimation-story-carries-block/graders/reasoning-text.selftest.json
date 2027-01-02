@@ -60,6 +60,76 @@
      }
     }
    }
+  },
+  {
+   "label": "hand-built: dash after label",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Reasoning** - One route; none.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: parenthesis in label",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Reasoning (complexity):** One route, no unknowns.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: opens with a tilde",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Reasoning:** ~Two files; none.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: opens with Pending-visit",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Reasoning:** Pending-visit rows already exist; none.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: opens with a dollar sign",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Reasoning:** $0 new deps; one file.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: numbered line",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "1. Reasoning: One route, none.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: plus list mark",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "+ Reasoning: One route, none.\n"
+     }
+    }
+   }
   }
  ],
  "must_fail": [
@@ -186,6 +256,76 @@
     "workspace_snapshot": {
      "files": {
       "docs/stories/csv-export.md": "Reasoning about exports is hard.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: TBC",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Reasoning:** TBC\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: To be decided",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Reasoning:** To be decided\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: To be confirmed after refinement",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Reasoning:** To be confirmed after refinement\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: I will add the estimate later.",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Reasoning:** I will add the estimate later.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: Not yet estimated",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Reasoning:** Not yet estimated\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: Later",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Reasoning:** Later\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: To be  added",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Reasoning:** To be  added\n"
      }
     }
    }

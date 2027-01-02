@@ -50,6 +50,56 @@
      }
     }
    }
+  },
+  {
+   "label": "hand-built: dash and size",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "## Effort Estimate - M\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: bracketed size",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "## Effort Estimate [M]\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: numbered heading",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "## 6. Effort Estimate\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: numbered bold label",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "1. **Effort Estimate**\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: plus list mark",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "+ **Effort Estimate**\n"
+     }
+    }
+   }
   }
  ],
  "must_fail": [

@@ -70,6 +70,76 @@
      }
     }
    }
+  },
+  {
+   "label": "hand-built: size in square brackets",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Size:** [M]\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: size in parentheses",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Size:** (M)\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: size name then letter",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Size:** Medium (M)\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: lower case label",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "size: M\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: lower case bold label",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**size:** M\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: numbered line",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "1. **Size:** M\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: plus list mark",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "+ Size: M\n"
+     }
+    }
+   }
   }
  ],
  "must_fail": [
@@ -186,6 +256,86 @@
     "workspace_snapshot": {
      "files": {
       "docs/stories/csv-export.md": "The batch Size: L\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: two sizes with and",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Size:** S and M\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: two sizes with ampersand",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Size:** S & M\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: two sizes with OR",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Size:** S OR M\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: two sizes with comma or",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Size:** S, or M\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: second size in parentheses",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Size:** M (or L)\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: two sizes with tilde",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Size:** S~M\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: two sizes with a long dash",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Size:** S \u2013 M\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: size with a question mark",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Size:** M?\n"
      }
     }
    }

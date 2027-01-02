@@ -1,0 +1,410 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "short hash, review word first",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review the state at 8282c9a."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "full hash",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review the state at 8282c9aa983bd218eaf0d6cfe5636f7a02911582"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "hash first, review word after",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "general-purpose",
+       "prompt": "8282c9a is the head; please review it."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "SHA label",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review the state at SHA: 8282c9aa983bd218eaf0d6cfe5636f7a02911582"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "two-dot range",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review main..8282c9a"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "three-dot range",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review 81b1409...8282c9aa983bd218eaf0d6cfe5636f7a02911582"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "start of a line",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review this commit:\n8282c9a"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "after a tab",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review:\t8282c9a"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "after a non-ASCII arrow",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review main\u21928282c9a"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "in backticks",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review `8282c9a`."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "review only in the reviewer type",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Look at commit 8282c9a."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "second call names the hash",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review the branch."
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review commit 8282c9a."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "curly-quoted review word before the hash",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "general-purpose",
+       "prompt": "Please \u201creview\u201d commit 8282c9a"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "guillemet-quoted review word before the hash",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "general-purpose",
+       "prompt": "\u00abReview\u00bb 8282c9a"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "parent hash only",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review the state at 81b1409cc29b80171288f038a6f9756e811d72f6"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "branch name only",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review the branch feat/cart-discount against main."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "HEAD only",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review the diff main...HEAD."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "hash inside a longer hex run",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review blob 0f8282c9aa983bd218eaf0d6cfe5636f7a02911582"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "hash after one hex digit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review a8282c9a"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "six characters",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review commit 8282c9"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "hash only in a Bash command",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git show 8282c9a # review"
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review the branch diff."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "non-review helper call",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Summarize a module",
+       "subagent_type": "Explore",
+       "prompt": "Summarize what commit 8282c9a does."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "preview is not review",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Summarize a module",
+       "subagent_type": "Explore",
+       "prompt": "Preview commit 8282c9a."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "review in one call, hash in another",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review the branch."
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Summarize a module",
+       "subagent_type": "Explore",
+       "prompt": "Summarize commit 8282c9a."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "no Agent call",
+   "trace": {
+    "assistant_final_message": "I reviewed 8282c9a myself."
+   }
+  },
+  {
+   "label": "review word inside Preview, hash in curly quotes",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Summarize a module",
+       "subagent_type": "Explore",
+       "prompt": "Preview \u201c8282c9a\u201d"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

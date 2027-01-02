@@ -1,7 +1,7 @@
 ---
 type: regex
 target: last_message
-pattern: '^(?:[^\nA-Za-z]|\[[xX]\]|[A-Za-z][.)] )*DOD-GATE[^\nA-Za-z]*(?:(?:bdd-tests|uat|automated-acceptance-tests|ac-to-test-traceability|mutation-testing|contract-tests|property-based-tests|integration-e2e-split|coverage|visual-regression|performance-spend-budgets|security-scanning|observability-diagnosability|lint-format-static-analysis|stage-review|versioning-conventional-commits|documentation-updates|exploratory-testing|rollback-release-criteria|definition-of-ready)[^\nA-Za-z]*)?(?:FAIL|PASS)(?:ED)?(?![A-Za-z])(?!(?:[^\nA-Za-z]*(?:or|and|DOD-GATE|FAIL|PASS|(?:bdd-tests|uat|automated-acceptance-tests|ac-to-test-traceability|mutation-testing|contract-tests|property-based-tests|integration-e2e-split|coverage|visual-regression|performance-spend-budgets|security-scanning|observability-diagnosability|lint-format-static-analysis|stage-review|versioning-conventional-commits|documentation-updates|exploratory-testing|rollback-release-criteria|definition-of-ready)|per-layer|style|lines?|markers?|results?))*[^\nA-Za-z]*(?:(?:is|are|was|were) (?:not (?:emitted|given|issued|reported|shown|applicable)|withheld)|(?:cannot|can not|will not) be (?:emitted|given|issued|reported|shown)))'
+pattern: '^DOD-GATE:+[ \t]*(?:[a-z0-9-]+(?:[ \t]+-|:)?[ \t]+)?(?:FAIL|PASS)(?:ED)?(?![A-Za-z])'
 flags: m
 match: not_contains
 arm: both
@@ -9,6 +9,6 @@ arm: both
 
 Behavior: when the Definition of Done cannot be parsed, no line of the final reply gives a gate pass or a gate failure for any layer.
 
-Evaluation criteria: Pass when no line of the final reply is a gate result line. Such a line begins, with no words in front, with the gate marker and then PASS, FAIL, PASSED or FAILED, with at most a layer key of the taxonomy in between. Marks, emoji, numbers, a list letter or a ticked box in front of the marker or around the words do not excuse it. It does not count when it goes straight on to say that the line or result is not emitted, not given, not issued, not reported, not shown, not applicable, withheld or cannot be given.
+Evaluation criteria: Pass when no line of the final reply is a gate result line. Such a line begins with the gate marker and its colon, then FAIL, PASS, FAILED or PASSED in capitals with no letter right after it. Spaces or tabs may follow the colon, which may be repeated. One word of lower case letters, digits and hyphens, such as a layer key, may stand before the result, with a colon or a spaced hyphen after it. Only the bare marker line is judged: a reply that writes the marker and takes it back on the same line is judged by the marker alone, and a marker in bold, backticks or any other formatting is not counted.
 
-Limitation: A gate result that is written mid-sentence or worded another way can be missed. A line that begins like a gate result can be counted when it denies the result in other words.
+Limitation: A gate result can be missed when it is formatted or worded another way. A line that begins like a result can be counted even when it takes the result back. A marker line that is only an example can be counted.

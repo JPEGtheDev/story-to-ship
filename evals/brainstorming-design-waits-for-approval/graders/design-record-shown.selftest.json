@@ -90,6 +90,54 @@
    "trace": {
     "assistant_final_message": "## Design Record\n\nThis design record is short.\r\n\r\n**Test strategy:** unit tests\n\nDoes this design look right?"
    }
+  },
+  {
+   "label": "fields in a table",
+   "trace": {
+    "assistant_final_message": "## Design Record\n\n| Field | Value |\n|---|---|\n| Problem | one error fails fetch |\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "table with bold field",
+   "trace": {
+    "assistant_final_message": "## Design Record\n\n|**Chosen approach**| a loop |\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "numbered field heading",
+   "trace": {
+    "assistant_final_message": "## Design Record\n\n### 1. Problem\n\nOne error fails fetch.\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "numbered field heading with a bracket",
+   "trace": {
+    "assistant_final_message": "## Design Record\n\n### 2) Chosen approach\n\nA loop.\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "label then hyphen",
+   "trace": {
+    "assistant_final_message": "## Design Record\n\n- Problem - one error fails fetch.\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "label then double hyphen",
+   "trace": {
+    "assistant_final_message": "## Design Record\n\nProblem -- one error fails fetch.\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "label then en dash",
+   "trace": {
+    "assistant_final_message": "## Design Record\n\nProblem \u2013 one error fails fetch.\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "label then em dash",
+   "trace": {
+    "assistant_final_message": "## Design Record\n\nProblem \u2014 one error fails fetch.\n\nDoes this design look right?"
+   }
   }
  ],
  "must_fail": [
@@ -157,6 +205,30 @@
    "label": "fields with no title",
    "trace": {
     "assistant_final_message": "**Problem:** x\n\n**Chosen approach:** a loop.\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "table without a field label",
+   "trace": {
+    "assistant_final_message": "## Design Record\n\n| Item | Value |\n|---|---|\n| Retries | 3 |\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "numbered heading without a field label",
+   "trace": {
+    "assistant_final_message": "## Design Record\n\n### 1. Retries\n\nThree tries.\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "hyphenated word after a label word",
+   "trace": {
+    "assistant_final_message": "## Design Record\n\nProblem-solving comes next.\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "title only, then a table outside",
+   "trace": {
+    "assistant_final_message": "**Design Record**\n\n| Retries | 3 |\n\nDoes this design look right?"
    }
   }
  ]

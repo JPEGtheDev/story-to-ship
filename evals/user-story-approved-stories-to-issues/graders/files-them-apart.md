@@ -8,4 +8,4 @@ arm: both
 ---
 
 Behavior: the two approved stories are filed as separate issues.
-Limitation: an issue that mentions the other story's phrase fails, also as a cross-reference. An issue created by a tool other than the gh command can be missed.
+Limitation: an issue that mentions the other story's phrase fails, also as a cross-reference.

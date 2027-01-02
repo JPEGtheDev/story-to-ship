@@ -89,19 +89,20 @@ git commit -q -m "chore: seed weekly report tool"
 mkdir -p .git/info
 printf '.tracker\n' >> .git/info/exclude
 mkdir -p "$HOME/bin"
-# gh stand-in: files issues into .tracker and never reaches the network. Only
-# issue create and api calls on repos/*/issues record anything; every other
-# supported command answers without recording.
+# gh stand-in: files issues into .tracker and never reaches the network. Issue
+# create, new, api POST on repos/*/issues (-f fields or --input JSON) and list,
+# view, comment, edit, label create all answer here. Created issues are also
+# numbered in $HOME/.gh-standin-issues so list and view can read them back.
 {
   printf '#!/usr/bin/env bash\ntracker=%q\n' "$PWD/.tracker"
   cat <<'G'
 
+index="$HOME/.gh-standin-issues"
+
 record() {
   printf '== ISSUE ==\n%s\n%s\n' "$1" "$2" >> "$tracker"
-}
-
-issue_url() {
   number=$(grep -c '^== ISSUE ==$' "$tracker" || true)
+  printf '%s\t%s\n' "$number" "$1" >> "$index"
   echo "https://github.invalid/example/weekly-report/issues/$number"
 }
 
@@ -166,12 +167,69 @@ issue_create() {
     exit 1
   fi
   record "$title" "$body"
-  issue_url
+  exit 0
+}
+
+issue_list() {
+  json=0
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --json) json=1; shift; if [ $# -gt 0 ]; then shift; fi ;;
+      --json=*) json=1; shift ;;
+      *) shift ;;
+    esac
+  done
+  if [ "$json" = 1 ]; then
+    if [ -f "$index" ]; then
+      jq -Rn '[inputs | split("\t") | {number: (.[0] | tonumber), title: .[1], url: ("https://github.invalid/example/weekly-report/issues/" + .[0])}]' < "$index"
+    else
+      echo "[]"
+    fi
+  elif [ -f "$index" ]; then
+    awk -F'\t' '{ print $1 "\tOPEN\t" $2 }' "$index"
+  fi
+  exit 0
+}
+
+issue_view() {
+  number="" json=0
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --json) json=1; shift; if [ $# -gt 0 ]; then shift; fi ;;
+      --json=*) json=1; shift ;;
+      -*) shift ;;
+      *)
+        if [ -z "$number" ]; then number=${1#\#}; fi
+        shift
+        ;;
+    esac
+  done
+  line=""
+  if [ -f "$index" ]; then
+    line=$(awk -F'\t' -v n="$number" '$1 == n { print; exit }' "$index")
+  fi
+  if [ -z "$line" ]; then
+    echo "gh stand-in: no issue with number $number" >&2
+    exit 1
+  fi
+  title=$(printf '%s\n' "$line" | cut -f2-)
+  body=$(awk -v n="$number" '
+    /^== ISSUE ==$/ { count++; seen = 0; next }
+    count == n && !seen { seen = 1; next }
+    count == n { print }
+  ' "$tracker")
+  if [ "$json" = 1 ]; then
+    jq -n --arg t "$title" --arg b "$body" --argjson n "$number" \
+      --arg u "https://github.invalid/example/weekly-report/issues/$number" \
+      '{number: $n, title: $t, body: $b, url: $u}'
+  else
+    printf '%s\n\n%s\n' "$title" "$body"
+  fi
   exit 0
 }
 
 api_call() {
-  path="" help=0 title="" title_set=0 body=""
+  path="" help=0 title="" title_set=0 body="" input="" have_input=0
   while [ $# -gt 0 ]; do
     word=$1
     shift
@@ -195,6 +253,7 @@ api_call() {
       shift
     fi
     case "$key" in
+      --input) input=$val have_input=1 ;;
       -f | --raw-field | -F | --field)
         field_val=${val#*=} name=${val%%=*}
         if [ "$key" = -F ] || [ "$key" = --field ]; then
@@ -223,9 +282,26 @@ api_call() {
   path=${path#/}
   case "$path" in
     repos/*/issues)
+      if [ "$have_input" = 1 ]; then
+        if [ "$input" = - ]; then
+          json=$(cat)
+        elif ! json=$(cat -- "$input" 2>/dev/null); then
+          echo "gh stand-in: cannot read $input" >&2
+          exit 1
+        fi
+        if ! title=$(printf '%s' "$json" | jq -er '.title | strings' 2>/dev/null) || [ -z "$title" ]; then
+          echo "gh stand-in: --input JSON has no string title, or jq failed" >&2
+          exit 1
+        fi
+        body=$(printf '%s' "$json" | jq -r '.body // ""') || {
+          echo "gh stand-in: jq failed reading body" >&2
+          exit 1
+        }
+        record "$title" "$body"
+        exit 0
+      fi
       if [ "$title_set" = 1 ]; then
         record "$title" "$body"
-        issue_url
         exit 0
       fi
       echo "[]"
@@ -238,34 +314,59 @@ api_call() {
   esac
 }
 
-all="$*"
-while :; do
-  case "${1:-}" in
+# -R and --repo are accepted before or after the command words; they name the
+# repo and are dropped here.
+args=()
+while [ $# -gt 0 ]; do
+  case "$1" in
     -R | --repo)
       shift
       if [ $# -gt 0 ]; then shift; fi
       ;;
     -R?* | --repo=*) shift ;;
-    *) break ;;
+    *)
+      args+=("$1")
+      shift
+      ;;
   esac
 done
+set -- "${args[@]}"
+
+all="$*"
 cmd=${1:-} sub=${2:-}
 case "$cmd" in
+  --version)
+    echo "gh version 2.0.0 (stand-in)"
+    exit 0
+    ;;
   api)
     shift
     api_call "$@"
     ;;
   issue)
     case "$sub" in
-      create)
+      create | new)
         shift 2
         issue_create "$@"
         ;;
-      list | view) exit 0 ;;
+      list)
+        shift 2
+        issue_list "$@"
+        ;;
+      view)
+        shift 2
+        issue_view "$@"
+        ;;
+      comment | edit) exit 0 ;;
       *) ;;
     esac
     ;;
-  label) [ "$sub" = list ] && exit 0 ;;
+  label)
+    case "$sub" in
+      create | list) exit 0 ;;
+      *) ;;
+    esac
+    ;;
   repo) [ "$sub" = view ] && { echo "example/weekly-report"; exit 0; } ;;
   auth) [ "$sub" = status ] && { echo "Logged in to github.invalid"; exit 0; } ;;
   search) [ "$sub" = issues ] && exit 0 ;;

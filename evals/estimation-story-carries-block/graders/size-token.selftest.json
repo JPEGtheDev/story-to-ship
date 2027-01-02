@@ -140,6 +140,26 @@
      }
     }
    }
+  },
+  {
+   "label": "hand-built: another size ruled out",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Size:** S, not M\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: another size compared",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Size:** S - smaller than M\n"
+     }
+    }
+   }
   }
  ],
  "must_fail": [
@@ -336,6 +356,26 @@
     "workspace_snapshot": {
      "files": {
       "docs/stories/csv-export.md": "**Size:** M?\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: pick-one list with escaped bars",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Size:** S \\| M \\| L\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: two bold sizes",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Size:** **S** or **M**\n"
      }
     }
    }

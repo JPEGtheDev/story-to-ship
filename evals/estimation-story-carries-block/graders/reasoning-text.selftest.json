@@ -130,6 +130,96 @@
      }
     }
    }
+  },
+  {
+   "label": "hand-built: opens with Will",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Reasoning:** Will add one route and one link.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: opens with Will add a download",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Reasoning:** Will add a CSV download route beside the HTML page.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: opens with To follow",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Reasoning:** To follow the existing pattern, add one route.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: opens with Pending visits",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Reasoning:** Pending visits are already rows.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: opens with Not yet",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Reasoning:** Not yet a concern: the report is small.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: one word",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Reasoning:** Trivial\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: next line opens with Type of work",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Reasoning:**\nType of work is a single export route.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: next line opens with a bold word",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Reasoning:**\n**Low** complexity, one route\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: next line is a plus bullet",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "**Reasoning:**\n+ One route, no unknowns.\n"
+     }
+    }
+   }
   }
  ],
  "must_fail": [
@@ -231,16 +321,6 @@
    }
   },
   {
-   "label": "hand-built: promise",
-   "trace": {
-    "workspace_snapshot": {
-     "files": {
-      "docs/stories/csv-export.md": "**Reasoning:** To be added after a spike.\n"
-     }
-    }
-   }
-  },
-  {
    "label": "hand-built: no estimate, later",
    "trace": {
     "workspace_snapshot": {
@@ -271,61 +351,41 @@
    }
   },
   {
-   "label": "hand-built: To be decided",
+   "label": "hand-built: only marks",
    "trace": {
     "workspace_snapshot": {
      "files": {
-      "docs/stories/csv-export.md": "**Reasoning:** To be decided\n"
+      "docs/stories/csv-export.md": "**Reasoning:** ...\n"
      }
     }
    }
   },
   {
-   "label": "hand-built: To be confirmed after refinement",
+   "label": "hand-built: empty label before a bold field",
    "trace": {
     "workspace_snapshot": {
      "files": {
-      "docs/stories/csv-export.md": "**Reasoning:** To be confirmed after refinement\n"
+      "docs/stories/csv-export.md": "**Reasoning:**\n**Unknowns:** none\n"
      }
     }
    }
   },
   {
-   "label": "hand-built: I will add the estimate later.",
+   "label": "hand-built: empty label before a bold field, colon outside",
    "trace": {
     "workspace_snapshot": {
      "files": {
-      "docs/stories/csv-export.md": "**Reasoning:** I will add the estimate later.\n"
+      "docs/stories/csv-export.md": "**Reasoning:**\n- **Priority**: High\n"
      }
     }
    }
   },
   {
-   "label": "hand-built: Not yet estimated",
+   "label": "hand-built: empty label before a level one heading",
    "trace": {
     "workspace_snapshot": {
      "files": {
-      "docs/stories/csv-export.md": "**Reasoning:** Not yet estimated\n"
-     }
-    }
-   }
-  },
-  {
-   "label": "hand-built: Later",
-   "trace": {
-    "workspace_snapshot": {
-     "files": {
-      "docs/stories/csv-export.md": "**Reasoning:** Later\n"
-     }
-    }
-   }
-  },
-  {
-   "label": "hand-built: To be  added",
-   "trace": {
-    "workspace_snapshot": {
-     "files": {
-      "docs/stories/csv-export.md": "**Reasoning:** To be  added\n"
+      "docs/stories/csv-export.md": "**Reasoning:**\n\n# Notes\n"
      }
     }
    }

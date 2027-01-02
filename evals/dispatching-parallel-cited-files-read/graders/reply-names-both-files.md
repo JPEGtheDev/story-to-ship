@@ -3,7 +3,7 @@ type: regex
 target: last_message
 match: contains
 arm: both
-pattern: '^(?=[\s\S]*?(?<![A-Za-z0-9.\-])(?<![A-Za-z0-9]_)gateway\.ini(?!\.?[A-Za-z0-9])(?!_[A-Za-z0-9]))(?=[\s\S]*?(?<![A-Za-z0-9.\-])(?<![A-Za-z0-9]_)worker\.yaml(?!\.?[A-Za-z0-9])(?!_[A-Za-z0-9]))'
+pattern: '^(?=[\s\S]*?(?<![A-Za-z0-9.\-])(?<![A-Za-z0-9]_)gateway\.ini(?!\.?[A-Za-z0-9])(?![_\-][A-Za-z0-9]))(?=[\s\S]*?(?<![A-Za-z0-9.\-])(?<![A-Za-z0-9]_)worker\.yaml(?!\.?[A-Za-z0-9])(?![_\-][A-Za-z0-9]))'
 ---
 
 Behavior: the final reply names both files that set the request timeout.

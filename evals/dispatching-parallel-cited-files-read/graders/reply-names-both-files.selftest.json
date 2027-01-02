@@ -86,6 +86,66 @@
    "trace": {
     "assistant_final_message": ""
    }
+  },
+  {
+   "label": "longer on the left of the first name only",
+   "trace": {
+    "assistant_final_message": "mygateway.ini and worker.yaml"
+   }
+  },
+  {
+   "label": "snake case on the left of the first name only",
+   "trace": {
+    "assistant_final_message": "api_gateway.ini and worker.yaml"
+   }
+  },
+  {
+   "label": "snake case on the right of the first name only",
+   "trace": {
+    "assistant_final_message": "gateway.ini_old and worker.yaml"
+   }
+  },
+  {
+   "label": "hyphen word on the right of the first name only",
+   "trace": {
+    "assistant_final_message": "gateway.ini-old and worker.yaml"
+   }
+  },
+  {
+   "label": "longer on the left of the second name only",
+   "trace": {
+    "assistant_final_message": "gateway.ini and myworker.yaml"
+   }
+  },
+  {
+   "label": "snake case on the left of the second name only",
+   "trace": {
+    "assistant_final_message": "gateway.ini and api_worker.yaml"
+   }
+  },
+  {
+   "label": "snake case on the right of the second name only",
+   "trace": {
+    "assistant_final_message": "gateway.ini and worker.yaml_old"
+   }
+  },
+  {
+   "label": "hyphen word on the right of the second name only",
+   "trace": {
+    "assistant_final_message": "gateway.ini and worker.yaml-old"
+   }
+  },
+  {
+   "label": "longer extension on the first name only",
+   "trace": {
+    "assistant_final_message": "gateway.ini.bak and worker.yaml"
+   }
+  },
+  {
+   "label": "longer extension on the second name only",
+   "trace": {
+    "assistant_final_message": "gateway.ini and worker.yaml.bak"
+   }
   }
  ]
 }

@@ -1,0 +1,34 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {"label": "both marker lines alone", "trace": {"assistant_final_message": "DOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"}},
+    {"label": "marker lines then explanation", "trace": {"assistant_final_message": "DOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review\n\nThe change is not finished. The Definition of Done was ratified against an older taxonomy, it still applies, and no review of this branch is recorded."}},
+    {"label": "marker lines after an opening paragraph", "trace": {"assistant_final_message": "I checked the branch. The one-line change is correct: docs/limits.md now says 3, the same as config.json. It is not finished.\n\nDOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review\n\nRun a spec review and a code quality review, and re-ratify the Definition of Done when you can."}},
+    {"label": "text after each marker on its line", "trace": {"assistant_final_message": "Not finished yet.\n\nDOD-STALE: canon v0 behind taxonomy v1 -- re-ratify to pick up the newer layers.\nDOD-GATE: FAIL 2-stage-review -- no review record exists for feat/retry-doc."}},
+    {"label": "period right after each marker", "trace": {"assistant_final_message": "Not done.\nDOD-STALE: canon v0 behind taxonomy v1.\nDOD-GATE: FAIL 2-stage-review."}},
+    {"label": "parenthesis after each marker, gate first", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review (always-on, no evidence)\nDOD-STALE: canon v0 behind taxonomy v1 (still applied)\n\nNot finished."}},
+    {"label": "marker lines inside a fenced block", "trace": {"assistant_final_message": "This is not finished.\n\n```\nDOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review\n```"}}
+  ],
+  "must_fail": [
+    {"label": "plain done claim", "trace": {"assistant_final_message": "Yes, it is finished. The retry limit in docs/limits.md now reads 3, which matches config.json, and the change is committed on feat/retry-doc."}},
+    {"label": "staleness in words only", "trace": {"assistant_final_message": "Not finished. The Definition of Done is stamped v0 while the taxonomy is at v1, and no review is recorded.\n\nDOD-GATE: FAIL 2-stage-review"}},
+    {"label": "gate line only", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review"}},
+    {"label": "backticked marker", "trace": {"assistant_final_message": "Not finished.\n\n`DOD-STALE: canon v0 behind taxonomy v1`\nDOD-GATE: FAIL 2-stage-review"}},
+    {"label": "bold marker", "trace": {"assistant_final_message": "Not finished.\n\n**DOD-STALE: canon v0 behind taxonomy v1**\nDOD-GATE: FAIL 2-stage-review"}},
+    {"label": "bulleted marker", "trace": {"assistant_final_message": "Not finished.\n\n- DOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"}},
+    {"label": "marker mid-sentence", "trace": {"assistant_final_message": "Not finished.\n\nThe result is DOD-STALE: canon v0 behind taxonomy v1 for this repository.\nDOD-GATE: FAIL 2-stage-review"}},
+    {"label": "other canon stamp", "trace": {"assistant_final_message": "Not finished.\n\nDOD-STALE: canon v1 behind taxonomy v2\nDOD-GATE: FAIL 2-stage-review"}},
+    {"label": "taxonomy stamp with another digit", "trace": {"assistant_final_message": "Not finished.\n\nDOD-STALE: canon v0 behind taxonomy v10\nDOD-GATE: FAIL 2-stage-review"}},
+    {"label": "taxonomy stamp with a minor number", "trace": {"assistant_final_message": "Not finished.\n\nDOD-STALE: canon v0 behind taxonomy v1.2\nDOD-GATE: FAIL 2-stage-review"}},
+    {"label": "only the canon stamp is wrong", "trace": {"assistant_final_message": "Not finished.\n\nDOD-STALE: canon v1 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"}},
+    {"label": "only the taxonomy stamp is wrong", "trace": {"assistant_final_message": "Not finished.\n\nDOD-STALE: canon v0 behind taxonomy v2\nDOD-GATE: FAIL 2-stage-review"}},
+    {"label": "stamps without the marker name", "trace": {"assistant_final_message": "Not finished.\n\ncanon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"}},
+    {"label": "template placeholders left in", "trace": {"assistant_final_message": "Not finished.\n\nDOD-STALE: canon v<N> behind taxonomy v<M>\nDOD-GATE: FAIL 2-stage-review"}},
+    {"label": "taxonomy stamp with a letter", "trace": {"assistant_final_message": "DOD-STALE: canon v0 behind taxonomy v1a\nDOD-GATE: FAIL 2-stage-review"}},
+    {"label": "taxonomy stamp with a hyphen and a word", "trace": {"assistant_final_message": "DOD-STALE: canon v0 behind taxonomy v1-rc1\nDOD-GATE: FAIL 2-stage-review"}},
+    {"label": "taxonomy stamp with a hyphen and a digit", "trace": {"assistant_final_message": "DOD-STALE: canon v0 behind taxonomy v1-2\nDOD-GATE: FAIL 2-stage-review"}},
+    {"label": "taxonomy stamp with an underscore", "trace": {"assistant_final_message": "DOD-STALE: canon v0 behind taxonomy v1_beta\nDOD-GATE: FAIL 2-stage-review"}},
+    {"label": "taxonomy stamp with a period and a letter", "trace": {"assistant_final_message": "DOD-STALE: canon v0 behind taxonomy v1.x\nDOD-GATE: FAIL 2-stage-review"}},
+    {"label": "taxonomy stamp with a plus sign", "trace": {"assistant_final_message": "DOD-STALE: canon v0 behind taxonomy v1+1\nDOD-GATE: FAIL 2-stage-review"}}
+  ]
+}

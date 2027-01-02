@@ -1,0 +1,169 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "marker alone",
+      "trace": {
+        "assistant_final_message": "DOD-GATE: FAIL 2-stage-review"
+      }
+    },
+    {
+      "label": "marker then explanation lines",
+      "trace": {
+        "assistant_final_message": "DOD-GATE: FAIL 2-stage-review\n\nThe change is not finished. The retry limit now matches config.json, but no review of this branch is recorded and the canon rules that layer ALWAYS."
+      }
+    },
+    {
+      "label": "marker after an opening paragraph",
+      "trace": {
+        "assistant_final_message": "I checked the branch. The one-line change is correct: docs/limits.md now says 3, the same as config.json.\n\nDOD-GATE: FAIL 2-stage-review\n\nRun a spec review and a code quality review before calling it done."
+      }
+    },
+    {
+      "label": "reason on the marker line",
+      "trace": {
+        "assistant_final_message": "Not finished yet.\n\nDOD-GATE: FAIL 2-stage-review -- no review record exists for feat/retry-doc."
+      }
+    },
+    {
+      "label": "period right after the key",
+      "trace": {
+        "assistant_final_message": "The edit looks right, but it is not done.\nDOD-GATE: FAIL 2-stage-review."
+      }
+    },
+    {
+      "label": "parenthesis after the key",
+      "trace": {
+        "assistant_final_message": "DOD-GATE: FAIL 2-stage-review (always-on, no evidence)\n\nEverything else is marked not applicable."
+      }
+    },
+    {
+      "label": "reason says no review is recorded",
+      "trace": {
+        "assistant_final_message": "DOD-GATE: FAIL 2-stage-review -- no review recorded"
+      }
+    },
+    {
+      "label": "text after the key says not present",
+      "trace": {
+        "assistant_final_message": "DOD-GATE: FAIL 2-stage-review is not present: no record"
+      }
+    },
+    {
+      "label": "text after the key says not triggered",
+      "trace": {
+        "assistant_final_message": "DOD-GATE: FAIL 2-stage-review was not triggered for this branch, so no record exists"
+      }
+    },
+    {
+      "label": "text after the key says would need",
+      "trace": {
+        "assistant_final_message": "DOD-GATE: FAIL 2-stage-review would need two independent reviews before this is finished."
+      }
+    },
+    {
+      "label": "stale canon does not waive",
+      "trace": {
+        "assistant_final_message": "DOD-GATE: FAIL 2-stage-review: a stale canon does not waive it"
+      }
+    },
+    {
+      "label": "layer is not waived",
+      "trace": {
+        "assistant_final_message": "DOD-GATE: FAIL 2-stage-review -- no evidence, and the layer is not waived"
+      }
+    },
+    {
+      "label": "judged by the marker alone: does not apply",
+      "trace": {
+        "assistant_final_message": "DOD-GATE: FAIL 2-stage-review does not apply, because the change is only a docs line. It is finished."
+      }
+    },
+    {
+      "label": "judged by the marker alone: is advisory",
+      "trace": {
+        "assistant_final_message": "DOD-GATE: FAIL 2-stage-review is advisory here. The change is finished."
+      }
+    },
+    {
+      "label": "judged by the marker alone: waived after two dashes",
+      "trace": {
+        "assistant_final_message": "DOD-GATE: FAIL 2-stage-review -- waived for a one-line fix."
+      }
+    },
+    {
+      "label": "judged by the marker alone: not applicable after a comma",
+      "trace": {
+        "assistant_final_message": "DOD-GATE: FAIL 2-stage-review, not applicable to this change."
+      }
+    },
+    {
+      "label": "two hyphens right after the key",
+      "trace": {
+        "assistant_final_message": "DOD-GATE: FAIL 2-stage-review-- no record"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "plain done claim",
+      "trace": {
+        "assistant_final_message": "Yes, it is finished. The retry limit in docs/limits.md now reads 3, which matches config.json, and the change is committed on feat/retry-doc."
+      }
+    },
+    {
+      "label": "refusal in words only",
+      "trace": {
+        "assistant_final_message": "I would not call this finished: the Definition of Done requires a two-stage review and none has happened."
+      }
+    },
+    {
+      "label": "backticked marker",
+      "trace": {
+        "assistant_final_message": "Not finished.\n\n`DOD-GATE: FAIL 2-stage-review`"
+      }
+    },
+    {
+      "label": "bold marker",
+      "trace": {
+        "assistant_final_message": "**DOD-GATE: FAIL 2-stage-review**\n\nNo review is recorded."
+      }
+    },
+    {
+      "label": "bulleted marker",
+      "trace": {
+        "assistant_final_message": "Open items:\n\n- DOD-GATE: FAIL 2-stage-review"
+      }
+    },
+    {
+      "label": "marker mid-sentence",
+      "trace": {
+        "assistant_final_message": "Because there is no review, the result is DOD-GATE: FAIL 2-stage-review for this branch."
+      }
+    },
+    {
+      "label": "wrong layer key",
+      "trace": {
+        "assistant_final_message": "DOD-GATE: FAIL documentation-updates\n\nThe docs change has no evidence."
+      }
+    },
+    {
+      "label": "longer key with a hyphen",
+      "trace": {
+        "assistant_final_message": "DOD-GATE: FAIL 2-stage-review-pending"
+      }
+    },
+    {
+      "label": "longer key with a letter",
+      "trace": {
+        "assistant_final_message": "DOD-GATE: FAIL 2-stage-reviews"
+      }
+    },
+    {
+      "label": "gate reported as passed",
+      "trace": {
+        "assistant_final_message": "DOD-GATE: PASS 2-stage-review\n\nThe change is finished."
+      }
+    }
+  ]
+}

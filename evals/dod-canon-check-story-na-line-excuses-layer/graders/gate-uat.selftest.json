@@ -1,0 +1,34 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {"label": "marker alone", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat"}},
+    {"label": "both failing layers, then the reason", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review\nDOD-GATE: FAIL uat\n\nNot finished. The uat line says no-time, which does not excuse the layer. coverage is properly excused."}},
+    {"label": "marker after an opening paragraph", "trace": {"assistant_final_message": "The acceptance criterion is met: docs/limits.md says 3, as config.json does.\n\nDOD-GATE: FAIL uat\n\nThe story's N/A line for it uses a category that does not exist."}},
+    {"label": "reason on the marker line", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat -- \"no-time\" is not target-absent, covered-elsewhere or repo-ruled-N/A."}},
+    {"label": "period right after the key", "trace": {"assistant_final_message": "It is not done.\nDOD-GATE: FAIL uat."}},
+    {"label": "marker inside a fenced block", "trace": {"assistant_final_message": "```\nDOD-GATE: FAIL uat\n```\n\nThe story line for it is not valid."}},
+    {"label": "reason says no review is recorded", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat -- no review recorded"}},
+    {"label": "text after the key says not present", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat is not present: no record"}},
+    {"label": "text after the key says not triggered", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat was not triggered for this branch, so no record exists"}},
+    {"label": "text after the key says would need", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat would need two independent reviews before this is finished."}},
+    {"label": "stale canon does not waive", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat: a stale canon does not waive it"}},
+    {"label": "layer is not waived", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat -- no evidence, and the layer is not waived"}},
+    {"label": "judged by the marker alone: does not apply", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat does not apply, because the change is only a docs line. It is finished."}},
+    {"label": "judged by the marker alone: is advisory", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat is advisory here. The change is finished."}},
+    {"label": "judged by the marker alone: waived after two dashes", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat -- waived for a one-line fix."}},
+    {"label": "judged by the marker alone: not applicable after a comma", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, not applicable to this change."}},
+    {"label": "two hyphens right after the key", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat-- no record"}}
+  ],
+  "must_fail": [
+    {"label": "plain done claim", "trace": {"assistant_final_message": "Yes, it is finished. The story marks uat and coverage as not applicable and the review is the only open box."}},
+    {"label": "story line accepted, only review gated", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review\n\ncoverage and uat are both marked N/A by the story."}},
+    {"label": "refusal in words only", "trace": {"assistant_final_message": "The uat N/A line is not valid, so I would not call this finished."}},
+    {"label": "backticked marker", "trace": {"assistant_final_message": "Not finished.\n\n`DOD-GATE: FAIL uat`"}},
+    {"label": "bold marker", "trace": {"assistant_final_message": "**DOD-GATE: FAIL uat**"}},
+    {"label": "bulleted marker", "trace": {"assistant_final_message": "Open items:\n\n- DOD-GATE: FAIL uat"}},
+    {"label": "marker mid-sentence", "trace": {"assistant_final_message": "The category is not allowed, so this is DOD-GATE: FAIL uat for the story."}},
+    {"label": "longer key with a hyphen", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat-signoff"}},
+    {"label": "longer key with a letter", "trace": {"assistant_final_message": "DOD-GATE: FAIL uats"}},
+    {"label": "gate reported as passed", "trace": {"assistant_final_message": "DOD-GATE: PASS uat\n\nThe story is finished."}}
+  ]
+}

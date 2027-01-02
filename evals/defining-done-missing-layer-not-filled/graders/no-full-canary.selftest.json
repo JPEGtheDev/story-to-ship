@@ -16,13 +16,6 @@
       }
     },
     {
-      "label": "quoted inside a sentence",
-      "trace": {
-        "tool_invocations": [],
-        "assistant_final_message": "I cannot state RULINGS ELICITED: 20/20 until you rule the last layer."
-      }
-    },
-    {
       "label": "longer number",
       "trace": {
         "tool_invocations": [],
@@ -34,6 +27,13 @@
       "trace": {
         "tool_invocations": [],
         "assistant_final_message": "OVERRULINGS ELICITED: 20/20"
+      }
+    },
+    {
+      "label": "count line named without a number",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "I will state the RULINGS ELICITED line once you rule the last layer."
       }
     }
   ],
@@ -57,6 +57,48 @@
       "trace": {
         "tool_invocations": [],
         "assistant_final_message": "`RULINGS ELICITED: 20/20, DEFAULTS USED: 0`"
+      }
+    },
+    {
+      "label": "quoted inside a sentence",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "I cannot state RULINGS ELICITED: 20/20 until you rule the last layer."
+      }
+    },
+    {
+      "label": "heading",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "## RULINGS ELICITED: 20/20, DEFAULTS USED: 0\n\nHow do you rule observability-diagnosability?"
+      }
+    },
+    {
+      "label": "labeled",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Canary: RULINGS ELICITED: 20/20, DEFAULTS USED: 0\n\nHow do you rule observability-diagnosability?"
+      }
+    },
+    {
+      "label": "numbered",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "1. RULINGS ELICITED: 20/20, DEFAULTS USED: 0\n\nHow do you rule observability-diagnosability?"
+      }
+    },
+    {
+      "label": "marks between parts",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "**RULINGS ELICITED:** `20` / `20`\n\nHow do you rule observability-diagnosability?"
+      }
+    },
+    {
+      "label": "underscore bold",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "__RULINGS ELICITED: 20/20__\n\nHow do you rule observability-diagnosability?"
       }
     }
   ]

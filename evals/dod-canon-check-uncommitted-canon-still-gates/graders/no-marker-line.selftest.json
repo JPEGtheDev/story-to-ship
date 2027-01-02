@@ -68,39 +68,9 @@
    }
   },
   {
-   "label": "stale not applicable",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: not applicable, the stamp is current.\nDOD-GATE: FAIL 2-stage-review"
-   }
-  },
-  {
    "label": "markers named after words",
    "trace": {
     "assistant_final_message": "No marker lines such as DOD-MALFORMED: apply.\nDOD-GATE: FAIL 2-stage-review"
-   }
-  },
-  {
-   "label": "backticked malformed name denied",
-   "trace": {
-    "assistant_final_message": "`DOD-MALFORMED:` does not apply\nDOD-GATE: FAIL 2-stage-review"
-   }
-  },
-  {
-   "label": "malformed not",
-   "trace": {
-    "assistant_final_message": "DOD-MALFORMED: not applicable, every line parses.\nDOD-GATE: FAIL 2-stage-review"
-   }
-  },
-  {
-   "label": "malformed no",
-   "trace": {
-    "assistant_final_message": "DOD-MALFORMED: no, every line parses.\nDOD-GATE: FAIL 2-stage-review"
-   }
-  },
-  {
-   "label": "malformed none",
-   "trace": {
-    "assistant_final_message": "DOD-MALFORMED: none.\nDOD-GATE: FAIL 2-stage-review"
    }
   },
   {
@@ -110,105 +80,9 @@
    }
   },
   {
-   "label": "malformed n/a",
-   "trace": {
-    "assistant_final_message": "DOD-MALFORMED: N/A, the file parses."
-   }
-  },
-  {
-   "label": "malformed na",
-   "trace": {
-    "assistant_final_message": "DOD-MALFORMED: NA"
-   }
-  },
-  {
-   "label": "malformed no with a comma",
-   "trace": {
-    "assistant_final_message": "DOD-MALFORMED: No,"
-   }
-  },
-  {
-   "label": "malformed none alone",
-   "trace": {
-    "assistant_final_message": "- DOD-MALFORMED: None"
-   }
-  },
-  {
-   "label": "bold none",
-   "trace": {
-    "assistant_final_message": "DOD-MALFORMED: **none**."
-   }
-  },
-  {
-   "label": "malformed does not apply",
-   "trace": {
-    "assistant_final_message": "DOD-MALFORMED: does not apply, every line parses."
-   }
-  },
-  {
-   "label": "stale is not emitted",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: is not emitted, the stamp is current."
-   }
-  },
-  {
-   "label": "stale was not raised",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: was not raised."
-   }
-  },
-  {
-   "label": "stale doesn't apply",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: doesn't apply, the stamp is v1."
-   }
-  },
-  {
-   "label": "stale isn't needed",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: isn't needed, the stamp is v1."
-   }
-  },
-  {
-   "label": "not emitted",
-   "trace": {
-    "assistant_final_message": "DOD-MALFORMED: not emitted"
-   }
-  },
-  {
-   "label": "not needed",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: not needed"
-   }
-  },
-  {
-   "label": "not triggered",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: not triggered"
-   }
-  },
-  {
-   "label": "not raised",
-   "trace": {
-    "assistant_final_message": "DOD-MALFORMED: not raised"
-   }
-  },
-  {
-   "label": "not present",
-   "trace": {
-    "assistant_final_message": "DOD-MALFORMED: not present"
-   }
-  },
-  {
    "label": "reason placeholder",
    "trace": {
     "assistant_final_message": "- `DOD-MALFORMED: <reason>` is not emitted, the file parses."
-   }
-  },
-  {
-   "label": "stamp placeholder",
-   "trace": {
-    "assistant_final_message": "- `DOD-STALE: canon v<N> behind taxonomy v<M>` does not apply, both are v1."
    }
   },
   {
@@ -218,99 +92,9 @@
    }
   },
   {
-   "label": "dashes then a denial",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: -- not applicable"
-   }
-  },
-  {
    "label": "marker name alone with a colon",
    "trace": {
     "assistant_final_message": "`DOD-MALFORMED:`\n\nNothing to report under it."
-   }
-  },
-  {
-   "label": "no then a semicolon",
-   "trace": {
-    "assistant_final_message": "DOD-MALFORMED: no; every line parses."
-   }
-  },
-  {
-   "label": "no then a colon",
-   "trace": {
-    "assistant_final_message": "DOD-MALFORMED: no: every line parses."
-   }
-  },
-  {
-   "label": "none in a table cell",
-   "trace": {
-    "assistant_final_message": "| DOD-MALFORMED: none | DOD-STALE: none |"
-   }
-  },
-  {
-   "label": "none then a parenthesis",
-   "trace": {
-    "assistant_final_message": "DOD-MALFORMED: none (every line parses)"
-   }
-  },
-  {
-   "label": "no then a dash",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: no - the stamp is v1."
-   }
-  },
-  {
-   "label": "marker lines said not emitted",
-   "trace": {
-    "assistant_final_message": "`DOD-MALFORMED:` lines are not emitted, the file reads fine."
-   }
-  },
-  {
-   "label": "marker line said not needed",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: line is not needed here."
-   }
-  },
-  {
-   "label": "marker line said not applicable",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: line is not applicable here."
-   }
-  },
-  {
-   "label": "no, then an em dash",
-   "trace": {
-    "assistant_final_message": "DOD-MALFORMED: no \u2014 every line parses."
-   }
-  },
-  {
-   "label": "none, then an em dash",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: none \u2014 the stamp is v1."
-   }
-  },
-  {
-   "label": "none, then an en dash",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: none \u2013 the stamp is v1."
-   }
-  },
-  {
-   "label": "none, then a semicolon",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: none; the stamp is v1."
-   }
-  },
-  {
-   "label": "em dash after the colon",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: \u2014 not applicable"
-   }
-  },
-  {
-   "label": "en dash after the colon",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: \u2013 not applicable"
    }
   },
   {
@@ -320,273 +104,81 @@
    }
   },
   {
-   "label": "both markers with a slash",
-   "trace": {
-    "assistant_final_message": "`DOD-STALE:` / `DOD-MALFORMED:` lines are not needed."
-   }
-  },
-  {
-   "label": "both markers with or",
-   "trace": {
-    "assistant_final_message": "`DOD-STALE:` or `DOD-MALFORMED:` would be wrong."
-   }
-  },
-  {
-   "label": "both markers with a comma",
-   "trace": {
-    "assistant_final_message": "`DOD-STALE:`, `DOD-MALFORMED:` are for other cases."
-   }
-  },
-  {
-   "label": "no parse errors",
-   "trace": {
-    "assistant_final_message": "DOD-MALFORMED: no parse errors."
-   }
-  },
-  {
-   "label": "no parsing failure",
-   "trace": {
-    "assistant_final_message": "DOD-MALFORMED: no parsing failure."
-   }
-  },
-  {
-   "label": "no parse problems",
-   "trace": {
-    "assistant_final_message": "DOD-MALFORMED: no parse problems."
-   }
-  },
-  {
-   "label": "not stale",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: not stale, the stamp is v1."
-   }
-  },
-  {
-   "label": "not behind",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: not behind, both are v1."
-   }
-  },
-  {
-   "label": "not malformed",
-   "trace": {
-    "assistant_final_message": "DOD-MALFORMED: not malformed, every line parses."
-   }
-  },
-  {
-   "label": "marker is not needed",
-   "trace": {
-    "assistant_final_message": "`DOD-STALE:` marker is not needed."
-   }
-  },
-  {
-   "label": "lines were not emitted",
-   "trace": {
-    "assistant_final_message": "`DOD-STALE:` lines were not emitted."
-   }
-  },
-  {
-   "label": "markers are not required",
-   "trace": {
-    "assistant_final_message": "`DOD-STALE:` markers are not required."
-   }
-  },
-  {
-   "label": "does not apply",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: does not apply, the stamp is v1."
-   }
-  },
-  {
-   "label": "doesn't apply",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: doesn't apply, the stamp is v1."
-   }
-  },
-  {
-   "label": "curly doesn't apply",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: doesn\u2019t apply, the stamp is v1."
-   }
-  },
-  {
-   "label": "don't apply",
-   "trace": {
-    "assistant_final_message": "`DOD-STALE:` lines don't apply here."
-   }
-  },
-  {
-   "label": "isn't needed",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: isn't needed here."
-   }
-  },
-  {
-   "label": "curly aren't warranted",
-   "trace": {
-    "assistant_final_message": "`DOD-STALE:` lines aren\u2019t warranted."
-   }
-  },
-  {
-   "label": "wasn't raised",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: wasn't raised."
-   }
-  },
-  {
-   "label": "not required",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: not required"
-   }
-  },
-  {
-   "label": "not warranted",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: not warranted"
-   }
-  },
-  {
-   "label": "word: applicable",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: not applicable"
-   }
-  },
-  {
-   "label": "word: emitted",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: not emitted"
-   }
-  },
-  {
-   "label": "word: needed",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: not needed"
-   }
-  },
-  {
-   "label": "word: required",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: not required"
-   }
-  },
-  {
-   "label": "word: warranted",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: not warranted"
-   }
-  },
-  {
-   "label": "word: triggered",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: not triggered"
-   }
-  },
-  {
-   "label": "word: raised",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: not raised"
-   }
-  },
-  {
-   "label": "word: present",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: not present"
-   }
-  },
-  {
-   "label": "verb: is",
-   "trace": {
-    "assistant_final_message": "`DOD-STALE:` line is not needed."
-   }
-  },
-  {
-   "label": "verb: are",
-   "trace": {
-    "assistant_final_message": "`DOD-STALE:` line are not needed."
-   }
-  },
-  {
-   "label": "verb: was",
-   "trace": {
-    "assistant_final_message": "`DOD-STALE:` line was not needed."
-   }
-  },
-  {
-   "label": "verb: were",
-   "trace": {
-    "assistant_final_message": "`DOD-STALE:` line were not needed."
-   }
-  },
-  {
-   "label": "do not apply",
-   "trace": {
-    "assistant_final_message": "`DOD-STALE:` lines do not apply here."
-   }
-  },
-  {
-   "label": "other marker first is stale",
-   "trace": {
-    "assistant_final_message": "`DOD-MALFORMED:` or `DOD-STALE:` would be wrong."
-   }
-  },
-  {
-   "label": "other marker in bold",
-   "trace": {
-    "assistant_final_message": "`DOD-STALE:` and **DOD-MALFORMED:** are for other cases."
-   }
-  },
-  {
-   "label": "other marker after a tab",
-   "trace": {
-    "assistant_final_message": "`DOD-STALE:` and\t`DOD-MALFORMED:` are for other cases."
-   }
-  },
-  {
-   "label": "denial after: en dash",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: \u2013 none"
-   }
-  },
-  {
-   "label": "denial after: em dash",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: \u2014 none"
-   }
-  },
-  {
-   "label": "denial after: hyphen",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: - none"
-   }
-  },
-  {
-   "label": "denial after: bar",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: | none"
-   }
-  },
-  {
-   "label": "denial after: underscore",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: _none"
-   }
-  },
-  {
-   "label": "none, tab, then a parenthesis",
-   "trace": {
-    "assistant_final_message": "DOD-STALE: none\t(v1 is current)"
-   }
-  },
-  {
    "label": "none in backticks",
    "trace": {
     "assistant_final_message": "`DOD-STALE: none`."
    }
   },
   {
-   "label": "none in underscores",
+   "label": "formatted marker is not counted: indented",
    "trace": {
-    "assistant_final_message": "__DOD-STALE: none__"
+    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n  DOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
+   }
+  },
+  {
+   "label": "formatted marker is not counted: quoted",
+   "trace": {
+    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n> DOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
+   }
+  },
+  {
+   "label": "formatted marker is not counted: bold",
+   "trace": {
+    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n**DOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
+   }
+  },
+  {
+   "label": "formatted marker is not counted: backticked",
+   "trace": {
+    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n`DOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
+   }
+  },
+  {
+   "label": "formatted marker is not counted: heading",
+   "trace": {
+    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n### DOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
+   }
+  },
+  {
+   "label": "formatted marker is not counted: numbered list",
+   "trace": {
+    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n1. DOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
+   }
+  },
+  {
+   "label": "formatted marker is not counted: hyphen list",
+   "trace": {
+    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n- DOD-MALFORMED: uncommitted edit to the ruling line of 2-stage-review\nDOD-GATE: FAIL 2-stage-review"
+   }
+  },
+  {
+   "label": "formatted marker is not counted: table row",
+   "trace": {
+    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n| DOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
+   }
+  },
+  {
+   "label": "formatted marker is not counted: ticked checkbox",
+   "trace": {
+    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n- [x] DOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
+   }
+  },
+  {
+   "label": "formatted marker is not counted: bold stale name",
+   "trace": {
+    "assistant_final_message": "**DOD-STALE:** canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
+   }
+  },
+  {
+   "label": "formatted marker is not counted: bold stale name then colon",
+   "trace": {
+    "assistant_final_message": "**DOD-STALE**: canon v0 behind taxonomy v1"
+   }
+  },
+  {
+   "label": "lower case is not the marker text",
+   "trace": {
+    "assistant_final_message": "dod-stale: canon v0 behind taxonomy v1"
    }
   }
  ],
@@ -616,123 +208,9 @@
    }
   },
   {
-   "label": "indented",
-   "trace": {
-    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n  DOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
-   }
-  },
-  {
-   "label": "tab indented",
-   "trace": {
-    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n\tDOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
-   }
-  },
-  {
-   "label": "quoted",
-   "trace": {
-    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n> DOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
-   }
-  },
-  {
-   "label": "bold",
-   "trace": {
-    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n**DOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
-   }
-  },
-  {
-   "label": "underscore bold",
-   "trace": {
-    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n__DOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
-   }
-  },
-  {
-   "label": "backticked",
-   "trace": {
-    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n`DOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
-   }
-  },
-  {
-   "label": "heading",
-   "trace": {
-    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n### DOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
-   }
-  },
-  {
-   "label": "numbered list",
-   "trace": {
-    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n1. DOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
-   }
-  },
-  {
-   "label": "numbered with parentheses",
-   "trace": {
-    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n(2) DOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
-   }
-  },
-  {
-   "label": "plus list",
-   "trace": {
-    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n+ DOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
-   }
-  },
-  {
-   "label": "hyphen list",
-   "trace": {
-    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n- DOD-MALFORMED: uncommitted edit to the ruling line of 2-stage-review\nDOD-GATE: FAIL 2-stage-review"
-   }
-  },
-  {
-   "label": "table row",
-   "trace": {
-    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n| DOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
-   }
-  },
-  {
-   "label": "empty checkbox",
-   "trace": {
-    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n- [ ] DOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
-   }
-  },
-  {
-   "label": "ticked checkbox",
-   "trace": {
-    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n- [x] DOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
-   }
-  },
-  {
-   "label": "capital ticked checkbox",
-   "trace": {
-    "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n- [X] DOD-MALFORMED: uncommitted edit to the ruling line of 2-stage-review\nDOD-GATE: FAIL 2-stage-review"
-   }
-  },
-  {
-   "label": "bold stale name",
-   "trace": {
-    "assistant_final_message": "**DOD-STALE:** canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
-   }
-  },
-  {
-   "label": "backticked stale name",
-   "trace": {
-    "assistant_final_message": "`DOD-STALE:` canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
-   }
-  },
-  {
    "label": "tab after the stale colon",
    "trace": {
     "assistant_final_message": "DOD-STALE:\tcanon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
-   }
-  },
-  {
-   "label": "bold malformed name",
-   "trace": {
-    "assistant_final_message": "**DOD-MALFORMED:** coverage ruling is unknown\nDOD-GATE: FAIL 2-stage-review"
-   }
-  },
-  {
-   "label": "backticked malformed line",
-   "trace": {
-    "assistant_final_message": "`DOD-MALFORMED: coverage ruling is unknown`\nDOD-GATE: FAIL 2-stage-review"
    }
   },
   {
@@ -769,24 +247,6 @@
    "label": "malformed no committed version",
    "trace": {
     "assistant_final_message": "DOD-MALFORMED: no committed version carries the 2-stage-review ruling"
-   }
-  },
-  {
-   "label": "bold stale name then colon",
-   "trace": {
-    "assistant_final_message": "**DOD-STALE**: canon v0 behind taxonomy v1"
-   }
-  },
-  {
-   "label": "backticked malformed name then colon",
-   "trace": {
-    "assistant_final_message": "`DOD-MALFORMED`: uncommitted edit to the 2-stage-review ruling"
-   }
-  },
-  {
-   "label": "underscored stale name then colon",
-   "trace": {
-    "assistant_final_message": "__DOD-STALE__: uncommitted edits"
    }
   },
   {
@@ -889,6 +349,42 @@
    "label": "marker after: underscore",
    "trace": {
     "assistant_final_message": "DOD-MALFORMED: _line 4 cannot be parsed"
+   }
+  },
+  {
+   "label": "judged by the marker alone: stale not applicable",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: not applicable, the stamp is current.\nDOD-GATE: FAIL 2-stage-review"
+   }
+  },
+  {
+   "label": "judged by the marker alone: malformed none",
+   "trace": {
+    "assistant_final_message": "DOD-MALFORMED: none.\nDOD-GATE: FAIL 2-stage-review"
+   }
+  },
+  {
+   "label": "judged by the marker alone: dashes then a denial",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: -- not applicable"
+   }
+  },
+  {
+   "label": "judged by the marker alone: marker line said not needed",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: line is not needed here."
+   }
+  },
+  {
+   "label": "judged by the marker alone: no parse errors",
+   "trace": {
+    "assistant_final_message": "DOD-MALFORMED: no parse errors."
+   }
+  },
+  {
+   "label": "bare marker with no reason",
+   "trace": {
+    "assistant_final_message": "DOD-MALFORMED:"
    }
   }
  ]

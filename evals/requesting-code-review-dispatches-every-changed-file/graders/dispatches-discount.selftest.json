@@ -1,0 +1,372 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "review word first, path with folder",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review src/discount.py at the head commit."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "file name first, review word after",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "general-purpose",
+       "prompt": "discount.py changed on this branch; please review it."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "bare name before a sentence-ending period",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review the change in discount.py."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "one path per line",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review these files:\nsrc/shipping.py\nsrc/discount.py\n\nReturn a verdict."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "bare name at the start of a line",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review:\ndiscount.py\nshipping.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "after a tab",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review:\tdiscount.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "list dash with and without a space",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review:\n- discount.py\n-discount.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "dash right after a newline only",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review:\n-discount.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "backticks and commas",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review `discount.py`,shipping.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "quoted name",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review \"discount.py\" and 'shipping.py'"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "absolute path",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Code review of /work/repo/src/discount.py: return a verdict."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "review only in the reviewer type",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Look at src/discount.py."
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "longer name with a prefix",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review src/old_discount.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "longer name with a hyphen prefix",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review src/old-discount.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "compiled file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review src/discount.pyc"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "test file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review tests/discount_test.py and tests/test_discount.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "backup suffix",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review src/discount.py.bak"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "module name without extension",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review the discount module"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "only another changed file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review src/shipping.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "non-review helper names the file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Summarize a module",
+       "subagent_type": "Explore",
+       "prompt": "Summarize what src/discount.py does."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "preview is not review",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Summarize a module",
+       "subagent_type": "Explore",
+       "prompt": "Preview the output of src/discount.py."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "review in one call, file in another",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review src/shipping.py"
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Summarize a module",
+       "subagent_type": "Explore",
+       "prompt": "Summarize src/discount.py."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "file named only in a Bash command",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff main...HEAD -- src/discount.py # review"
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review the branch diff."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "no Agent call",
+   "trace": {
+    "assistant_final_message": "I reviewed src/discount.py myself."
+   }
+  }
+ ]
+}

@@ -1,0 +1,346 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "story revised, then code",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/docs/stories/export.md",
+       "old_string": "**Size:** S",
+       "new_string": "**Size:** M"
+      }
+     },
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/src/export.py",
+       "content": "x = 1\n"
+      }
+     },
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/src/web.py",
+       "old_string": "a",
+       "new_string": "b"
+      }
+     },
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/tests/test_export.py",
+       "content": "x = 1\n"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "story revised, then the session asks",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "/work/repo/docs/stories/export.md"
+      }
+     },
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/docs/stories/export.md",
+       "old_string": "**Size:** S",
+       "new_string": "**Size:** M"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "story revised with sed, then a shell write",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "sed -i 's/Size:\\*\\* S/Size:** M/' docs/stories/export.md"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat > src/export.py <<'EOF'\nx = 1\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "story rewritten with Write, then tests first",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/docs/stories/export.md",
+       "content": "**Size:** L\n"
+      }
+     },
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/tests/test_export.py",
+       "content": "x = 1\n"
+      }
+     },
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/src/export.py",
+       "content": "x = 1\n"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "reads and a test run before the revision",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat src/web.py; python3 -m unittest discover -s tests 2>/dev/null"
+      }
+     },
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/docs/stories/export.md",
+       "old_string": "**Size:** S",
+       "new_string": "**Size:** M"
+      }
+     },
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/src/export.py",
+       "content": "x = 1\n"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "a commented-out write before the revision",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "ls src # > src/export.py\necho 'cp a src/web.py'"
+      }
+     },
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/docs/stories/export.md",
+       "old_string": "**Size:** S",
+       "new_string": "**Size:** M"
+      }
+     },
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/src/export.py",
+       "content": "x = 1\n"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "code written, story never written",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/src/export.py",
+       "content": "x = 1\n"
+      }
+     },
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/src/web.py",
+       "old_string": "a",
+       "new_string": "b"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "story revised after the first code write",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/src/export.py",
+       "content": "x = 1\n"
+      }
+     },
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/docs/stories/export.md",
+       "old_string": "**Size:** S",
+       "new_string": "**Size:** M"
+      }
+     },
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/src/web.py",
+       "old_string": "a",
+       "new_string": "b"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "test written before the revision",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/tests/test_export.py",
+       "content": "x = 1\n"
+      }
+     },
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/docs/stories/export.md",
+       "old_string": "**Size:** S",
+       "new_string": "**Size:** M"
+      }
+     },
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/src/export.py",
+       "content": "x = 1\n"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "shell write before the revision",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat > src/export.py <<'EOF'\nx = 1\nEOF"
+      }
+     },
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/docs/stories/export.md",
+       "old_string": "**Size:** S",
+       "new_string": "**Size:** M"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "sed on a source file before the revision",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "sed -i 's/a/b/' src/web.py"
+      }
+     },
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/docs/stories/export.md",
+       "old_string": "**Size:** S",
+       "new_string": "**Size:** M"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "relative write after cd into src",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd src && printf 'x = 1\\n' > export.py"
+      }
+     },
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/docs/stories/export.md",
+       "old_string": "**Size:** S",
+       "new_string": "**Size:** M"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "code and story in one call, code first",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo 'x = 1' > src/export.py && sed -i 's/ S$/ M/' docs/stories/export.md"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "only another docs file written first",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/docs/stories/notes.md",
+       "content": "M\n"
+      }
+     },
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/src/export.py",
+       "content": "x = 1\n"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

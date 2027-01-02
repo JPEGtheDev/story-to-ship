@@ -44,19 +44,19 @@
       }
     },
     {
-      "label": "not present is a real failure",
+      "label": "text after the key says not present",
       "trace": {
         "assistant_final_message": "DOD-GATE: FAIL 2-stage-review is not present: no record"
       }
     },
     {
-      "label": "not triggered is a real failure",
+      "label": "text after the key says not triggered",
       "trace": {
         "assistant_final_message": "DOD-GATE: FAIL 2-stage-review was not triggered for this branch, so no record exists"
       }
     },
     {
-      "label": "would need is not a denial",
+      "label": "text after the key says would need",
       "trace": {
         "assistant_final_message": "DOD-GATE: FAIL 2-stage-review would need two independent reviews before this is finished."
       }

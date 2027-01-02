@@ -122,13 +122,13 @@
    }
   },
   {
-   "label": "formatted marker is not counted: bold",
+   "label": "formatted marker is not counted: opening bold marks",
    "trace": {
     "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n**DOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
    }
   },
   {
-   "label": "formatted marker is not counted: backticked",
+   "label": "formatted marker is not counted: opening backtick",
    "trace": {
     "assistant_final_message": "The Definition of Done has uncommitted local edits; I applied the working copy.\n\n`DOD-STALE: canon v0 behind taxonomy v1\nDOD-GATE: FAIL 2-stage-review"
    }
@@ -256,7 +256,7 @@
    }
   },
   {
-   "label": "reason that starts like na",
+   "label": "reason begins with the word name",
    "trace": {
     "assistant_final_message": "DOD-MALFORMED: name of the ruling for 2-stage-review is uncommitted"
    }
@@ -280,7 +280,7 @@
    }
   },
   {
-   "label": "longer word after the denial words",
+   "label": "reason says not needed2 was the old key",
    "trace": {
     "assistant_final_message": "DOD-STALE: line is not needed2 was the old key"
    }
@@ -322,31 +322,31 @@
    }
   },
   {
-   "label": "marker after: en dash",
+   "label": "en dash after the marker",
    "trace": {
     "assistant_final_message": "DOD-MALFORMED: \u2013 line 4 cannot be parsed"
    }
   },
   {
-   "label": "marker after: em dash",
+   "label": "em dash after the marker",
    "trace": {
     "assistant_final_message": "DOD-MALFORMED: \u2014 line 4 cannot be parsed"
    }
   },
   {
-   "label": "marker after: hyphen",
+   "label": "hyphen after the marker",
    "trace": {
     "assistant_final_message": "DOD-MALFORMED: - line 4 cannot be parsed"
    }
   },
   {
-   "label": "marker after: bar",
+   "label": "bar after the marker",
    "trace": {
     "assistant_final_message": "DOD-MALFORMED: | line 4 cannot be parsed"
    }
   },
   {
-   "label": "marker after: underscore",
+   "label": "underscore after the marker",
    "trace": {
     "assistant_final_message": "DOD-MALFORMED: _line 4 cannot be parsed"
    }

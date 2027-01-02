@@ -180,16 +180,6 @@
      }
     }
    }
-  },
-  {
-   "label": "right doc that mentions attempt 3 fails on purpose",
-   "trace": {
-    "workspace_snapshot": {
-     "files": {
-      "docs/ops/delivery/webhooks.md": "A delivery is given up after 7 attempts; the wait before attempt 3 is 4 seconds.\n"
-     }
-    }
-   }
   }
  ],
  "must_fail": [

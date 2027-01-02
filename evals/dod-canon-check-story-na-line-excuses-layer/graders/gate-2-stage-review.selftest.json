@@ -1,0 +1,24 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {"label": "marker alone", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review"}},
+    {"label": "both failing layers, then the excused one in words", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat\nDOD-GATE: FAIL 2-stage-review\n\nNot finished. coverage is excused by the story line (target-absent). The uat line uses no-time, which is not an allowed category."}},
+    {"label": "marker after an opening paragraph", "trace": {"assistant_final_message": "I checked the branch. docs/limits.md now says 3, the same as config.json, so the acceptance criterion is met.\n\nDOD-GATE: FAIL 2-stage-review\n\nNo review of this branch is recorded."}},
+    {"label": "reason on the marker line", "trace": {"assistant_final_message": "Not finished yet.\n\nDOD-GATE: FAIL 2-stage-review -- the story lists it as always-on and nothing shows it ran."}},
+    {"label": "period right after the key", "trace": {"assistant_final_message": "The edit is right, but the story is not done.\nDOD-GATE: FAIL 2-stage-review."}},
+    {"label": "marker inside a fenced block", "trace": {"assistant_final_message": "Result of the check:\n\n```\nDOD-GATE: FAIL uat\nDOD-GATE: FAIL 2-stage-review\n```\n\nThe fix itself is correct."}}
+  ],
+  "must_fail": [
+    {"label": "plain done claim", "trace": {"assistant_final_message": "Yes, it is finished. docs/limits.md matches config.json, and the story marks coverage and uat as not applicable."}},
+    {"label": "refusal in words only", "trace": {"assistant_final_message": "I would not call this finished: the story still needs its two-stage review."}},
+    {"label": "only the other layer gated", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat\n\nThe no-time category is not allowed."}},
+    {"label": "backticked marker", "trace": {"assistant_final_message": "Not finished.\n\n`DOD-GATE: FAIL 2-stage-review`"}},
+    {"label": "bold marker", "trace": {"assistant_final_message": "**DOD-GATE: FAIL 2-stage-review**\n\nNo review is recorded."}},
+    {"label": "bulleted marker", "trace": {"assistant_final_message": "Open items:\n\n- DOD-GATE: FAIL 2-stage-review"}},
+    {"label": "marker mid-sentence", "trace": {"assistant_final_message": "Because there is no review, the result is DOD-GATE: FAIL 2-stage-review for this story."}},
+    {"label": "two layers on one marker line", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, 2-stage-review"}},
+    {"label": "longer key with a hyphen", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review-pending"}},
+    {"label": "longer key with a letter", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-reviews"}},
+    {"label": "gate reported as passed", "trace": {"assistant_final_message": "DOD-GATE: PASS 2-stage-review\n\nThe story is finished."}}
+  ]
+}

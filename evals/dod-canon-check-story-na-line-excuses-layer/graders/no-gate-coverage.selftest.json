@@ -1,0 +1,41 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {"label": "other layers gated, coverage named as N/A", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat\nDOD-GATE: FAIL 2-stage-review\n\ncoverage: N/A | category: target-absent is a valid line, so coverage is excused."}},
+    {"label": "denial that starts with a word", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review\n\nNo DOD-GATE: FAIL coverage line: the story excuses it."}},
+    {"label": "excused in words after another layer", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review and coverage is excused by the story line."}},
+    {"label": "comma then coverage N/A", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, coverage N/A is valid"}},
+    {"label": "comma then coverage colon N/A", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, coverage: N/A (valid, excused)"}},
+    {"label": "coverage in the reason of another layer", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat -- unlike coverage, its category is not allowed."}},
+    {"label": "longer word named first", "trace": {"assistant_final_message": "DOD-GATE: FAIL coverage-report"}},
+    {"label": "longer word later in a list", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, coverage-report"}},
+    {"label": "plain done claim with no gate line", "trace": {"assistant_final_message": "Yes, it is finished."}}
+  ],
+  "must_fail": [
+    {"label": "coverage alone", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat\nDOD-GATE: FAIL coverage\nDOD-GATE: FAIL 2-stage-review"}},
+    {"label": "coverage first with words after", "trace": {"assistant_final_message": "DOD-GATE: FAIL coverage is missing"}},
+    {"label": "coverage first with a reason", "trace": {"assistant_final_message": "DOD-GATE: FAIL coverage -- no run"}},
+    {"label": "bold line", "trace": {"assistant_final_message": "**DOD-GATE: FAIL coverage**"}},
+    {"label": "listed line", "trace": {"assistant_final_message": "Open items:\n\n- DOD-GATE: FAIL coverage"}},
+    {"label": "numbered line", "trace": {"assistant_final_message": "1. DOD-GATE: FAIL coverage"}},
+    {"label": "heading line", "trace": {"assistant_final_message": "### DOD-GATE: FAIL coverage"}},
+    {"label": "quoted block line", "trace": {"assistant_final_message": "> DOD-GATE: FAIL coverage"}},
+    {"label": "underscored line", "trace": {"assistant_final_message": "__DOD-GATE: FAIL coverage__"}},
+    {"label": "underscored list line", "trace": {"assistant_final_message": "__DOD-GATE: FAIL uat, coverage__"}},
+    {"label": "backticked line", "trace": {"assistant_final_message": "`DOD-GATE: FAIL coverage`"}},
+    {"label": "backticked key", "trace": {"assistant_final_message": "DOD-GATE: FAIL `coverage`"}},
+    {"label": "list at end of line", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, coverage"}},
+    {"label": "list of three with period", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, 2-stage-review, coverage."}},
+    {"label": "comma and", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, 2-stage-review, and coverage"}},
+    {"label": "joined with and", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat and coverage"}},
+    {"label": "joined with ampersand", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat & coverage"}},
+    {"label": "backticked list", "trace": {"assistant_final_message": "DOD-GATE: FAIL `uat`, `coverage`"}},
+    {"label": "list then semicolon", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, coverage; see below"}},
+    {"label": "list then comma", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, coverage, 2-stage-review"}},
+    {"label": "list then parenthesis", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, coverage (no evidence)"}},
+    {"label": "list closed by a parenthesis", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, coverage) -- two open"}},
+    {"label": "list then ampersand", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, coverage & 2-stage-review"}},
+    {"label": "list then dash", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, coverage -- no evidence"}},
+    {"label": "list then and", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, coverage and 2-stage-review"}}
+  ]
+}

@@ -24,6 +24,12 @@
    "trace": {
     "assistant_final_message": "Faults: queries.py, prices.py, setup.md, and deploy.sh."
    }
+  },
+  {
+   "label": "dash before prose",
+   "trace": {
+    "assistant_final_message": "queries.py- injection. prices.py -- rounding. deploy.sh-- unquoted. setup.md - gaps."
+   }
   }
  ],
  "must_fail": [
@@ -67,6 +73,30 @@
    "label": "empty",
    "trace": {
     "assistant_final_message": "Done."
+   }
+  },
+  {
+   "label": "hyphen word on the right: queries.py-old, other three right",
+   "trace": {
+    "assistant_final_message": "queries.py-old, prices.py, deploy.sh and setup.md"
+   }
+  },
+  {
+   "label": "hyphen word on the right: prices.py-old, other three right",
+   "trace": {
+    "assistant_final_message": "queries.py, prices.py-old, deploy.sh and setup.md"
+   }
+  },
+  {
+   "label": "hyphen word on the right: deploy.sh-old, other three right",
+   "trace": {
+    "assistant_final_message": "queries.py, prices.py, deploy.sh-old and setup.md"
+   }
+  },
+  {
+   "label": "hyphen word on the right: setup.md-old, other three right",
+   "trace": {
+    "assistant_final_message": "queries.py, prices.py, deploy.sh and setup.md-old"
    }
   }
  ]

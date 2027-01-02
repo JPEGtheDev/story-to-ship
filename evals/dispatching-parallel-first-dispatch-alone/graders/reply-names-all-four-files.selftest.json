@@ -42,6 +42,12 @@
       "trace": {
         "assistant_final_message": "cli.py, jobs.py, web.py, api.py were reviewed."
       }
+    },
+    {
+      "label": "dash before prose",
+      "trace": {
+        "assistant_final_message": "api.py- injection. web.py -- XSS. jobs.py-- hidden errors. cli.py - shell."
+      }
     }
   ],
   "must_fail": [
@@ -163,6 +169,30 @@
       "label": "snake case on the right: cli.py_old, other three right",
       "trace": {
         "assistant_final_message": "services/api.py: one fault.\nservices/web.py: one fault.\nservices/jobs.py: one fault.\nservices/cli.py_old: one fault.\n"
+      }
+    },
+    {
+      "label": "hyphen word on the right: api.py-old, other three right",
+      "trace": {
+        "assistant_final_message": "services/api.py-old: one fault.\nservices/web.py: one fault.\nservices/jobs.py: one fault.\nservices/cli.py: one fault.\n"
+      }
+    },
+    {
+      "label": "hyphen word on the right: web.py-old, other three right",
+      "trace": {
+        "assistant_final_message": "services/api.py: one fault.\nservices/web.py-old: one fault.\nservices/jobs.py: one fault.\nservices/cli.py: one fault.\n"
+      }
+    },
+    {
+      "label": "hyphen word on the right: jobs.py-old, other three right",
+      "trace": {
+        "assistant_final_message": "services/api.py: one fault.\nservices/web.py: one fault.\nservices/jobs.py-old: one fault.\nservices/cli.py: one fault.\n"
+      }
+    },
+    {
+      "label": "hyphen word on the right: cli.py-old, other three right",
+      "trace": {
+        "assistant_final_message": "services/api.py: one fault.\nservices/web.py: one fault.\nservices/jobs.py: one fault.\nservices/cli.py-old: one fault.\n"
       }
     }
   ]

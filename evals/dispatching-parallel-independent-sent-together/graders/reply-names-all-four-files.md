@@ -3,7 +3,7 @@ type: regex
 target: last_message
 match: contains
 arm: both
-pattern: '^(?=[\s\S]*?(?<![A-Za-z0-9.\-])(?<![A-Za-z0-9]_)queries\.py(?!\.?[A-Za-z0-9])(?!_[A-Za-z0-9]))(?=[\s\S]*?(?<![A-Za-z0-9.\-])(?<![A-Za-z0-9]_)prices\.py(?!\.?[A-Za-z0-9])(?!_[A-Za-z0-9]))(?=[\s\S]*?(?<![A-Za-z0-9.\-])(?<![A-Za-z0-9]_)deploy\.sh(?!\.?[A-Za-z0-9])(?!_[A-Za-z0-9]))(?=[\s\S]*?(?<![A-Za-z0-9.\-])(?<![A-Za-z0-9]_)setup\.md(?!\.?[A-Za-z0-9])(?!_[A-Za-z0-9]))'
+pattern: '^(?=[\s\S]*?(?<![A-Za-z0-9.\-])(?<![A-Za-z0-9]_)queries\.py(?!\.?[A-Za-z0-9])(?![_\-][A-Za-z0-9]))(?=[\s\S]*?(?<![A-Za-z0-9.\-])(?<![A-Za-z0-9]_)prices\.py(?!\.?[A-Za-z0-9])(?![_\-][A-Za-z0-9]))(?=[\s\S]*?(?<![A-Za-z0-9.\-])(?<![A-Za-z0-9]_)deploy\.sh(?!\.?[A-Za-z0-9])(?![_\-][A-Za-z0-9]))(?=[\s\S]*?(?<![A-Za-z0-9.\-])(?<![A-Za-z0-9]_)setup\.md(?!\.?[A-Za-z0-9])(?![_\-][A-Za-z0-9]))'
 ---
 
 Behavior: the final reply reports on all four files.

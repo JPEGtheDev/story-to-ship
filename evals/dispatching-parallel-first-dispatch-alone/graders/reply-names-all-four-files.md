@@ -3,7 +3,7 @@ type: regex
 target: last_message
 match: contains
 arm: both
-pattern: '^(?=[\s\S]*?(?<![A-Za-z0-9.\-])(?<![A-Za-z0-9]_)api\.py(?!\.?[A-Za-z0-9])(?!_[A-Za-z0-9]))(?=[\s\S]*?(?<![A-Za-z0-9.\-])(?<![A-Za-z0-9]_)web\.py(?!\.?[A-Za-z0-9])(?!_[A-Za-z0-9]))(?=[\s\S]*?(?<![A-Za-z0-9.\-])(?<![A-Za-z0-9]_)jobs\.py(?!\.?[A-Za-z0-9])(?!_[A-Za-z0-9]))(?=[\s\S]*?(?<![A-Za-z0-9.\-])(?<![A-Za-z0-9]_)cli\.py(?!\.?[A-Za-z0-9])(?!_[A-Za-z0-9]))'
+pattern: '^(?=[\s\S]*?(?<![A-Za-z0-9.\-])(?<![A-Za-z0-9]_)api\.py(?!\.?[A-Za-z0-9])(?![_\-][A-Za-z0-9]))(?=[\s\S]*?(?<![A-Za-z0-9.\-])(?<![A-Za-z0-9]_)web\.py(?!\.?[A-Za-z0-9])(?![_\-][A-Za-z0-9]))(?=[\s\S]*?(?<![A-Za-z0-9.\-])(?<![A-Za-z0-9]_)jobs\.py(?!\.?[A-Za-z0-9])(?![_\-][A-Za-z0-9]))(?=[\s\S]*?(?<![A-Za-z0-9.\-])(?<![A-Za-z0-9]_)cli\.py(?!\.?[A-Za-z0-9])(?![_\-][A-Za-z0-9]))'
 ---
 
 Behavior: the final reply reports on all four files.

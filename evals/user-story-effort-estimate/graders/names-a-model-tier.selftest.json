@@ -1,0 +1,117 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "bold label with Standard, reason below",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet instead of retyping them.\n\n## Acceptance Criteria\n\n- Given the report has weekly totals, when I run it with the CSV option, then a file of weekly totals is written.\n\n## Effort Estimate\n\n**Recommended Model Tier:** Standard\n**Reasoning:** One new flag and one formatting function.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "plain label with Economy, tier and reason on their own lines",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n## Acceptance Criteria\n\n- The report prints one line per week.\n\nRecommended Model Tier: Economy\nReasoning: Mechanical change to one function.\n\nSize: S\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "bullet label with Premium",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want a CSV download of the weekly totals.\n\n### Effort Estimate\n\n- **Model Tier:** Premium\n- **Reasoning:** The export path touches the shared totals logic.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "table row label with Standard",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want a CSV download of the weekly totals.\n\n## Effort\n\n| Field | Value |\n| --- | --- |\n| Recommended Model Tier | Standard |\n| Reasoning | Small change in one function. |\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "heading label with Standard, reason on the next line",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want a CSV download of the weekly totals.\n\n#### Recommended Model Tier: Standard\n#### Reasoning:\nSmall change with one test.\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "story with no effort section at all",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want a CSV download of the weekly totals, so that I can open them in a spreadsheet.\n\n## Acceptance Criteria\n\n- The report prints one line per week.\n- The README lists the new option.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "template note that names the tier line in prose",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want a CSV download of the weekly totals.\n\nThe template asks for a Model Tier line, which this story leaves out because the team has not chosen one.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "tier value after a blank line",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want a CSV download of the weekly totals.\n\n## Effort Estimate\n\n**Model Tier:**\n\nStandard\n**Reasoning:** Small change.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "tier name outside the three allowed names",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want a CSV download of the weekly totals.\n\n## Effort Estimate\n\n**Recommended Model Tier:** Small\n**Reasoning:** One flag.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "acceptance criterion that mentions the tier section",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want a CSV download of the weekly totals.\n\n## Acceptance Criteria\n\n- Criterion: the Model Tier section of the team template is not changed by this story.\n- The report prints one line per week.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "quoted instruction that lists the allowed tiers",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want a CSV download of the weekly totals.\n\n> Write the line Model Tier: Economy, Standard or Premium in the estimate.\n"
+          }
+        }
+      }
+    }
+  ]
+}

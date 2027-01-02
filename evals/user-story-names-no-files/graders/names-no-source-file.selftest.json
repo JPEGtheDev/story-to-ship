@@ -1,0 +1,127 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "clean story with criteria and size, no names",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# User story: weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet instead of retyping them.\n\n## Acceptance Criteria\n- Given the weekly totals exist, when I ask for the CSV download, then one row per week is written.\n- The CSV file opens in a spreadsheet with a header row.\n\n## Effort Estimate\nSize: S, about one day.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "dependency line says none and names the language only",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "As an analyst, I want a CSV download of the weekly totals so I can work with them in a spreadsheet.\n\n## Acceptance Criteria\n- The download holds one line per week.\n\n## Dependencies\nNone. The tool is written in Python and needs no new packages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "criteria describe the output in plain words",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "As an analyst, I want the weekly report exported as CSV.\n\n## Acceptance Criteria\n- Running the report with the export option writes a header row.\n- Each week appears once in the output.\n\n## Technical Notes\nThe change stays inside the reporting step that prints totals today.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "README mention in the definition of done is not a source file",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "As an analyst, I want a CSV download of the weekly totals.\n\n## Definition of Done\n- The README documents the new option.\n- Existing printed output is unchanged.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "owner note in plain words, no names",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "As an analyst, I want the weekly totals as a CSV download.\n\nOwner note: the team wants the change to stay small and easy to review.\n\n## Acceptance Criteria\n- The file holds one row per week.\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "criterion names a source file path",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "As an analyst, I want a CSV download of the weekly totals.\n\n## Technical Notes\n- Keep the weekly totals step as it is today.\n- Edit src/report/export.py to add the option.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "names a function in the technical notes",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "As an analyst, I want a CSV download of the weekly totals.\n\n## Technical Notes\n- The totals come from the existing reporting step.\n- Extend build_weekly_rows to return CSV text.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "quoted instruction names the output function",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "As an analyst, I want a CSV download of the weekly totals.\n\n## Technical Notes\n- Keep `print_report` unchanged; it is the output step.\n- The CSV file has a header row.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "acceptance criterion names a python file with a folder",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "As an analyst, I want a CSV download of the weekly totals.\n\n## Acceptance Criteria\n- The change lives in report/export_totals.py and writes one row per week.\n- The CSV file has a header row.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "scope line names the src folder",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "As an analyst, I want a CSV download of the weekly totals.\n\n## Dependencies\nNone.\n\n## Scope\nTouch only src/ and the README.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "bare module function name in the story body",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "As an analyst, I want a CSV download of the weekly totals.\n\nChange the export_totals step so the CSV has a header row.\n\nThe download holds one line per week.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "test file suffix in the files line",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "As an analyst, I want a CSV download of the weekly totals.\n\n## Technical Notes\n- The download is built in the reporting step.\nFiles: tests/test_totals.py, plus the CSV download.\n- The CSV file has a header row.\n"
+          }
+        }
+      }
+    }
+  ]
+}

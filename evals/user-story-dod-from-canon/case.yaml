@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: user-story-dod-from-canon
+context:
+  scaffold_script: scaffold.sh

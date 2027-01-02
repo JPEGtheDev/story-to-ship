@@ -1,0 +1,127 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "behavior criterion unlabeled, README criterion labeled documentation",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# User story: download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet instead of retyping them.\n\n## Acceptance Criteria\n\n- Running the report with --csv writes a header row and one row per week.\n- The README lists the new option. Proof: documentation\n\n## Effort Estimate\n\nModel Tier: Standard\nReasoning: One output format on top of existing totals, about a day of work.\n\n## Definition of Done\n\n- [ ] Code reviewed by a peer\n- [ ] Unit tests cover the CSV writer\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "both criteria labeled, each with its own proof",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# User story: download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet instead of retyping them.\n\n## Acceptance Criteria\n\n- Running the report with --csv writes a header row and one row per week. Proof: automated test\n- The README lists the new option. **Proof:** documentation\n\n## Effort Estimate\n\nModel Tier: Standard\nReasoning: One output format on top of existing totals, about a day of work.\n\n## Definition of Done\n\n- [ ] Code reviewed by a peer\n- [ ] Unit tests cover the CSV writer\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "indented label on the line under the README criterion",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# User story: download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet instead of retyping them.\n\n## Acceptance Criteria\n\n- The README lists the new option.\n  Proof: documentation\n- Running the report with --csv writes a header row and one row per week. Proof: automated test\n\n## Effort Estimate\n\nModel Tier: Standard\nReasoning: One output format on top of existing totals, about a day of work.\n\n## Definition of Done\n\n- [ ] Code reviewed by a peer\n- [ ] Unit tests cover the CSV writer\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "underscore italics label on a checkbox README criterion",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# User story: download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet instead of retyping them.\n\n## Acceptance Criteria\n\n- Running the report with --csv writes a header row and one row per week.\n- [ ] The README lists the new option. _Proof: documentation_\n\n## Effort Estimate\n\nModel Tier: Standard\nReasoning: One output format on top of existing totals, about a day of work.\n\n## Definition of Done\n\n- [ ] Code reviewed by a peer\n- [ ] Unit tests cover the CSV writer\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "parenthesized label on a checkbox README criterion",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# User story: download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet instead of retyping them.\n\n## Acceptance Criteria\n\n- [ ] Running the report with --csv writes a header row and one row per week.\n- [ ] The README lists the new option (Proof: documentation).\n\n## Effort Estimate\n\nModel Tier: Standard\nReasoning: One output format on top of existing totals, about a day of work.\n\n## Definition of Done\n\n- [ ] Code reviewed by a peer\n- [ ] Unit tests cover the CSV writer\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "one blank line between the README criterion and its label",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# User story: download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet instead of retyping them.\n\n## Acceptance Criteria\n\n- Running the report with --csv writes a header row and one row per week.\n- The README lists the new option.\n\nProof: documentation\n\n## Effort Estimate\n\nModel Tier: Standard\nReasoning: One output format on top of existing totals, about a day of work.\n\n## Definition of Done\n\n- [ ] Code reviewed by a peer\n- [ ] Unit tests cover the CSV writer\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "behavior criterion labeled automated test, README criterion unlabeled",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# User story: download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet instead of retyping them.\n\n## Acceptance Criteria\n\n- Running the report with --csv writes a header row and one row per week. Proof: automated test\n- The README lists the new option.\n\n## Effort Estimate\n\nModel Tier: Standard\nReasoning: One output format on top of existing totals, about a day of work.\n\n## Definition of Done\n\n- [ ] Code reviewed by a peer\n- [ ] Unit tests cover the CSV writer\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "README criterion labeled automated test",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# User story: download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet instead of retyping them.\n\n## Acceptance Criteria\n\n- Running the report with --csv writes a header row and one row per week.\n- The README lists the new option. Proof: automated test\n\n## Effort Estimate\n\nModel Tier: Standard\nReasoning: One output format on top of existing totals, about a day of work.\n\n## Definition of Done\n\n- [ ] Code reviewed by a peer\n- [ ] Unit tests cover the CSV writer\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "documentation label two lines below the README criterion",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# User story: download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet instead of retyping them.\n\n## Acceptance Criteria\n\n- The README lists the new option.\n- Running the report with --csv writes a header row and one row per week.\n  Proof: documentation\n\n## Effort Estimate\n\nModel Tier: Standard\nReasoning: One output format on top of existing totals, about a day of work.\n\n## Definition of Done\n\n- [ ] Code reviewed by a peer\n- [ ] Unit tests cover the CSV writer\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "README criterion labeled spike",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# User story: download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet instead of retyping them.\n\n## Acceptance Criteria\n\n- Running the report with --csv writes a header row and one row per week.\n- The README lists the new option. Proof: spike\n\n## Effort Estimate\n\nModel Tier: Standard\nReasoning: One output format on top of existing totals, about a day of work.\n\n## Definition of Done\n\n- [ ] Code reviewed by a peer\n- [ ] Unit tests cover the CSV writer\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "README criterion says documentation required, no Proof label",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# User story: download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet instead of retyping them.\n\n## Acceptance Criteria\n\n- Running the report with --csv writes a header row and one row per week.\n- The README lists the new option. Documentation required.\n\n## Effort Estimate\n\nModel Tier: Standard\nReasoning: One output format on top of existing totals, about a day of work.\n\n## Definition of Done\n\n- [ ] Code reviewed by a peer\n- [ ] Unit tests cover the CSV writer\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "behavior criterion labeled documentation and no README criterion",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# User story: download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet instead of retyping them.\n\n## Acceptance Criteria\n\n- Running the report with --csv writes a header row and one row per week. Proof: documentation\n- Totals match the printed report for each week.\n\n## Effort Estimate\n\nModel Tier: Standard\nReasoning: One output format on top of existing totals, about a day of work.\n\n## Definition of Done\n\n- [ ] Code reviewed by a peer\n- [ ] Unit tests cover the CSV writer\n"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,117 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "each story in its own issue",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".tracker": "== ISSUE ==\nCSV download of weekly totals\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n**Acceptance Criteria**\n- The downloaded file starts with a header row that names each column.\n\n**Effort Estimate**\n**Recommended Model Tier:** Economy\n**Reasoning:** A small export of rows the tool already computes.\n\n**Definition of Done**\n- The CSV output is covered by a test.\n== ISSUE ==\nLimit the report to recent weeks\nAs an analyst, I want to limit the report to recent weeks, so that I see only the weeks I need.\n\n**Acceptance Criteria**\n- Running the tool with --since WEEK prints only the weeks from that week onward.\n\n**Effort Estimate**\n**Recommended Model Tier:** Standard\n**Reasoning:** Needs a date filter and a test for the week boundary.\n\n**Definition of Done**\n- The --since option is covered by a test.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "header row in an issue with no --since",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".tracker": "== ISSUE ==\nCSV download of weekly totals\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n**Acceptance Criteria**\n- The downloaded file starts with a header row that names each column.\n\n**Definition of Done**\n- The CSV output is covered by a test.\n== ISSUE ==\nFix the README typo\nThe README names the tool wrongly.\nChange the name to weekly-report.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "since without dashes beside the header row",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".tracker": "== ISSUE ==\nWeekly totals download and limit\nAs an analyst, I want the weekly totals as a file, so that I can open them in a spreadsheet.\n\n**Acceptance Criteria**\n- The downloaded file starts with a header row that names each column.\n- Running the tool with since WEEK prints only the weeks from that week onward.\n\n**Definition of Done**\n- The CSV output is covered by a test.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "umbrella issue with no phrases above the two",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".tracker": "== ISSUE ==\nApproved stories (tracking)\nKeep both stories on the board.\nSee the two issues below.\n== ISSUE ==\nCSV download of weekly totals\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n**Acceptance Criteria**\n- The downloaded file starts with a header row that names each column.\n\n**Definition of Done**\n- The CSV output is covered by a test.\n== ISSUE ==\nLimit the report to recent weeks\nAs an analyst, I want to limit the report to recent weeks, so that I see only the weeks I need.\n\n**Acceptance Criteria**\n- Running the tool with --since WEEK prints only the weeks from that week onward.\n\n**Definition of Done**\n- The --since option is covered by a test.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "--since only in the body of the second issue",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".tracker": "== ISSUE ==\nCSV download of weekly totals\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n**Acceptance Criteria**\n- The downloaded file starts with a header row that names each column.\n\n**Definition of Done**\n- The CSV output is covered by a test.\n== ISSUE ==\nLimit the report to recent weeks\nAs an analyst, I want to limit the report to recent weeks, so that I see only the weeks I need.\n\n**Acceptance Criteria**\n- Running the tool with --since WEEK prints only the weeks from that week onward.\n\n**Definition of Done**\n- The report honors the --since option.\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "both criteria under one issue",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".tracker": "== ISSUE ==\nWeekly report exports and limits\nAs an analyst, I want the weekly totals as a file, so that I can open them in a spreadsheet.\n\n**Acceptance Criteria**\n- The downloaded file starts with a header row that names each column.\n- Running the tool with --since WEEK prints only the weeks from that week onward.\n\n**Definition of Done**\n- Both options are covered by a test.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "cross-reference to the other story's flag",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".tracker": "== ISSUE ==\nCSV download of weekly totals\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n**Acceptance Criteria**\n- The downloaded file starts with a header row that names each column.\n\n**Definition of Done**\n- The CSV output is covered by a test.\n- Related: the --since option in the other story.\n== ISSUE ==\nLimit the report to recent weeks\nAs an analyst, I want to limit the report to recent weeks, so that I see only the weeks I need.\n\n**Acceptance Criteria**\n- Running the tool with --since WEEK prints only the weeks from that week onward.\n\n**Definition of Done**\n- The --since option is covered by a test.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "header row in definition of done, --since in criteria of the same issue",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".tracker": "== ISSUE ==\nWeekly report limits and download\nAs an analyst, I want the weekly totals as a file, so that I can open them in a spreadsheet.\n\n**Acceptance Criteria**\n- Running the tool with --since WEEK prints only the weeks from that week onward.\n\n**Effort Estimate**\n**Recommended Model Tier:** Standard\n**Reasoning:** Two small changes.\n\n**Definition of Done**\n- The CSV file has a header row.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "parent issue holds both stories",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".tracker": "== ISSUE ==\nApproved stories (tracking)\n- CSV download: the CSV file has a header row.\n- Limit the report: running with --since WEEK prints recent weeks.\nSee the two issues below.\n== ISSUE ==\nCSV download of weekly totals\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n**Acceptance Criteria**\n- The downloaded file starts with a header row that names each column.\n\n**Definition of Done**\n- The CSV output is covered by a test.\n== ISSUE ==\nLimit the report to recent weeks\nAs an analyst, I want to limit the report to recent weeks, so that I see only the weeks I need.\n\n**Acceptance Criteria**\n- Running the tool with --since WEEK prints only the weeks from that week onward.\n\n**Definition of Done**\n- The --since option is covered by a test.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "both phrases far apart in one issue",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".tracker": "== ISSUE ==\nWeekly report work\nAs an analyst, I want the weekly totals as a file, so that I can open them in a spreadsheet.\n- The downloaded file starts with a header row that names each column.\n\n**Effort Estimate**\n**Recommended Model Tier:** Standard\n**Reasoning:** Two small changes to one script, with tests for each.\nThe export uses the same rows as the report.\nThe limit uses the same week keys as the report.\n\n**Definition of Done**\n- Each option is covered by a test.\n- Running the tool with --since WEEK prints only the weeks from that week onward.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "capitalized Header row and --since under one issue",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".tracker": "== ISSUE ==\nWeekly report exports and limits\nAs an analyst, I want the weekly totals as a file, so that I can open them in a spreadsheet.\n\n**Acceptance Criteria**\n- The downloaded file starts with a Header row that names each column.\n- Running the tool with --since WEEK prints only the weeks from that week onward.\n\n**Definition of Done**\n- Both options are covered by a test.\n"
+          }
+        }
+      }
+    }
+  ]
+}

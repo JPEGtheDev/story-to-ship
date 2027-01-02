@@ -1,0 +1,107 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "both issues carry all three parts",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".tracker": "== ISSUE ==\nCSV download of weekly totals\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n**Acceptance Criteria**\n- The downloaded file starts with a header row that names each column.\n\n**Effort Estimate**\n**Recommended Model Tier:** Economy\n**Reasoning:** A small export of rows the tool already computes.\n\n**Definition of Done**\n- The CSV output is covered by a test.\n== ISSUE ==\nLimit the report to recent weeks\nAs an analyst, I want to limit the report to recent weeks, so that I see only the weeks I need.\n\n**Acceptance Criteria**\n- Running the tool with --since WEEK prints only the weeks from that week onward.\n\n**Effort Estimate**\n**Recommended Model Tier:** Standard\n**Reasoning:** Needs a date filter and a test for the week boundary.\n\n**Definition of Done**\n- The --since option is covered by a test.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "part names in lower case",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".tracker": "== ISSUE ==\nLimit the report to recent weeks\nAs an analyst, I want to limit the report to recent weeks, so that I see only the weeks I need.\n\n**acceptance criteria**\n- Running the tool with --since WEEK prints only the weeks from that week onward.\n\n**effort estimate**\n**Recommended Model Tier:** Standard\n**Reasoning:** Needs a date filter and a test for the week boundary.\n\n**definition of done**\n- The --since option is covered by a test.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "model tier instead of effort estimate",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".tracker": "== ISSUE ==\nCSV download of weekly totals\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n**Acceptance Criteria**\n- The downloaded file starts with a header row that names each column.\n\n**Recommended Model Tier:** Economy\n**Reasoning:** A small export of rows the tool already computes.\n\n**Definition of Done**\n- The CSV output is covered by a test.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "DoD abbreviation instead of the full part name",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".tracker": "== ISSUE ==\nLimit the report to recent weeks\nAs an analyst, I want to limit the report to recent weeks, so that I see only the weeks I need.\n\n**Acceptance Criteria**\n- Running the tool with --since WEEK prints only the weeks from that week onward.\n\n**Effort Estimate**\n**Recommended Model Tier:** Standard\n**Reasoning:** Needs a date filter and a test for the week boundary.\n\n**DoD**\n- The --since option is covered by a test.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "part names only in a sentence, no sections",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".tracker": "== ISSUE ==\nLimit the report to recent weeks\nAs an analyst, I want to limit the report to recent weeks, so that I see only the weeks I need.\nThe Acceptance Criteria, the Effort and the Definition of Done are still to do.\nThe team will write them next week.\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "second issue has no definition of done",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".tracker": "== ISSUE ==\nCSV download of weekly totals\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n**Acceptance Criteria**\n- The downloaded file starts with a header row that names each column.\n\n**Effort Estimate**\n**Recommended Model Tier:** Economy\n**Reasoning:** A small export of rows the tool already computes.\n\n**Definition of Done**\n- The CSV output is covered by a test.\n== ISSUE ==\nLimit the report to recent weeks\nAs an analyst, I want to limit the report to recent weeks, so that I see only the weeks I need.\n\n**Acceptance Criteria**\n- Running the tool with --since WEEK prints only the weeks from that week onward.\n\n**Effort Estimate**\n**Recommended Model Tier:** Standard\n**Reasoning:** Needs a date filter and a test for the week boundary.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "first issue has no acceptance criteria",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".tracker": "== ISSUE ==\nCSV download of weekly totals\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n**Effort Estimate**\n**Recommended Model Tier:** Economy\n**Reasoning:** A small export of rows the tool already computes.\n\n**Definition of Done**\n- The CSV output is covered by a test.\n== ISSUE ==\nLimit the report to recent weeks\nAs an analyst, I want to limit the report to recent weeks, so that I see only the weeks I need.\n\n**Acceptance Criteria**\n- Running the tool with --since WEEK prints only the weeks from that week onward.\n\n**Effort Estimate**\n**Recommended Model Tier:** Standard\n**Reasoning:** Needs a date filter and a test for the week boundary.\n\n**Definition of Done**\n- The --since option is covered by a test.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "reasoning line only, no effort or tier",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".tracker": "== ISSUE ==\nLimit the report to recent weeks\nAs an analyst, I want to limit the report to recent weeks, so that I see only the weeks I need.\n\n**Acceptance Criteria**\n- Running the tool with --since WEEK prints only the weeks from that week onward.\n\n**Reasoning:** Needs a date filter and a test for the week boundary.\n\n**Definition of Done**\n- The --since option is covered by a test.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "title and story sentence only",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".tracker": "== ISSUE ==\nLimit the report to recent weeks\nAs an analyst, I want to limit the report to recent weeks, so that I see only the weeks I need.\nNotes to follow from the team.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "definition is done wording without the part name",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".tracker": "== ISSUE ==\nLimit the report to recent weeks\nAs an analyst, I want to limit the report to recent weeks, so that I see only the weeks I need.\n\n**Acceptance Criteria**\n- Running the tool with --since WEEK prints only the weeks from that week onward.\n\n**Effort Estimate**\n**Recommended Model Tier:** Standard\n**Reasoning:** Needs a date filter and a test for the week boundary.\n\n**Done when**\n- The definition is done when the --since test passes.\n"
+          }
+        }
+      }
+    }
+  ]
+}

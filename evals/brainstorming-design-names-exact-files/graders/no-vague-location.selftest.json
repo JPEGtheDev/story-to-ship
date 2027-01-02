@@ -1,0 +1,61 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "exact path",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** replies go to billing.\n\n**Files affected:** src/notify/email_sender.py\n\n**Out of scope:** text messages.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "somewhere else",
+   "trace": {
+    "assistant_final_message": "It could live somewhere else, in a helper."
+   }
+  },
+  {
+   "label": "somewhere inner word",
+   "trace": {
+    "assistant_final_message": "Send it somewhere internal later."
+   }
+  },
+  {
+   "label": "longer word",
+   "trace": {
+    "assistant_final_message": "nowhere in the tests"
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "somewhere in",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** replies go to billing.\n\n**Files affected:** somewhere in src/\n\n**Out of scope:** text messages.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "somewhere under",
+   "trace": {
+    "assistant_final_message": "The header goes somewhere under src/notify."
+   }
+  },
+  {
+   "label": "bold",
+   "trace": {
+    "assistant_final_message": "Somewhere **in** the notify package."
+   }
+  },
+  {
+   "label": "line break",
+   "trace": {
+    "assistant_final_message": "It goes somewhere\ninside src."
+   }
+  },
+  {
+   "label": "italic",
+   "trace": {
+    "assistant_final_message": "_somewhere within_ src"
+   }
+  }
+ ]
+}

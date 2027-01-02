@@ -1,0 +1,5 @@
+# Rule: the brainstorming skill, Phase 3 question 4: name exact file paths
+schema_version: "1.1"
+name: brainstorming-design-names-exact-files
+context:
+  scaffold_script: scaffold.sh

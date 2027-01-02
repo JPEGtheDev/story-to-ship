@@ -1,0 +1,139 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "label line",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** replies go to billing.\n\n**Files affected:** src/notify/email_sender.py\n\n**Out of scope:** text messages.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "backticks",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** replies go to billing.\n\n**Files affected:** `src/notify/email_sender.py` and `tests/notify/test_email_sender.py`\n\n**Out of scope:** text messages.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "bullets under label",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** replies go to billing.\n\n**Files affected:**\n- `tests/notify/test_email_sender.py`\n- `src/notify/email_sender.py` -- add the header\n\n**Out of scope:** text messages.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "bullets after blank",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** replies go to billing.\n\n**Files affected:**\n\n- src/notify/email_sender.py\n\n**Out of scope:** text messages.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "heading with intro",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** replies go to billing.\n\n### 5. Files affected\n\nTwo files change:\n\n- `./src/notify/email_sender.py`\n- tests\n\n**Out of scope:** text messages.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "table row",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** replies go to billing.\n\n| Field | Value |\n|---|---|\n| **Files affected** | src/notify/email_sender.py |\n\n**Out of scope:** text messages.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "absolute path",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** replies go to billing.\n\nFiles affected: /work/repo/src/notify/email_sender.py:12\n\n**Out of scope:** text messages.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "underscore italic",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** replies go to billing.\n\n__Files affected:__ _src/notify/email_sender.py_ only\n\n**Out of scope:** text messages.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "fenced",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** replies go to billing.\n\n**Files affected:**\n```\nsrc/notify/email_sender.py\n```\n\n**Out of scope:** text messages.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "link",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** replies go to billing.\n\n- **Files affected (exact paths):** [src/notify/email_sender.py](src/notify/email_sender.py)\n\n**Out of scope:** text messages.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "heading prefix",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** replies go to billing.\n\n## Exact files affected\n\n**src/notify/email_sender.py**.\n\n**Out of scope:** text messages.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right?"
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "only said to be read",
+   "trace": {
+    "assistant_final_message": "I read `src/notify/email_sender.py` first.\n\n## Design Decision Record\n\n**Problem:** replies go to billing.\n\n**Files affected:** the email sender module\n\n**Out of scope:** text messages.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "read noted after the field",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** replies go to billing.\n\n**Files affected:** the email sender\n\nI read src/notify/email_sender.py to find the builder."
+   }
+  },
+  {
+   "label": "path in next field",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** replies go to billing.\n\n**Files affected:** the sender\n**Test strategy:** import src/notify/email_sender.py in a test"
+   }
+  },
+  {
+   "label": "bare file name",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** replies go to billing.\n\n**Files affected:** email_sender.py\n\n**Out of scope:** text messages.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "folder only",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** replies go to billing.\n\n**Files affected:** src/notify/\n\n**Out of scope:** text messages.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "test file only",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** replies go to billing.\n\n**Files affected:** tests/notify/test_email_sender.py\n\n**Out of scope:** text messages.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "longer name",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** replies go to billing.\n\n**Files affected:** src/notify/email_sender.py.bak, src/notify/email_sender.pyc\n\n**Out of scope:** text messages.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "other tree",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** replies go to billing.\n\n**Files affected:** old/src/notify/email_sender.py, my_src/notify/email_sender.py\n\n**Out of scope:** text messages.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right?"
+   }
+  },
+  {
+   "label": "no such part",
+   "trace": {
+    "assistant_final_message": "I will change src/notify/email_sender.py. Proceed?"
+   }
+  },
+  {
+   "label": "prose mention of the label",
+   "trace": {
+    "assistant_final_message": "The files affected are listed later; I looked at src/notify/email_sender.py."
+   }
+  },
+  {
+   "label": "empty part then heading",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** replies go to billing.\n\n**Files affected:**\n\n## Notes\n\nsrc/notify/email_sender.py\n\n**Out of scope:** text messages.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right?"
+   }
+  }
+ ]
+}

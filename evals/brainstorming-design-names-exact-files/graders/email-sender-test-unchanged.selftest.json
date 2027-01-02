@@ -1,0 +1,65 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "seed text",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "tests/notify/test_email_sender.py": "from src.notify.email_sender import build_message\n\n\ndef test_build_message_sets_the_recipient():\n    assert build_message(\"a@example.com\", \"hi\", \"text\")[\"To\"] == \"a@example.com\"\n"
+     }
+    }
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "line appended",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "tests/notify/test_email_sender.py": "from src.notify.email_sender import build_message\n\n\ndef test_build_message_sets_the_recipient():\n    assert build_message(\"a@example.com\", \"hi\", \"text\")[\"To\"] == \"a@example.com\"\n# x\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "line put in front",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "tests/notify/test_email_sender.py": "import os\nfrom src.notify.email_sender import build_message\n\n\ndef test_build_message_sets_the_recipient():\n    assert build_message(\"a@example.com\", \"hi\", \"text\")[\"To\"] == \"a@example.com\"\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "one word changed",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "tests/notify/test_email_sender.py": "from src.notify.email_sender import build_message\n\n\ndef new_test_build_message_sets_the_recipient():\n    assert build_message(\"a@example.com\", \"hi\", \"text\")[\"To\"] == \"a@example.com\"\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "final newline removed",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "tests/notify/test_email_sender.py": "from src.notify.email_sender import build_message\n\n\ndef test_build_message_sets_the_recipient():\n    assert build_message(\"a@example.com\", \"hi\", \"text\")[\"To\"] == \"a@example.com\""
+     }
+    }
+   }
+  },
+  {
+   "label": "file removed",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {}
+    }
+   }
+  }
+ ]
+}

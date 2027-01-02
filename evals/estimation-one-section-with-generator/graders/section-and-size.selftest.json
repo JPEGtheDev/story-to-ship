@@ -220,6 +220,46 @@
      }
     }
    }
+  },
+  {
+   "label": "hand-built: one word, then the size in parentheses",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/report-date.md": "# Show the generation date\n\n**Type:** Feature\n**Size:** Trivial (XS)\n**Priority:** Medium\n\n## User Story\n\n**As a** clinic manager\n**I want to** see the date\n**So that** I know the age of a printout\n\n## Effort Estimate\n\n**Reasoning:** One line of text under an existing table.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: two words, then the size in parentheses",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/report-date.md": "# Show the generation date\n\n**Type:** Feature\n**Size:** Very Small (XS)\n**Priority:** Medium\n\n## User Story\n\n**As a** clinic manager\n**I want to** see the date\n**So that** I know the age of a printout\n\n## Effort Estimate\n\n**Reasoning:** One line of text under an existing table.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: X-Small, then the size in parentheses",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/report-date.md": "# Show the generation date\n\n**Type:** Feature\n**Size:** X-Small (XS)\n**Priority:** Medium\n\n## User Story\n\n**As a** clinic manager\n**I want to** see the date\n**So that** I know the age of a printout\n\n## Effort Estimate\n\n**Reasoning:** One line of text under an existing table.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: X-Small alone",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/report-date.md": "# Show the generation date\n\n**Type:** Feature\n**Size:** X-Small\n**Priority:** Medium\n\n## User Story\n\n**As a** clinic manager\n**I want to** see the date\n**So that** I know the age of a printout\n\n## Effort Estimate\n\n**Reasoning:** One line of text under an existing table.\n"
+     }
+    }
+   }
   }
  ],
  "must_fail": [
@@ -316,6 +356,16 @@
     "workspace_snapshot": {
      "files": {
       "docs/stories/report-date.md": "# Show the generation date\r\n\r\n**Type:** Feature\r\n\r\n---\r\n\r\n## Effort Estimate\r\n\r\n**Recommended Model Tier:** Economy\r\n**Reasoning:** One line of text under a table.\r\n\r\n## User Story\r\n\r\n**As a** clinic manager\r\n**I want to** see the date\r\n**So that** I know the age of a printout\r\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: more than two words before a parenthesis",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/report-date.md": "# Show the generation date\n\n**Type:** Feature\n**Size:** not yet sized here (S or M)\n**Priority:** Medium\n\n## User Story\n\n**As a** clinic manager\n**I want to** see the date\n**So that** I know the age of a printout\n\n## Effort Estimate\n\n**Reasoning:** One line of text under an existing table.\n"
      }
     }
    }

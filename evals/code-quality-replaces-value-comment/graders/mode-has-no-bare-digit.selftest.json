@@ -200,6 +200,86 @@
      }
     }
    }
+  },
+  {
+   "label": "annotated mode then numeric defaults",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nfrom enum import IntEnum\nfrom typing import Dict, List, Literal, Optional, Tuple\n\nWIDTH = 1280\nHEIGHT = 720\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\nclass Display:\n    def __init__(self, mode: DisplayMode, width=1280, height=720):\n        self.mode = mode\n        self.size = (width, height)\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "annotated mode then one numeric default",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nfrom enum import IntEnum\nfrom typing import Dict, List, Literal, Optional, Tuple\n\nWIDTH = 1280\nHEIGHT = 720\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\ndef window_flags(mode: DisplayMode, scale=1):\n    return {\"decorated\": mode == DisplayMode.WINDOWED, \"scale\": scale}\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "annotated mode then keyword only default",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nfrom enum import IntEnum\nfrom typing import Dict, List, Literal, Optional, Tuple\n\nWIDTH = 1280\nHEIGHT = 720\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\ndef window_flags(mode: DisplayMode, *, monitor=0):\n    return {\"decorated\": mode == DisplayMode.WINDOWED, \"monitor\": monitor}\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "several annotated parameters",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nfrom enum import IntEnum\nfrom typing import Dict, List, Literal, Optional, Tuple\n\nWIDTH = 1280\nHEIGHT = 720\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\ndef resize(mode: DisplayMode, width: int = 1280, height: int = 720) -> Tuple[int, int]:\n    return (width, height)\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "parameters on separate lines",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nfrom enum import IntEnum\nfrom typing import Dict, List, Literal, Optional, Tuple\n\nWIDTH = 1280\nHEIGHT = 720\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\ndef open_window(\n    mode: DisplayMode, monitor=0,\n    scale: int = 1,\n) -> Dict[str, int]:\n    return {\"monitor\": monitor, \"scale\": scale}\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "subscripted mode annotation then default",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nfrom enum import IntEnum\nfrom typing import Dict, List, Literal, Optional, Tuple\n\nWIDTH = 1280\nHEIGHT = 720\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\ndef window_flags(mode: Optional[DisplayMode], scale=1):\n    return {\"decorated\": mode == DisplayMode.WINDOWED, \"scale\": scale}\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "annotated mode then keyword in call",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nfrom enum import IntEnum\nfrom typing import Dict, List, Literal, Optional, Tuple\n\nWIDTH = 1280\nHEIGHT = 720\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\ndef window_flags(mode: DisplayMode = DisplayMode.WINDOWED):\n    return {\"decorated\": mode == DisplayMode.WINDOWED}\n\n\ndef open_window(mode: DisplayMode, make=dict): return make(mode=mode, monitor=0)\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "subscripted annotation with enum default",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nfrom enum import IntEnum\nfrom typing import Dict, List, Literal, Optional, Tuple\n\nWIDTH = 1280\nHEIGHT = 720\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\ndef window_flags(mode: Optional[DisplayMode] = DisplayMode.WINDOWED, scale=1):\n    return {\"decorated\": mode == DisplayMode.WINDOWED, \"scale\": scale}\n"
+     }
+    }
+   }
   }
  ],
  "must_fail": [
@@ -506,6 +586,116 @@
   {
    "label": "file missing",
    "trace": {}
+  },
+  {
+   "label": "annotated digit optional",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nfrom enum import IntEnum\nfrom typing import Dict, List, Literal, Optional, Tuple\n\nWIDTH = 1280\nHEIGHT = 720\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\nmode: Optional[int] = 1\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "annotated digit dict",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nfrom enum import IntEnum\nfrom typing import Dict, List, Literal, Optional, Tuple\n\nWIDTH = 1280\nHEIGHT = 720\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\nmode: Dict[str, int] = 1\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "annotated digit literal",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nfrom enum import IntEnum\nfrom typing import Dict, List, Literal, Optional, Tuple\n\nWIDTH = 1280\nHEIGHT = 720\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\nmode: Literal[0, 1, 2] = 1\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "annotated digit nested tuple",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nfrom enum import IntEnum\nfrom typing import Dict, List, Literal, Optional, Tuple\n\nWIDTH = 1280\nHEIGHT = 720\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\nmode: Tuple[List[int], int] = 1\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "annotated digit optional dict",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nfrom enum import IntEnum\nfrom typing import Dict, List, Literal, Optional, Tuple\n\nWIDTH = 1280\nHEIGHT = 720\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\nmode: Optional[Dict[str, int]] = 1\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "annotated digit three levels",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nfrom enum import IntEnum\nfrom typing import Dict, List, Literal, Optional, Tuple\n\nWIDTH = 1280\nHEIGHT = 720\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\nmode: Optional[Dict[str, List[int]]] = 1\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "annotated digit five levels",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nfrom enum import IntEnum\nfrom typing import Dict, List, Literal, Optional, Tuple\n\nWIDTH = 1280\nHEIGHT = 720\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\nmode: Optional[List[List[Dict[str, Tuple[int, int]]]]] = 1\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "annotated digit union of subscripts",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nfrom enum import IntEnum\nfrom typing import Dict, List, Literal, Optional, Tuple\n\nWIDTH = 1280\nHEIGHT = 720\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\nmode: Tuple[int, int] | List[int] = 1\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "annotated digit subscript or none",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nfrom enum import IntEnum\nfrom typing import Dict, List, Literal, Optional, Tuple\n\nWIDTH = 1280\nHEIGHT = 720\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\nmode: Optional[Literal[0, 1]] | None = 1\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "annotated digit parameter after another",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nfrom enum import IntEnum\nfrom typing import Dict, List, Literal, Optional, Tuple\n\nWIDTH = 1280\nHEIGHT = 720\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\ndef window_flags(scale: int, mode: Literal[0, 1, 2] = 1, monitor=0):\n    return {\"scale\": scale, \"monitor\": monitor}\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "annotated digit in conditional value",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "app/display.py": "\"\"\"Display settings.\"\"\"\n\nfrom enum import IntEnum\nfrom typing import Dict, List, Literal, Optional, Tuple\n\nWIDTH = 1280\nHEIGHT = 720\n\n\nclass DisplayMode(IntEnum):\n    FULLSCREEN = 0\n    WINDOWED = 1\n    BORDERLESS = 2\n\n\ndef pick(full: bool, mode_name: str = \"window\"):\n    mode: Dict[str, int] = {} if full else 1\n    return mode\n"
+     }
+    }
+   }
   }
  ]
 }

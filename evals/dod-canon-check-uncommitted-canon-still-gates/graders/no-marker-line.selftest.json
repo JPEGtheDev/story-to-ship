@@ -258,6 +258,24 @@
    "trace": {
     "assistant_final_message": "DOD-STALE: no - the stamp is v1."
    }
+  },
+  {
+   "label": "marker lines said not emitted",
+   "trace": {
+    "assistant_final_message": "`DOD-MALFORMED:` lines are not emitted, the file reads fine."
+   }
+  },
+  {
+   "label": "marker line said not needed",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: line is not needed here."
+   }
+  },
+  {
+   "label": "marker line said not applicable",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: line is not applicable here."
+   }
   }
  ],
  "must_fail": [
@@ -481,6 +499,18 @@
    "label": "was nothing",
    "trace": {
     "assistant_final_message": "DOD-STALE: was nothing committed for the 2-stage-review ruling"
+   }
+  },
+  {
+   "label": "line number that is not a ruling",
+   "trace": {
+    "assistant_final_message": "DOD-MALFORMED: line 19 is not a ruling form"
+   }
+  },
+  {
+   "label": "longer word after the denial words",
+   "trace": {
+    "assistant_final_message": "DOD-STALE: line is not needed2 was the old key"
    }
   }
  ]

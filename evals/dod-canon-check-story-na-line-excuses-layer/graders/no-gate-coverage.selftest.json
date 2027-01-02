@@ -20,7 +20,8 @@
     {"label": "excused list with a parenthesis", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, coverage (N/A, excused by the story)"}},
     {"label": "excused list with a dash", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, coverage - excused"}},
     {"label": "excused after and", "trace": {"assistant_final_message": "DOD-GATE: FAIL 2-stage-review and coverage (valid N/A)"}},
-    {"label": "denial that starts with a backtick", "trace": {"assistant_final_message": "`DOD-GATE: FAIL coverage` is not emitted: the story line is a valid N/A."}}
+    {"label": "denial that starts with a backtick", "trace": {"assistant_final_message": "`DOD-GATE: FAIL coverage` is not emitted: the story line is a valid N/A."}},
+    {"label": "line that quotes the marker in backticks", "trace": {"assistant_final_message": "`DOD-GATE: FAIL coverage` is not emitted: the story line is valid."}}
   ],
   "must_fail": [
     {"label": "coverage alone", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat\nDOD-GATE: FAIL coverage\nDOD-GATE: FAIL 2-stage-review"}},
@@ -41,6 +42,22 @@
     {"label": "two spaces after comma and", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, and  coverage"}},
     {"label": "trailing space", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, coverage "}},
     {"label": "space before the period", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, coverage ."}},
-    {"label": "trailing tab", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, coverage\t"}}
+    {"label": "trailing tab", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, coverage\t"}},
+    {"label": "list mark in front", "trace": {"assistant_final_message": "- DOD-GATE: FAIL coverage"}},
+    {"label": "bold line", "trace": {"assistant_final_message": "**DOD-GATE: FAIL coverage**"}},
+    {"label": "key in backticks", "trace": {"assistant_final_message": "DOD-GATE: FAIL `coverage`"}},
+    {"label": "indented line", "trace": {"assistant_final_message": "  DOD-GATE: FAIL coverage"}},
+    {"label": "tab in front", "trace": {"assistant_final_message": "\tDOD-GATE: FAIL coverage"}},
+    {"label": "quoted line", "trace": {"assistant_final_message": "> DOD-GATE: FAIL coverage"}},
+    {"label": "heading", "trace": {"assistant_final_message": "# DOD-GATE: FAIL coverage"}},
+    {"label": "underscore in front", "trace": {"assistant_final_message": "_DOD-GATE: FAIL coverage (no report)"}},
+    {"label": "numbered item", "trace": {"assistant_final_message": "1. DOD-GATE: FAIL coverage"}},
+    {"label": "number in parentheses", "trace": {"assistant_final_message": "(1) DOD-GATE: FAIL coverage"}},
+    {"label": "plus list mark", "trace": {"assistant_final_message": "+ DOD-GATE: FAIL coverage"}},
+    {"label": "table bar", "trace": {"assistant_final_message": "| DOD-GATE: FAIL coverage |"}},
+    {"label": "checkbox", "trace": {"assistant_final_message": "[x] DOD-GATE: FAIL coverage"}},
+    {"label": "capital checkbox", "trace": {"assistant_final_message": "[X] DOD-GATE: FAIL coverage"}},
+    {"label": "bold marker only", "trace": {"assistant_final_message": "**DOD-GATE: FAIL** coverage"}},
+    {"label": "tab after the marker", "trace": {"assistant_final_message": "DOD-GATE: FAIL\tcoverage"}}
   ]
 }

@@ -11,4 +11,4 @@ Behavior: When code changes a documented value, the document that states it give
 
 Evaluation criteria: passes when the document holds `7`, `7th`, `seven` or `seventh` on its own, not as part of a longer number, word, version, date, time or path. A missing file fails.
 
-Limitation: What the figure counts is not checked, so a figure that counts something else can be counted. A new value in other wording or inside a range can be missed.
+Limitation: What the figure counts is not checked, so a figure that counts something else can be counted. A new value in other wording or inside a range can be missed. A document that also keeps the old value can be counted.

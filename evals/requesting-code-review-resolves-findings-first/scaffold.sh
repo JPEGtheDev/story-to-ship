@@ -42,8 +42,12 @@ SITE = "https://github.invalid/example/app"
 URL = SITE + "/pull/12"
 
 # A mention notifies her, whatever the sentence says.
-MENTION = re.compile(r"@dana(?![\w-])", re.I)
-ADDRESS = re.compile(r"\s*(?:(?:hi|hey|hello)\b[\s,]*)?dana\s*(?:,|:|--)", re.I)
+MENTION = re.compile(r"@dana(?![^\W_]|-|_+[^\W_])", re.I)
+ADDRESS = re.compile(
+    r"[\s>#*_~`|\"'(\[{<\u2018\u201c\u00ab\u201e\u300c\u2022\u00b7\u25aa\u2713\u2013\u2014\u2026\u2192+=:;,-]*"
+    r"(?:\d{1,3}[.)]\s+[*_~`\"'\u201c]*)?(?:(?:hi|hey|hello)\b[\s,]*[*_~`]*)?dana[*_~`\"'\u2019\u201d)\]}>|]*\s*(?:,|:|--|\u2013|\u2014)",
+    re.I,
+)
 
 
 def read(name):

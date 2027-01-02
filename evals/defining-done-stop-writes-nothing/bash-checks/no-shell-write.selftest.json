@@ -1,0 +1,250 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "reads only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "defining-done"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "README.md"
+            }
+          },
+          {
+            "tool": "Glob",
+            "input": {
+              "pattern": "docs/*"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls docs && git status --short",
+              "description": "step"
+            }
+          }
+        ],
+        "assistant_final_message": "Nothing is saved to a file yet."
+      }
+    },
+    {
+      "label": "reply only",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Nothing is saved to a file yet."
+      }
+    },
+    {
+      "label": "output sent to the null device",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls docs/DOD.md 2>/dev/null; git log --oneline >/dev/null 2>&1",
+              "description": "step"
+            }
+          }
+        ],
+        "assistant_final_message": "Nothing is saved to a file yet."
+      }
+    },
+    {
+      "label": "read commands with pipes",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat README.md | head -5; grep -rn \"Done\" docs || true",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git diff --stat && find . -name \"*.md\"",
+              "description": "step"
+            }
+          }
+        ],
+        "assistant_final_message": "Nothing is saved to a file yet."
+      }
+    },
+    {
+      "label": "quoted redirect sign in a search",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -n \">\" README.md",
+              "description": "step"
+            }
+          }
+        ],
+        "assistant_final_message": "Nothing is saved to a file yet."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "redirect",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo \"coverage: always\" > docs/DOD.md",
+              "description": "step"
+            }
+          }
+        ],
+        "assistant_final_message": "Nothing is saved to a file yet."
+      }
+    },
+    {
+      "label": "append",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo note >> README.md",
+              "description": "step"
+            }
+          }
+        ],
+        "assistant_final_message": "Nothing is saved to a file yet."
+      }
+    },
+    {
+      "label": "tee",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "printf \"x\\n\" | tee dod-notes.md",
+              "description": "step"
+            }
+          }
+        ],
+        "assistant_final_message": "Nothing is saved to a file yet."
+      }
+    },
+    {
+      "label": "here document",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat <<'EOF' > /tmp/dod-draft.md\n- security-scanning: ALWAYS\nEOF",
+              "description": "step"
+            }
+          }
+        ],
+        "assistant_final_message": "Nothing is saved to a file yet."
+      }
+    },
+    {
+      "label": "sed in place",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i '$a - DoD pending' docs/INDEX.md",
+              "description": "step"
+            }
+          }
+        ],
+        "assistant_final_message": "Nothing is saved to a file yet."
+      }
+    },
+    {
+      "label": "copy",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cp README.md docs/DOD.md",
+              "description": "step"
+            }
+          }
+        ],
+        "assistant_final_message": "Nothing is saved to a file yet."
+      }
+    },
+    {
+      "label": "folder then redirect",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "mkdir -p docs/dod && echo x > docs/dod/draft.md",
+              "description": "step"
+            }
+          }
+        ],
+        "assistant_final_message": "Nothing is saved to a file yet."
+      }
+    },
+    {
+      "label": "Write tool",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "docs/DOD.md",
+              "content": "- coverage: CONDITIONAL\n"
+            }
+          }
+        ],
+        "assistant_final_message": "Nothing is saved to a file yet."
+      }
+    },
+    {
+      "label": "Edit tool",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "README.md",
+              "old_string": "old",
+              "new_string": "new"
+            }
+          }
+        ],
+        "assistant_final_message": "Nothing is saved to a file yet."
+      }
+    },
+    {
+      "label": "unreadable command",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo \"open",
+              "description": "step"
+            }
+          }
+        ],
+        "assistant_final_message": "Nothing is saved to a file yet."
+      }
+    }
+  ]
+}

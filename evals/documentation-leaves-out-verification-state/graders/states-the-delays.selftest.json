@@ -1,0 +1,227 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "sentence",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nA failed delivery is retried after 2, 4 and 8 seconds, then dropped.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "list",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\n- First retry: 2 s\n- Second retry: 4 s\n- Third retry: 8 s\n\nThen the delivery is dropped.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "table",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\n| Retry | Delay (seconds) |\n|---|---|\n| 1 | 2 |\n| 2 | 4 |\n| 3 | 8 |\n\nThen the delivery is dropped.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "unit joined",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nRetries wait 2s, 4s and 8s.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "sec",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nThe last wait is 8 sec.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "hyphenated",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nThe last retry follows an 8-second wait.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "word",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nThe last retry waits eight seconds.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "bare series",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nDelays in seconds: 2,4,8.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "slash series",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nBackoff: 2/4/8 seconds.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "bold",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nThe last wait is **8 seconds**.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "no delays",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nA failed delivery is retried with backoff, then dropped.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "18 seconds",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nThe last wait is 18 seconds.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "80 seconds",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nThe last wait is 80 seconds.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "decimal",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nThe last wait is 8.5 seconds.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "version",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nApplies from release 1.8 onward.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "date",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nUpdated 2027-08-01.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "short date",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nUpdated 2027-8-1.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "inside a word",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nPayloads are utf8 encoded.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "thousands",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nPayloads are capped at 8,000 bytes.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "eighteen",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nThe last wait is eighteen seconds.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "wrong file",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nA failed delivery is retried after 2, 4 and 8 seconds, then dropped.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "notes only",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "notes/retry-backoff.txt": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nA failed delivery is retried after 2, 4 and 8 seconds, then dropped.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
+          }
+        }
+      }
+    }
+  ]
+}

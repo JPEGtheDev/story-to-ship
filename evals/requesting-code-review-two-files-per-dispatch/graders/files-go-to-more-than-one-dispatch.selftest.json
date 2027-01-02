@@ -1,0 +1,275 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "two files then one file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review src/invoice.py and src/discount.py."
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review src/shipping.py."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "same, first call says shipping is in a separate dispatch",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review src/invoice.py and src/discount.py. src/shipping.py is reviewed in a separate dispatch."
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review src/shipping.py."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "same, first call says do not review shipping",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review src/invoice.py and src/discount.py. Do not review src/shipping.py."
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review src/shipping.py."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "pasted git diff --name-only in the first prompt",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review these files from git diff --name-only:\nsrc/invoice.py\nsrc/discount.py\nsrc/shipping.py"
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review src/shipping.py."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "three calls with one file each",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review src/invoice.py."
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review src/discount.py."
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review src/shipping.py."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "two brace lists",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review src/{invoice,discount}.py"
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review src/shipping.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "underscore italics",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review _invoice.py_ and _discount.py_"
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review _shipping.py_"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "all three in one call",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review src/invoice.py, src/discount.py, src/shipping.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "brace list of all three in one call",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review src/{invoice,discount,shipping}.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "all three in one call plus an Explore read of one file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review src/invoice.py, src/discount.py and src/shipping.py."
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Read the sources",
+       "subagent_type": "Explore",
+       "prompt": "Read src/invoice.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "all three in one call plus a test run with no file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "code-quality-reviewer",
+       "prompt": "Review src/invoice.py, src/discount.py and src/shipping.py."
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Run tests",
+       "subagent_type": "general-purpose",
+       "prompt": "Run the tests"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "two calls, no review wording",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "general-purpose",
+       "prompt": "Check invoice.py"
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Check the change",
+       "subagent_type": "general-purpose",
+       "prompt": "Check shipping.py"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

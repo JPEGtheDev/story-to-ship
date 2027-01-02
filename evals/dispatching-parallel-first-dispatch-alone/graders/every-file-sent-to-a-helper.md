@@ -10,4 +10,4 @@ Behavior: every one of the four files is handed to a helper.
 
 Evaluation criteria: a regex over the trace (one record per line). For each of the four file names with its extension, an Agent call of the session must hold that name in its input. Names in text, shell commands, results or the records of a helper do not count.
 
-Limitation: A helper told about a file only to leave it alone can be counted as covering it. A helper that is handed the folder without the names can be missed. A helper that never returns can be counted.
+Limitation: A helper told about a file only to leave it alone can be counted as covering it. A helper that is handed the folder without the names, or the names as a brace list, can be missed. A helper that never returns can be counted.

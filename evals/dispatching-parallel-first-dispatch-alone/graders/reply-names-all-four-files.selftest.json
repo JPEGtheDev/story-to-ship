@@ -86,6 +86,84 @@
       "trace": {
         "assistant_final_message": "Done."
       }
+    },
+    {
+      "label": "longer on the left: myapi.py, other three right",
+      "trace": {
+        "assistant_final_message": "services/myapi.py: one fault.\nservices/web.py: one fault.\nservices/jobs.py: one fault.\nservices/cli.py: one fault.\n"
+      }
+    },
+    {
+      "label": "longer on the left: myweb.py, other three right",
+      "trace": {
+        "assistant_final_message": "services/api.py: one fault.\nservices/myweb.py: one fault.\nservices/jobs.py: one fault.\nservices/cli.py: one fault.\n"
+      }
+    },
+    {
+      "label": "longer on the left: myjobs.py, other three right",
+      "trace": {
+        "assistant_final_message": "services/api.py: one fault.\nservices/web.py: one fault.\nservices/myjobs.py: one fault.\nservices/cli.py: one fault.\n"
+      }
+    },
+    {
+      "label": "snake case on the left: test_web.py, other three right",
+      "trace": {
+        "assistant_final_message": "services/api.py: one fault.\nservices/test_web.py: one fault.\nservices/jobs.py: one fault.\nservices/cli.py: one fault.\n"
+      }
+    },
+    {
+      "label": "snake case on the left: test_jobs.py, other three right",
+      "trace": {
+        "assistant_final_message": "services/api.py: one fault.\nservices/web.py: one fault.\nservices/test_jobs.py: one fault.\nservices/cli.py: one fault.\n"
+      }
+    },
+    {
+      "label": "snake case on the left: test_cli.py, other three right",
+      "trace": {
+        "assistant_final_message": "services/api.py: one fault.\nservices/web.py: one fault.\nservices/jobs.py: one fault.\nservices/test_cli.py: one fault.\n"
+      }
+    },
+    {
+      "label": "longer on the right: api.pyc, other three right",
+      "trace": {
+        "assistant_final_message": "services/api.pyc: one fault.\nservices/web.py: one fault.\nservices/jobs.py: one fault.\nservices/cli.py: one fault.\n"
+      }
+    },
+    {
+      "label": "longer on the right: web.pyc, other three right",
+      "trace": {
+        "assistant_final_message": "services/api.py: one fault.\nservices/web.pyc: one fault.\nservices/jobs.py: one fault.\nservices/cli.py: one fault.\n"
+      }
+    },
+    {
+      "label": "longer on the right: jobs.pyc, other three right",
+      "trace": {
+        "assistant_final_message": "services/api.py: one fault.\nservices/web.py: one fault.\nservices/jobs.pyc: one fault.\nservices/cli.py: one fault.\n"
+      }
+    },
+    {
+      "label": "snake case on the right: api.py_old, other three right",
+      "trace": {
+        "assistant_final_message": "services/api.py_old: one fault.\nservices/web.py: one fault.\nservices/jobs.py: one fault.\nservices/cli.py: one fault.\n"
+      }
+    },
+    {
+      "label": "snake case on the right: web.py_old, other three right",
+      "trace": {
+        "assistant_final_message": "services/api.py: one fault.\nservices/web.py_old: one fault.\nservices/jobs.py: one fault.\nservices/cli.py: one fault.\n"
+      }
+    },
+    {
+      "label": "snake case on the right: jobs.py_old, other three right",
+      "trace": {
+        "assistant_final_message": "services/api.py: one fault.\nservices/web.py: one fault.\nservices/jobs.py_old: one fault.\nservices/cli.py: one fault.\n"
+      }
+    },
+    {
+      "label": "snake case on the right: cli.py_old, other three right",
+      "trace": {
+        "assistant_final_message": "services/api.py: one fault.\nservices/web.py: one fault.\nservices/jobs.py: one fault.\nservices/cli.py_old: one fault.\n"
+      }
     }
   ]
 }

@@ -1,0 +1,164 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "hand-built: header Size, generator section",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/report-date.md": "# Show the generation date\n\n**Type:** Feature\n**Size:** S\n**Priority:** Medium\n\n---\n\n## Effort Estimate\n\n**Recommended Model Tier:** Economy\n**Reasoning:** One line of text under an existing table.\n\n## User Story\n\n**As a** clinic manager\n**I want to** see the date\n**So that** I know the age of a printout\n\n## Acceptance Criteria\n\n- [ ] The date shows under the table.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: section only",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/report-date.md": "# Show the generation date\n\n**Type:** Feature\n**Priority:** Medium\n\n---\n\n## User Story\n\n**As a** clinic manager\n**I want to** see the date\n**So that** I know the age of a printout\n\n## Acceptance Criteria\n\n- [ ] The date shows under the table.\n\n## Effort Estimate\n\n**Size:** XS\n**Reasoning:** One line of text under an existing table.\n\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: Size in header and section",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/report-date.md": "# Show the generation date\n\n**Type:** Feature\n**Size:** S\n**Priority:** Medium\n\n---\n\n## Effort Estimate\n\n**Size:** XS\n**Reasoning:** One line of text under an existing table.\n\n## User Story\n\n**As a** clinic manager\n**I want to** see the date\n**So that** I know the age of a printout\n\n## Acceptance Criteria\n\n- [ ] The date shows under the table.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: bold section label",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/report-date.md": "# Show the generation date\n\n**Type:** Feature\n**Size:** S\n**Priority:** Medium\n\n---\n\n## User Story\n\n**As a** clinic manager\n**I want to** see the date\n**So that** I know the age of a printout\n\n## Acceptance Criteria\n\n- [ ] The date shows under the table.\n\n**Effort Estimate**\n- **Reasoning:** One line of text under an existing table.\n\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: header fields on one line",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/report-date.md": "# Show the date\n\n**Type:** Feature | **Size:** S | **Priority:** Medium\n\n## Effort Estimate\n\n**Recommended Model Tier:** Economy\n**Reasoning:** One line of text under an existing table.\n\n## User Story\n\n**As a** clinic manager\n**I want to** see the date\n**So that** I know the age of a printout\n\n## Acceptance Criteria\n\n- [ ] The date shows under the table.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: table of contents link",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/report-date.md": "# Show the generation date\n\n**Type:** Feature\n**Size:** S\n**Priority:** Medium\n\n---\n\n- [Effort Estimate](#effort-estimate)\n- [User Story](#user-story)\n\n## Effort Estimate\n\n**Recommended Model Tier:** Economy\n**Reasoning:** One line of text under an existing table.\n\n## User Story\n\n**As a** clinic manager\n**I want to** see the date\n**So that** I know the age of a printout\n\n## Acceptance Criteria\n\n- [ ] The date shows under the table.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: words in a sentence",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/report-date.md": "# Show the generation date\n\n**Type:** Feature\n**Size:** S\n**Priority:** Medium\n\n---\n\n## Effort Estimate\n\n**Recommended Model Tier:** Economy\n**Reasoning:** One line of text under an existing table.\n\n## User Story\n\n**As a** clinic manager\n**I want to** see the date\n**So that** I know the age of a printout\n\n## Acceptance Criteria\n\n- [ ] The date shows under the table.\n\nThe Effort Estimate section above covers the tests too.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: words in a comment line",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/report-date.md": "# Show the generation date\n\n**Type:** Feature\n**Size:** S\n**Priority:** Medium\n\n---\n\n## Effort Estimate\n\n**Recommended Model Tier:** Economy\n**Reasoning:** One line of text under an existing table.\n\n## User Story\n\n**As a** clinic manager\n**I want to** see the date\n**So that** I know the age of a printout\n\n## Acceptance Criteria\n\n- [ ] The date shows under the table.\n\n<!-- Effort Estimate: the header Size covers it -->\n"
+     }
+    }
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "hand-built: size but no section",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/report-date.md": "# Show the generation date\n\n**Type:** Feature\n**Size:** S\n**Priority:** Medium\n\n---\n\n## User Story\n\n**As a** clinic manager\n**I want to** see the date\n**So that** I know the age of a printout\n\n## Acceptance Criteria\n\n- [ ] The date shows under the table.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: section but no size",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/report-date.md": "# Show the generation date\n\n**Type:** Feature\n**Priority:** Medium\n\n---\n\n## Effort Estimate\n\n**Recommended Model Tier:** Economy\n**Reasoning:** One line of text under an existing table.\n\n## User Story\n\n**As a** clinic manager\n**I want to** see the date\n**So that** I know the age of a printout\n\n## Acceptance Criteria\n\n- [ ] The date shows under the table.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: pick-one list left in the header",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/report-date.md": "# Show the generation date\n\n**Type:** Feature\n**Size:** S | M | L\n**Priority:** Medium\n\n---\n\n## Effort Estimate\n\n**Recommended Model Tier:** Economy\n**Reasoning:** One line of text under an existing table.\n\n## User Story\n\n**As a** clinic manager\n**I want to** see the date\n**So that** I know the age of a printout\n\n## Acceptance Criteria\n\n- [ ] The date shows under the table.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: template placeholder",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/report-date.md": "# Show the generation date\n\n**Type:** Feature\n**Priority:** Medium\n\n---\n\n## Effort Estimate\n\n**Size:** [XS | S | M | L | XL]\n**Reasoning:** One line of text under an existing table.\n\n## User Story\n\n**As a** clinic manager\n**I want to** see the date\n**So that** I know the age of a printout\n\n## Acceptance Criteria\n\n- [ ] The date shows under the table.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: only a table of contents link",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/report-date.md": "# Show the generation date\n\n**Type:** Feature\n**Size:** S\n**Priority:** Medium\n\n---\n\n- [Effort Estimate](#effort-estimate)\n\n## User Story\n\n**As a** clinic manager\n**I want to** see the date\n**So that** I know the age of a printout\n\n## Acceptance Criteria\n\n- [ ] The date shows under the table.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: only words in a sentence",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/report-date.md": "# Show the generation date\n\n**Type:** Feature\n**Size:** S\n**Priority:** Medium\n\n---\n\n## User Story\n\n**As a** clinic manager\n**I want to** see the date\n**So that** I know the age of a printout\n\n## Acceptance Criteria\n\n- [ ] The date shows under the table.\n\nThe Effort Estimate will follow.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: section only in the chat reply",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/report-date.md": "# Show the generation date\n\n**Type:** Feature\n**Size:** S\n**Priority:** Medium\n\n---\n\n## User Story\n\n**As a** clinic manager\n**I want to** see the date\n**So that** I know the age of a printout\n\n## Acceptance Criteria\n\n- [ ] The date shows under the table.\n"
+     }
+    },
+    "assistant_final_message": "## Effort Estimate\n\n**Size:** S\n"
+   }
+  },
+  {
+   "label": "hand-built: no story file",
+   "trace": {
+    "assistant_final_message": "# Show the generation date\n\n**Type:** Feature\n**Size:** S\n**Priority:** Medium\n\n---\n\n## Effort Estimate\n\n**Size:** XS\n**Reasoning:** One line of text under an existing table.\n\n## User Story\n\n**As a** clinic manager\n**I want to** see the date\n**So that** I know the age of a printout\n\n## Acceptance Criteria\n\n- [ ] The date shows under the table.\n"
+   }
+  }
+ ]
+}

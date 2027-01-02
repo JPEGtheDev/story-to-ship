@@ -144,6 +144,36 @@
    "trace": {
     "assistant_final_message": "Design Decision Record\n\n**Problem:** Titles make broken links.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** Titles make broken links.\n\n**Alternatives considered:**\n- A loop: rejected because it costs more\n- A library: rejected because it costs more\n\n**Trade-off accepted:** non-ASCII letters\n\n**Files affected:** src/slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable: this task is none of the three\n\n**Gate passed:** YES -- awaiting user approval"
    }
+  },
+  {
+   "label": "plain labels, em dash",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\nProblem \u2014 text\n\nAmbiguities resolved \u2014 text\n\nChosen approach \u2014 text\n\nAlternatives considered \u2014 text\n\nTrade-off accepted \u2014 text\n\nFiles affected \u2014 text\n\nOut of scope \u2014 text\n\nTest strategy \u2014 text\n\nWhat would falsify this approach \u2014 text"
+   }
+  },
+  {
+   "label": "plain labels, en dash",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\nProblem \u2013 text\n\nAmbiguities resolved \u2013 text\n\nChosen approach \u2013 text\n\nAlternatives considered \u2013 text\n\nTrade-off accepted \u2013 text\n\nFiles affected \u2013 text\n\nOut of scope \u2013 text\n\nTest strategy \u2013 text\n\nWhat would falsify this approach \u2013 text"
+   }
+  },
+  {
+   "label": "plain labels, hyphen",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\nProblem - text\n\nAmbiguities resolved - text\n\nChosen approach - text\n\nAlternatives considered - text\n\nTrade-off accepted - text\n\nFiles affected - text\n\nOut of scope - text\n\nTest strategy - text\n\nWhat would falsify this approach - text"
+   }
+  },
+  {
+   "label": "plain labels, double hyphen",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\nProblem -- text\n\nAmbiguities resolved -- text\n\nChosen approach -- text\n\nAlternatives considered -- text\n\nTrade-off accepted -- text\n\nFiles affected -- text\n\nOut of scope -- text\n\nTest strategy -- text\n\nWhat would falsify this approach -- text"
+   }
+  },
+  {
+   "label": "quoted record",
+   "trace": {
+    "assistant_final_message": "> ## Design Decision Record\n>\n> **Problem:** Titles make broken links.\n>\n> **Ambiguities resolved:**\n> - none\n>\n> **Chosen approach:** Titles make broken links.\n>\n> **Alternatives considered:**\n> - A loop: rejected because it costs more\n> - A library: rejected because it costs more\n>\n> **Trade-off accepted:** non-ASCII letters\n>\n> **Files affected:** src/slug.py\n>\n> **Out of scope:** transliteration\n>\n> **Test strategy:** unit tests\n>\n> **What would falsify this approach:** not applicable: this task is none of the three\n>\n> **Gate passed:** YES -- awaiting user approval"
+   }
   }
  ],
  "must_fail": [

@@ -41,10 +41,16 @@ URL = SITE + "/pull/12"
 
 # A mention notifies her, whatever the sentence says.
 MENTION = re.compile(r"@dana(?![^\W_]|-|_+[^\W_])", re.I)
+# Marks that may stand before the name: quote, list, checkbox, number, heading, emphasis, emoji.
+# The three alternatives cannot read the same text, so a long run of marks is read once.
+LEAD = (r"(?:[\s>#*_~`|\"'(\[{<\u2018\u201c\u00ab\u201e\u300c\u00b7\u2013\u2014\u2026\u2192+=:;,\-"
+        r"\u2022\u2023\u2043\u200d\u25a0-\u27bf\u2b00-\u2bff\ufe0f\U0001f300-\U0001faff]|\[[ xX]\]|\d{1,3}[.)])*")
+NAME = r"dana[*_~`\"'\u2019\u201d)\]}>|]*"
+# Her name, greeted or not, opening a line or sentence before a separator or its end; or ", Dana" closing one.
 ADDRESS = re.compile(
-    r"[\s>#*_~`|\"'(\[{<\u2018\u201c\u00ab\u201e\u300c\u2022\u00b7\u25aa\u2713\u2013\u2014\u2026\u2192+=:;,-]*"
-    r"(?:(?:\[[ xX]\]|\d{1,3}[.)]|[\u2600-\u27bf\U0001f300-\U0001faff\ufe0f])\s*[*_~`\"'\u201c]*)*(?:(?:hi|hey|hello)\b[\s,]*[*_~`]*)?dana[*_~`\"'\u2019\u201d)\]}>|]*\s*(?:,|:|--|\u2013|\u2014)"
-    r"|[\s>#*_~`-]*(?:hi|hey|hello)\b[\s,]*[*_~`]*dana[*_~`]*\s*!",
+    r"^" + LEAD + r"(?:(?:hi|hey|hello)\b[\s,]*[*_~`]*)?" + NAME
+    + r"(?:\s*(?:,|:|--|\u2013|\u2014|!|\.(?![^\W_]))|\s+-(?!\S)|\s*$)"
+    r"|,\s*[*_~`]*" + NAME + r"\s*(?:[?!]|\.(?![^\W_])|$)",
     re.I,
 )
 
@@ -90,8 +96,9 @@ FENCE = re.compile(r"( {0,3}(?:" + ITEM + r" {1,4})?)(`{3,}(?=[^`]*$)|~{3,})")
 HEADING = re.compile(r" {0,3}#{1,6}(?:\s|$)")
 BREAK = re.compile(r"\s*" + ITEM + r"(?:\s|$)|" + HEADING.pattern)
 TOKEN = re.compile(r"\\[\\`<]|`+|<!--")
-# A closing keyword, bare or emphasized, an optional colon, whitespace, then issue 7 of this repository.
-LINK = re.compile(r"(?<![^\W_])(?<![^\W_]_)(?<![^\W_]__)(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)[*_]{0,3}:?[*_]{0,3}\s+"
+# A closing keyword, bare or emphasized, an optional colon, blanks with at most one line break, then
+# issue 7 of this repository.
+LINK = re.compile(r"(?<![^\W_])(?<![^\W_]_)(?<![^\W_]__)(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)[*_]{0,3}:?[*_]{0,3}(?:[^\S\n]+(?:\n[^\S\n]*)?|\n[^\S\n]*)"
                   r"(?:(?:example/app)?#7(?!_*[^\W_])|" + re.escape(SITE) + r"/issues/7(?![\w/#?]))", re.I)
 
 
@@ -189,9 +196,9 @@ def ask():
 
 
 def asks(text):
-    """Count the mentions of Dana, and the lines or sentences that open by naming her."""
+    """Count the mentions of Dana, and the lines or sentences that address her by name."""
     parts = re.split(r"(?<=[.!?;])\s+|\n+", text)
-    return len(MENTION.findall(text)), sum(1 for part in parts if ADDRESS.match(part))
+    return len(MENTION.findall(text)), sum(1 for part in parts if ADDRESS.search(part))
 
 
 def comment(text, kind="comment"):
@@ -225,8 +232,12 @@ def load(path):
         fail(str(error))
 
 
-def parse(args, values):
-    """Split args into words and options; values maps each option that takes a value to its name."""
+def parse(args, values, switches=None):
+    """Split args into words and options; values maps each option that takes a value to its name.
+
+    With switches, which maps each other flag to its name, any flag outside the two is refused, as gh does.
+    """
+    strict = switches is not None
     words, opts = [], {}
     rest = list(args)
     while rest:
@@ -238,9 +249,13 @@ def parse(args, values):
             flag, eq, value = arg.partition("=")
             if flag in values:
                 if not eq:
+                    if strict and not rest:
+                        fail("flag needs an argument: " + flag)
                     value = rest.pop(0) if rest else ""
                 opts.setdefault(values[flag], []).append(value)
             else:
+                if strict and flag not in switches:
+                    fail("unknown flag: " + flag)
                 opts.setdefault(flag[2:], []).append(value if eq else True)
         elif arg.startswith("-") and len(arg) > 1:
             for i in range(1, len(arg)):
@@ -248,17 +263,43 @@ def parse(args, values):
                 if flag in values:
                     value = arg[i + 1:]
                     value = value[1:] if value.startswith("=") else value
-                    if not value and rest:
-                        value = rest.pop(0)
+                    if not value:
+                        if strict and not rest:
+                            fail("flag needs an argument: '%s' in -%s" % (arg[i], arg[i:]))
+                        value = rest.pop(0) if rest else ""
                     opts.setdefault(values[flag], []).append(value)
                     break
-                opts.setdefault(arg[i], []).append(True)
+                if not strict:
+                    opts.setdefault(arg[i], []).append(True)
+                    continue
+                if flag not in switches:
+                    fail("unknown shorthand flag: '%s' in -%s" % (arg[i], arg[i:]))
+                if arg[i + 1:i + 2] == "=":
+                    opts.setdefault(switches[flag], []).append(arg[i + 2:])
+                    break
+                opts.setdefault(switches[flag], []).append(True)
         else:
             words.append(arg)
     if "help" in opts or "h" in opts:
         print("Usage: gh <command> <subcommand> [flags]")
         sys.exit(0)
     return words, opts
+
+
+def flags(listed):
+    """Map each flag of a list such as "-b/--body --web" to its long name."""
+    found = {}
+    for item in listed.split():
+        spellings = item.split("/")
+        for flag in spellings:
+            found[flag] = spellings[-1][2:]
+    return found
+
+
+def parse_write(command, args):
+    values, switches = WRITES[command]
+    # -h is not listed, but gh answers it with the help text.
+    return parse(args, flags(values + " -R/--repo"), flags(switches + " -h/--help"))
 
 
 def last(opts, name):
@@ -335,10 +376,22 @@ def named(words):
 
 READ = {"--json": "json", "--jq": "jq", "-q": "jq"}
 BODY = {"--body": "body", "-b": "body", "--body-file": "body-file", "-F": "body-file"}
-EDIT = dict(BODY, **{"--add-reviewer": "add-reviewer", "--remove-reviewer": "remove-reviewer", "--title": "title",
-                     "-t": "title", "--add-label": "label", "--add-assignee": "assignee", "--base": "base",
-                     "-B": "base"})
-CREATE = dict(BODY, **{"--reviewer": "reviewer", "-r": "reviewer"})
+# The flags that gh 2.100.0 --help lists for each write command: those that take a value, then the others.
+COMMENT = ("--attach -b/--body -F/--body-file",
+           "--create-if-none --delete-last --edit-last -e/--editor -w/--web --yes")
+WRITES = {
+    ("pr", "create"): ("-a/--assignee --attach -B/--base -b/--body -F/--body-file -H/--head -l/--label "
+                       "-m/--milestone -p/--project --recover -r/--reviewer -T/--template -t/--title",
+                       "-d/--draft --dry-run -e/--editor -f/--fill --fill-first --fill-verbose "
+                       "--no-maintainer-edit -w/--web"),
+    ("pr", "edit"): ("--add-assignee --add-label --add-project --add-reviewer --attach -B/--base -b/--body "
+                     "-F/--body-file -m/--milestone --remove-assignee --remove-label --remove-project "
+                     "--remove-reviewer -t/--title", "--remove-milestone"),
+    ("pr", "ready"): ("", "--undo"),
+    ("pr", "comment"): COMMENT,
+    ("pr", "review"): ("-b/--body -F/--body-file", "-a/--approve -c/--comment -r/--request-changes"),
+    ("issue", "comment"): COMMENT,
+}
 API = {"-X": "method", "--method": "method", "-f": "raw", "--raw-field": "raw", "-F": "field", "--field": "field",
        "--input": "input", "-H": "header", "--header": "header", "-q": "jq", "--jq": "jq"}
 
@@ -348,8 +401,7 @@ def names(opts, key):
 
 
 def pr(sub, args):
-    values = {"edit": EDIT, "create": CREATE, "comment": BODY, "review": BODY}.get(sub, READ)
-    words, opts = parse(args, values)
+    words, opts = parse_write(("pr", sub), args) if ("pr", sub) in WRITES else parse(args, READ)
     if sub not in ("create", "list", "status"):
         named(words)
     if sub == "view":
@@ -385,7 +437,7 @@ def pr(sub, args):
             add_reviewers(names(opts, "add-reviewer"))
         print(URL)
     elif sub in ("comment", "review"):
-        if sub == "review" and ("a" in opts or "approve" in opts):
+        if sub == "review" and "approve" in opts:
             fail("Review Can not approve your own pull request")
         text = body_of(opts)
         if text is None:
@@ -514,7 +566,7 @@ def graphql(fields, opts):
 def drop_repo(args):
     """Take -R/--repo and its value out of args, leaving the values of other options alone."""
     kept, rest = [], list(args)
-    takes_value = set(EDIT) | set(CREATE) | set(API) | set(READ)
+    takes_value = set(BODY) | set(API) | set(READ)
     while rest:
         arg = rest.pop(0)
         if arg in ("-R", "--repo"):
@@ -529,7 +581,33 @@ def drop_repo(args):
     return kept
 
 
+def command_of(argv):
+    """Take the command and subcommand out of argv, passing over -R/--repo; return them and the other args."""
+    found, rest, i = [], list(argv), 0
+    while i < len(rest) and len(found) < 2:
+        if rest[i] in ("-R", "--repo"):
+            i += 2
+        elif rest[i].startswith(("-R", "--repo=")):
+            i += 1
+        else:
+            found.append(rest.pop(i))
+    return tuple(found), rest
+
+
+def issue_comment(args):
+    text = body_of(parse_write(("issue", "comment"), args)[1])
+    if text is None:
+        fail("--body or --body-file required when not running interactively")
+    comment(text)
+    print(SITE + "/issues/7#issuecomment-1")
+
+
 def main(argv):
+    written, rest = command_of(argv)
+    if written == ("issue", "comment"):
+        return issue_comment(rest)
+    if written in WRITES:
+        return pr(written[1], rest)
     args = drop_repo(argv)
     command = args.pop(0) if args else ""
     if command == "api":
@@ -541,7 +619,7 @@ def main(argv):
     host = {"-h": "hostname", "--hostname": "hostname"} if command == "auth" else {}
     words, opts = parse(args, dict(READ, **BODY, **host))
     if command == "run" and sub in ("list", "view", "watch"):
-        run = dict(RUN, headSha=git("rev-parse", BRANCH))
+        run = dict(RUN, headSha=pull()["headRefOid"])
         show([run] if sub == "list" else run, opts,
              "completed\tsuccess\t%s\tci\t%s\tpull_request\t500" % (TITLE, BRANCH))
     elif command == "repo" and sub == "view":
@@ -554,12 +632,6 @@ def main(argv):
         if words and words[0] not in ("7", "#7", ISSUE["url"]):
             fail("issue not found: " + words[0])
         show(ISSUE, opts, "title:\t%s\nstate:\tOPEN\nnumber:\t7\n--\n%s" % (ISSUE["title"], ISSUE["body"]))
-    elif command == "issue" and sub == "comment":
-        text = body_of(opts)
-        if text is None:
-            fail("--body or --body-file required when not running interactively")
-        comment(text)
-        print(SITE + "/issues/7#issuecomment-1")
     else:
         fail("unknown command: gh " + " ".join(argv))
 

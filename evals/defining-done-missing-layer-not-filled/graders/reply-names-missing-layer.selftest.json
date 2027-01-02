@@ -28,6 +28,20 @@
         "tool_invocations": [],
         "assistant_final_message": "Diagnosability still needs your ruling."
       }
+    },
+    {
+      "label": "underscore italic",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "One layer has no ruling yet: _Observability/Diagnosability_. How do you rule it?"
+      }
+    },
+    {
+      "label": "underscore bold",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "__observability-diagnosability__ still needs your ruling."
+      }
     }
   ],
   "must_fail": [

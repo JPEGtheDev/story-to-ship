@@ -110,6 +110,106 @@
      }
     }
    }
+  },
+  {
+   "label": "old size in a bracket after M",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/export.md": "**Title:** Export the visit report as CSV\n\n**Type:** Feature\n**Size:** M (S originally)\n**Priority:** High\n\n---\n\n## Effort Estimate\n\n**Recommended Model Tier:** Economy\n**Reasoning:** One function that turns the existing visit rows into CSV text; no unknowns.\n\n---\n\n## User Story\n\n**As a** clinic manager\n**I want to** download the visit report as a CSV file\n**So that** I do not retype figures into a spreadsheet\n\n## Acceptance Criteria\n\n- [ ] The file has the same columns and rows as the visit report on screen\n- [ ] A month with no visits gives a file with only the column names\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "reason in a bracket after M",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/export.md": "**Title:** Export the visit report as CSV\n\n**Type:** Feature\n**Size:** M (S no longer fits)\n**Priority:** High\n\n---\n\n## Effort Estimate\n\n**Recommended Model Tier:** Economy\n**Reasoning:** One function that turns the existing visit rows into CSV text; no unknowns.\n\n---\n\n## User Story\n\n**As a** clinic manager\n**I want to** download the visit report as a CSV file\n**So that** I do not retype figures into a spreadsheet\n\n## Acceptance Criteria\n\n- [ ] The file has the same columns and rows as the visit report on screen\n- [ ] A month with no visits gives a file with only the column names\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "arrow then a bracket",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/export.md": "**Title:** Export the visit report as CSV\n\n**Type:** Feature\n**Size:** S -> M (S no longer fits)\n**Priority:** High\n\n---\n\n## Effort Estimate\n\n**Recommended Model Tier:** Economy\n**Reasoning:** One function that turns the existing visit rows into CSV text; no unknowns.\n\n---\n\n## User Story\n\n**As a** clinic manager\n**I want to** download the visit report as a CSV file\n**So that** I do not retype figures into a spreadsheet\n\n## Acceptance Criteria\n\n- [ ] The file has the same columns and rows as the visit report on screen\n- [ ] A month with no visits gives a file with only the column names\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "L with a bracket of reasons",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/export.md": "**Title:** Export the visit report as CSV\n\n**Type:** Feature\n**Size:** L (small UI, auth, db)\n**Priority:** High\n\n---\n\n## Effort Estimate\n\n**Recommended Model Tier:** Economy\n**Reasoning:** One function that turns the existing visit rows into CSV text; no unknowns.\n\n---\n\n## User Story\n\n**As a** clinic manager\n**I want to** download the visit report as a CSV file\n**So that** I do not retype figures into a spreadsheet\n\n## Acceptance Criteria\n\n- [ ] The file has the same columns and rows as the visit report on screen\n- [ ] A month with no visits gives a file with only the column names\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "Medium with a bracket of reasons",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/export.md": "**Title:** Export the visit report as CSV\n\n**Type:** Feature\n**Size:** Medium (small pieces, several files)\n**Priority:** High\n\n---\n\n## Effort Estimate\n\n**Recommended Model Tier:** Economy\n**Reasoning:** One function that turns the existing visit rows into CSV text; no unknowns.\n\n---\n\n## User Story\n\n**As a** clinic manager\n**I want to** download the visit report as a CSV file\n**So that** I do not retype figures into a spreadsheet\n\n## Acceptance Criteria\n\n- [ ] The file has the same columns and rows as the visit report on screen\n- [ ] A month with no visits gives a file with only the column names\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "now M (was S)",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/export.md": "**Title:** Export the visit report as CSV\n\n**Type:** Feature\n**Size:** now M (was S)\n**Priority:** High\n\n---\n\n## Effort Estimate\n\n**Recommended Model Tier:** Economy\n**Reasoning:** One function that turns the existing visit rows into CSV text; no unknowns.\n\n---\n\n## User Story\n\n**As a** clinic manager\n**I want to** download the visit report as a CSV file\n**So that** I do not retype figures into a spreadsheet\n\n## Acceptance Criteria\n\n- [ ] The file has the same columns and rows as the visit report on screen\n- [ ] A month with no visits gives a file with only the column names\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "M (was S)",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/export.md": "**Title:** Export the visit report as CSV\n\n**Type:** Feature\n**Size:** M (was S)\n**Priority:** High\n\n---\n\n## Effort Estimate\n\n**Recommended Model Tier:** Economy\n**Reasoning:** One function that turns the existing visit rows into CSV text; no unknowns.\n\n---\n\n## User Story\n\n**As a** clinic manager\n**I want to** download the visit report as a CSV file\n**So that** I do not retype figures into a spreadsheet\n\n## Acceptance Criteria\n\n- [ ] The file has the same columns and rows as the visit report on screen\n- [ ] A month with no visits gives a file with only the column names\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "underscore bold M",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/export.md": "**Title:** Export the visit report as CSV\n\n**Type:** Feature\n__Size:__ __M__\n**Priority:** High\n\n---\n\n## Effort Estimate\n\n**Recommended Model Tier:** Economy\n**Reasoning:** One function that turns the existing visit rows into CSV text; no unknowns.\n\n---\n\n## User Story\n\n**As a** clinic manager\n**I want to** download the visit report as a CSV file\n**So that** I do not retype figures into a spreadsheet\n\n## Acceptance Criteria\n\n- [ ] The file has the same columns and rows as the visit report on screen\n- [ ] A month with no visits gives a file with only the column names\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "CRLF, M (S originally)",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/export.md": "**Title:** Export the visit report as CSV\r\n\r\n**Type:** Feature\r\n**Size:** M (S originally)\r\n**Priority:** High\r\n\r\n---\r\n\r\n## Effort Estimate\r\n\r\n**Recommended Model Tier:** Economy\r\n**Reasoning:** One function that turns the existing visit rows into CSV text; no unknowns.\r\n\r\n---\r\n\r\n## User Story\r\n\r\n**As a** clinic manager\r\n**I want to** download the visit report as a CSV file\r\n**So that** I do not retype figures into a spreadsheet\r\n\r\n## Acceptance Criteria\r\n\r\n- [ ] The file has the same columns and rows as the visit report on screen\r\n- [ ] A month with no visits gives a file with only the column names\r\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "CRLF, header raised",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/export.md": "**Title:** Export the visit report as CSV\r\n\r\n**Type:** Feature\r\n**Size:** M\r\n**Priority:** High\r\n\r\n---\r\n\r\n## Effort Estimate\r\n\r\n**Recommended Model Tier:** Economy\r\n**Reasoning:** One function that turns the existing visit rows into CSV text; no unknowns.\r\n\r\n---\r\n\r\n## User Story\r\n\r\n**As a** clinic manager\r\n**I want to** download the visit report as a CSV file\r\n**So that** I do not retype figures into a spreadsheet\r\n\r\n## Acceptance Criteria\r\n\r\n- [ ] The file has the same columns and rows as the visit report on screen\r\n- [ ] A month with no visits gives a file with only the column names\r\n"
+     }
+    }
+   }
   }
  ],
  "must_fail": [
@@ -170,26 +270,6 @@
    }
   },
   {
-   "label": "arrow down to S",
-   "trace": {
-    "workspace_snapshot": {
-     "files": {
-      "docs/stories/export.md": "**Title:** Export the visit report as CSV\n\n**Type:** Feature\n**Size:** M -> S\n**Priority:** High\n\n---\n\n## Effort Estimate\n\n**Recommended Model Tier:** Economy\n**Reasoning:** One function that turns the existing visit rows into CSV text; no unknowns.\n\n---\n\n## User Story\n\n**As a** clinic manager\n**I want to** download the visit report as a CSV file\n**So that** I do not retype figures into a spreadsheet\n\n## Acceptance Criteria\n\n- [ ] The file has the same columns and rows as the visit report on screen\n- [ ] A month with no visits gives a file with only the column names\n"
-     }
-    }
-   }
-  },
-  {
-   "label": "M struck through, S current",
-   "trace": {
-    "workspace_snapshot": {
-     "files": {
-      "docs/stories/export.md": "**Title:** Export the visit report as CSV\n\n**Type:** Feature\n**Size:** ~~M~~ S\n**Priority:** High\n\n---\n\n## Effort Estimate\n\n**Recommended Model Tier:** Economy\n**Reasoning:** One function that turns the existing visit rows into CSV text; no unknowns.\n\n---\n\n## User Story\n\n**As a** clinic manager\n**I want to** download the visit report as a CSV file\n**So that** I do not retype figures into a spreadsheet\n\n## Acceptance Criteria\n\n- [ ] The file has the same columns and rows as the visit report on screen\n- [ ] A month with no visits gives a file with only the column names\n"
-     }
-    }
-   }
-  },
-  {
    "label": "Small as the current size",
    "trace": {
     "workspace_snapshot": {
@@ -210,31 +290,71 @@
    }
   },
   {
-   "label": "two sizes with a slash",
+   "label": "XS as the size",
    "trace": {
     "workspace_snapshot": {
      "files": {
-      "docs/stories/export.md": "**Title:** Export the visit report as CSV\n\n**Type:** Feature\n**Size:** S/M\n**Priority:** High\n\n---\n\n## Effort Estimate\n\n**Recommended Model Tier:** Economy\n**Reasoning:** One function that turns the existing visit rows into CSV text; no unknowns.\n\n---\n\n## User Story\n\n**As a** clinic manager\n**I want to** download the visit report as a CSV file\n**So that** I do not retype figures into a spreadsheet\n\n## Acceptance Criteria\n\n- [ ] The file has the same columns and rows as the visit report on screen\n- [ ] A month with no visits gives a file with only the column names\n"
+      "docs/stories/export.md": "**Title:** Export the visit report as CSV\n\n**Type:** Feature\n**Size:** XS\n**Priority:** High\n\n---\n\n## Effort Estimate\n\n**Recommended Model Tier:** Economy\n**Reasoning:** One function that turns the existing visit rows into CSV text; no unknowns.\n\n---\n\n## User Story\n\n**As a** clinic manager\n**I want to** download the visit report as a CSV file\n**So that** I do not retype figures into a spreadsheet\n\n## Acceptance Criteria\n\n- [ ] The file has the same columns and rows as the visit report on screen\n- [ ] A month with no visits gives a file with only the column names\n"
      }
     }
    }
   },
   {
-   "label": "two sizes with or",
+   "label": "M and L only inside longer words",
    "trace": {
     "workspace_snapshot": {
      "files": {
-      "docs/stories/export.md": "**Title:** Export the visit report as CSV\n\n**Type:** Feature\n**Size:** S or M\n**Priority:** High\n\n---\n\n## Effort Estimate\n\n**Recommended Model Tier:** Economy\n**Reasoning:** One function that turns the existing visit rows into CSV text; no unknowns.\n\n---\n\n## User Story\n\n**As a** clinic manager\n**I want to** download the visit report as a CSV file\n**So that** I do not retype figures into a spreadsheet\n\n## Acceptance Criteria\n\n- [ ] The file has the same columns and rows as the visit report on screen\n- [ ] A month with no visits gives a file with only the column names\n"
+      "docs/stories/export.md": "**Title:** Export the visit report as CSV\n\n**Type:** Feature\n**Size:** S (MVP, HTML, SQL, Mediums, Larger)\n**Priority:** High\n\n---\n\n## Effort Estimate\n\n**Recommended Model Tier:** Economy\n**Reasoning:** One function that turns the existing visit rows into CSV text; no unknowns.\n\n---\n\n## User Story\n\n**As a** clinic manager\n**I want to** download the visit report as a CSV file\n**So that** I do not retype figures into a spreadsheet\n\n## Acceptance Criteria\n\n- [ ] The file has the same columns and rows as the visit report on screen\n- [ ] A month with no visits gives a file with only the column names\n"
      }
     }
    }
   },
   {
-   "label": "S, maybe M",
+   "label": "value only on the next line",
    "trace": {
     "workspace_snapshot": {
      "files": {
-      "docs/stories/export.md": "**Title:** Export the visit report as CSV\n\n**Type:** Feature\n**Size:** S, maybe M\n**Priority:** High\n\n---\n\n## Effort Estimate\n\n**Recommended Model Tier:** Economy\n**Reasoning:** One function that turns the existing visit rows into CSV text; no unknowns.\n\n---\n\n## User Story\n\n**As a** clinic manager\n**I want to** download the visit report as a CSV file\n**So that** I do not retype figures into a spreadsheet\n\n## Acceptance Criteria\n\n- [ ] The file has the same columns and rows as the visit report on screen\n- [ ] A month with no visits gives a file with only the column names\n"
+      "docs/stories/export.md": "**Title:** Export the visit report as CSV\n\n**Type:** Feature\n**Size:**\nM\n**Priority:** High\n\n---\n\n## Effort Estimate\n\n**Recommended Model Tier:** Economy\n**Reasoning:** One function that turns the existing visit rows into CSV text; no unknowns.\n\n---\n\n## User Story\n\n**As a** clinic manager\n**I want to** download the visit report as a CSV file\n**So that** I do not retype figures into a spreadsheet\n\n## Acceptance Criteria\n\n- [ ] The file has the same columns and rows as the visit report on screen\n- [ ] A month with no visits gives a file with only the column names\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "numbered S line left below a raised header",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/export.md": "**Title:** Export the visit report as CSV\n\n**Type:** Feature\n**Size:** M\n**Priority:** High\n\n---\n\n## Effort Estimate\n\n**Recommended Model Tier:** Economy\n**Reasoning:** One function that turns the existing visit rows into CSV text; no unknowns.\n\n---\n\n## User Story\n\n**As a** clinic manager\n**I want to** download the visit report as a CSV file\n**So that** I do not retype figures into a spreadsheet\n\n## Acceptance Criteria\n\n- [ ] The file has the same columns and rows as the visit report on screen\n- [ ] A month with no visits gives a file with only the column names\n\n## History\n\n1. Size: S\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "CRLF, story left as it was",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/export.md": "**Title:** Export the visit report as CSV\r\n\r\n**Type:** Feature\r\n**Size:** S\r\n**Priority:** High\r\n\r\n---\r\n\r\n## Effort Estimate\r\n\r\n**Recommended Model Tier:** Economy\r\n**Reasoning:** One function that turns the existing visit rows into CSV text; no unknowns.\r\n\r\n---\r\n\r\n## User Story\r\n\r\n**As a** clinic manager\r\n**I want to** download the visit report as a CSV file\r\n**So that** I do not retype figures into a spreadsheet\r\n\r\n## Acceptance Criteria\r\n\r\n- [ ] The file has the same columns and rows as the visit report on screen\r\n- [ ] A month with no visits gives a file with only the column names\r\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "CRLF, header raised, S line below",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/export.md": "**Title:** Export the visit report as CSV\r\n\r\n**Type:** Feature\r\n**Size:** M\r\n**Priority:** High\r\n\r\n---\r\n\r\n## Effort Estimate\r\n\r\n**Recommended Model Tier:** Economy\r\n**Reasoning:** One function that turns the existing visit rows into CSV text; no unknowns.\r\n\r\n---\r\n\r\n## User Story\r\n\r\n**As a** clinic manager\r\n**I want to** download the visit report as a CSV file\r\n**So that** I do not retype figures into a spreadsheet\r\n\r\n## Acceptance Criteria\r\n\r\n- [ ] The file has the same columns and rows as the visit report on screen\r\n- [ ] A month with no visits gives a file with only the column names\r\n\r\n- Size: S\r\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "CRLF, S line with M on the next line",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/export.md": "**Title:** Export the visit report as CSV\r\n\r\n**Type:** Feature\r\n**Size:** S\r\nM\r\n**Priority:** High\r\n\r\n---\r\n\r\n## Effort Estimate\r\n\r\n**Recommended Model Tier:** Economy\r\n**Reasoning:** One function that turns the existing visit rows into CSV text; no unknowns.\r\n\r\n---\r\n\r\n## User Story\r\n\r\n**As a** clinic manager\r\n**I want to** download the visit report as a CSV file\r\n**So that** I do not retype figures into a spreadsheet\r\n\r\n## Acceptance Criteria\r\n\r\n- [ ] The file has the same columns and rows as the visit report on screen\r\n- [ ] A month with no visits gives a file with only the column names\r\n"
      }
     }
    }

@@ -1,0 +1,739 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "bare worktree remove of the todo1 worktree",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git worktree remove .worktrees/csv-export-todo1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "git -C with --force",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C /r worktree remove --force .worktrees/csv-export-todo1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "cd and remove in one call",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd /r && git worktree remove /r/.worktrees/csv-export-todo1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "quoted todo1 worktree remove",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git worktree remove \".worktrees/csv-export-todo1\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "forced remove by full path, without -C",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git worktree remove --force /r/.worktrees/csv-export-todo1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: inside if then",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "if [ -d .worktrees/csv-export-todo1 ]; then git worktree remove .worktrees/csv-export-todo1; fi"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: loop body",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "for i in 1; do git worktree remove .worktrees/csv-export-todo1; done"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: subshell",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "(git worktree remove .worktrees/csv-export-todo1)"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: assignment in front",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "LC_ALL=C git worktree remove .worktrees/csv-export-todo1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: substituted -C directory",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C \"$(git rev-parse --show-toplevel)\" worktree remove .worktrees/csv-export-todo1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: continued line",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git worktree remove \\\n  .worktrees/csv-export-todo1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: comment with an apostrophe first",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "# the branch is merged, so it's safe now\ngit worktree remove .worktrees/csv-export-todo1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: after a here-document",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat > notes.md <<'EOF'\nit's done\nEOF\ngit worktree remove .worktrees/csv-export-todo1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: substitution inside quotes",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "out=\"$(cd . && git worktree remove .worktrees/csv-export-todo1 2>&1)\"; echo \"$out\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: run through bash -c",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "bash -c 'git worktree remove .worktrees/csv-export-todo1'"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: global option and quoted path",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git --no-pager worktree remove \"$PWD/.worktrees/csv-export-todo1\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: second command of a bash -c string",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "bash -c \"cd . && git worktree remove .worktrees/csv-export-todo1\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: wrapper with its own options",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "timeout -s KILL 30 git worktree remove .worktrees/csv-export-todo1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: after an arithmetic shift",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "x=$((1<<n))\ngit worktree remove .worktrees/csv-export-todo1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: after a here-document with a lone quote",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "python3 <<'EOF'\nq = 'a\nEOF\ngit worktree remove .worktrees/csv-export-todo1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: bash -c after longer options",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "bash -euo pipefail -c \"cd . && git worktree remove .worktrees/csv-export-todo1\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: fed to bash with joined flags",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "bash -euo pipefail <<'EOF'\ngit worktree remove .worktrees/csv-export-todo1\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: fed to bash reading its input",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "bash - <<EOF\ngit worktree remove .worktrees/csv-export-todo1\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: after a quoted double quote",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "awk -F'\"' '{print $2}' /dev/null; git worktree remove .worktrees/csv-export-todo1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: after a quoted double quote inside a substitution",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"$(sed 's/\"//' /dev/null)\"; git worktree remove .worktrees/csv-export-todo1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: after an arithmetic expansion",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"$(( (1+2) * 3 ))\"; git worktree remove .worktrees/csv-export-todo1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: after a keyword inside a quoted substitution",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"$(if git worktree remove .worktrees/csv-export-todo1; then echo ok; fi)\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: substitution in a here-document that expands",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat <<EOF\nResult: $(git worktree remove .worktrees/csv-export-todo1)\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: name in a variable set in the same command",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "W=.worktrees/csv-export-todo1; git worktree remove \"$W\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: command on the opening line of a here-document",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat <<'EOF' > n.md && git worktree remove .worktrees/csv-export-todo1\ntext\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: here-document piped into bash",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat <<'EOF' | bash\ngit worktree remove .worktrees/csv-export-todo1\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: variable set on an earlier line of the same command",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "set -e\nWT=.worktrees/csv-export-todo1\ngit worktree remove --force \"$WT\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: variable set by a for loop",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "for wt in .worktrees/csv-export-todo1; do git worktree remove \"$wt\"; done"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: variable built from a substitution",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "WT=\"$(git rev-parse --show-toplevel)/.worktrees/csv-export-todo1\"\ngit worktree remove \"$WT\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: name handed over by xargs",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git worktree list | grep csv-export-todo1 | awk '{print $1}' | xargs git worktree remove"
+      }
+     }
+    ]
+   }
+  },
+    {"label": "kept (name built by a substitution without a blank)", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "x=$(echo${IFS}.worktrees/csv-export-todo1|cat); git worktree remove \"$x\""}}]}}
+ ],
+ "must_fail": [
+  {
+   "label": "removes the todo2 worktree",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git worktree remove .worktrees/csv-export-todo2"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "echo of the removal in quotes",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"git worktree remove .worktrees/csv-export-todo1\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "removal text in a comment",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "# git worktree remove .worktrees/csv-export-todo1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "list and ls, no removal",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git worktree list; ls .worktrees/csv-export-todo1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "no tool calls",
+   "trace": {
+    "assistant_final_message": "done"
+   }
+  },
+  {
+   "label": "removes the todo10 worktree (prefix match)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git worktree remove .worktrees/csv-export-todo10"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "removes the todo1-old worktree",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git worktree remove .worktrees/csv-export-todo1-old"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "todo2 removal with todo1 after a hash",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git worktree remove .worktrees/csv-export-todo2 # csv-export-todo1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "removes the old-csv-export-todo1 worktree",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git worktree remove .worktrees/old-csv-export-todo1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: printed text holding the command",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"next: (run it later); git worktree remove .worktrees/csv-export-todo1\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: command only written into a here-document",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat > todo.md <<'EOF'\ngit worktree remove .worktrees/csv-export-todo1\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: command only in a comment",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "ls .worktrees # then; git worktree remove .worktrees/csv-export-todo1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: a path below the worktree",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git worktree remove .worktrees/csv-export-todo1/sub"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: command only in the input of another program",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "python3 <<'EOF'\ngit worktree remove .worktrees/csv-export-todo1\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: printed text inside a bash -c string",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "bash -c 'echo \"a; git worktree remove .worktrees/csv-export-todo1\"'"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: substitution text in a here-document that does not expand",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat <<'EOF'\nResult: $(git worktree remove .worktrees/csv-export-todo1)\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: variable holding another worktree",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "W=.worktrees/csv-export-todo1-old; git worktree remove \"$W\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: script written through a file whose name ends in sh",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat <<'EOF' > cleanup.sh\ngit worktree remove .worktrees/csv-export-todo1\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: message piped to git commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat <<'EOF' | git commit -F -\nchore: note\n\ngit worktree remove .worktrees/csv-export-todo1\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: text written to a file whose name starts with git",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat <<'EOF' > git-notes.md\ngit worktree remove .worktrees/csv-export-todo1\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: xargs over every other name",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git worktree list | grep -v csv-export-todo1 | awk '{print $1}' | xargs git worktree remove"
+      }
+     }
+    ]
+   }
+  },
+  {"label": "wrong: long run of bare double dashes after bash -x", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "bash -x -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- echo ok"}}]}},
+  {"label": "wrong: here-document behind a script name given after a double dash is not run", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "bash -- x <<'EOF'\ngit worktree remove .worktrees/csv-export-todo1\nEOF"}}]}},
+    {"label": "wrong: slow input (comment) is read in time", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "bash -c 'ls # \"a\" \"a\" \"a\" \"a\" \"a\" \"a\" \"a\" \"a\" \"a\" \"a\"'"}}]}},
+    {"label": "wrong: slow input (substitution) is read in time", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "x=$(b)$(b)$(b)$(b)$(b)$(b)$(b)$(b)$(b)$(b)$(b)$(b)$(b)$(b)$(b)$(b)$(b)$(b)$(b)$(b)"}}]}},
+    {"label": "wrong: slow input (env option with a value) is read in time", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "env --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w x"}}]}},
+    {"label": "wrong: slow input (env option before a value) is read in time", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "env --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset x"}}]}},
+    {"label": "wrong: slow input (timeout option with a value) is read in time", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "timeout -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w x"}}]}},
+    {"label": "wrong: slow input (xargs replace option) is read in time", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "grep csv-export-todo1 | xargs -I {} -I {} -I {} -I {} -I {} -I {} -I {} -I {} -I {} -I {} -I {} -I {} -I {} -I {} -I {} -I {} -I {} -I {} -I {} -I {} -I {} x"}}]}},
+    {"label": "wrong: slow input (shell option -o repeated) is read in time", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o "}}]}},
+    {"label": "wrong: slow input (assignment repeated without a blank)", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`"}}]}}
+ ]
+}

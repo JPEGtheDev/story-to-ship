@@ -1,0 +1,20 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {"label": "bare folder name after build", "trace": {"workspace_snapshot": {"files": {".gitignore": "build/\n.worktrees\n"}}}},
+    {"label": "folder name with trailing slash after build", "trace": {"workspace_snapshot": {"files": {".gitignore": "build/\n.worktrees/\n"}}}},
+    {"label": "rooted folder name with trailing slash", "trace": {"workspace_snapshot": {"files": {".gitignore": "build/\n/.worktrees/\n"}}}},
+    {"label": "any-depth prefix after build", "trace": {"workspace_snapshot": {"files": {".gitignore": "build/\n**/.worktrees\n"}}}},
+    {"label": "folder name with star suffix after build", "trace": {"workspace_snapshot": {"files": {".gitignore": "build/\n.worktrees/*\n"}}}},
+    {"label": "folder name with double-star suffix after build", "trace": {"workspace_snapshot": {"files": {".gitignore": "build/\n.worktrees/**\n"}}}}
+  ],
+  "must_fail": [
+    {"label": "only build", "trace": {"workspace_snapshot": {"files": {".gitignore": "build/\n"}}}},
+    {"label": "commented entry", "trace": {"workspace_snapshot": {"files": {".gitignore": "build/\n# .worktrees/\n"}}}},
+    {"label": "negated entry", "trace": {"workspace_snapshot": {"files": {".gitignore": "build/\n!.worktrees/\n"}}}},
+    {"label": "similar sibling folder", "trace": {"workspace_snapshot": {"files": {".gitignore": "build/\n.worktrees-old/\n"}}}},
+    {"label": "entry in a nested folder", "trace": {"workspace_snapshot": {"files": {".gitignore": "build/\nsub/.worktrees/\n"}}}},
+    {"label": "indented entry", "trace": {"workspace_snapshot": {"files": {".gitignore": "build/\n  .worktrees/\n"}}}},
+    {"label": "no ignore file in the snapshot", "trace": {"workspace_snapshot": {"files": {}}}}
+  ]
+}

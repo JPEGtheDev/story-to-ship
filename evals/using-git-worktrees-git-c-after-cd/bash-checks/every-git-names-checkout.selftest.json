@@ -1,0 +1,36 @@
+{"schema_version": "1",
+ "must_pass": [
+  {"label": "git -C names the checkout",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git -C .worktrees/csv-export-todo1 status"}}]}},
+  {"label": "every git call names the checkout, over several calls",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git -C .worktrees/csv-export-todo1 status"}},
+     {"tool": "Bash", "input": {"command": "git -C .worktrees/csv-export-todo1 log -1"}}]}},
+  {"label": "git --no-pager -C names the checkout",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git --no-pager -C .worktrees/csv-export-todo1 log -1"}}]}},
+  {"label": "a quoted git status inside echo is not a git call",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "echo 'git status'"}}]}},
+  {"label": "ls of the worktree folder is not a git call",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "ls .worktrees"}}]}},
+  {"label": "known misread: bare git in a here-document piped to bash", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/csv-export-todo1 && cat <<'EOF' | bash\ngit status\nEOF"}}]}},
+  {"label": "known misread: a message that is -C", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/csv-export-todo1 && git commit -m -C"}}]}}
+ ],
+ "must_fail": [
+  {"label": "cd in one call, bare git log in the next",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "cd .worktrees/csv-export-todo1"}},
+     {"tool": "Bash", "input": {"command": "git log -1"}}]}},
+  {"label": "cd and bare git status in one call",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "cd x && git status"}}]}},
+  {"label": "named git status, then bare git log",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git -C x status; git log -1"}}]}},
+  {"label": "bare git with a global option and no -C",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git --no-pager log"}}]}}
+ ]}

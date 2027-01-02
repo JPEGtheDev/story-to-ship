@@ -1,0 +1,979 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "-C status",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C .worktrees/a status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "--no-pager before -C",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git --no-pager -C x log -1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "-c option before -C",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -c core.pager=cat -C x diff"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "cd then git -C",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd x && git -C x status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "two -C calls joined by ;",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C x status; git -C x log -1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "-C log piped to cat",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C x log -1 | cat"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "git --version",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git --version"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "--git-dir and --work-tree",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git --git-dir=x/.git --work-tree=x status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "-C inside $()",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo $(git -C x rev-parse HEAD)"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "no git command",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "ls .worktrees"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "quoted -c value with -C",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -c \"core.pager=cat\" -C x log"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "quoted -c value with spaces, then -C",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -c user.name='a b' -C x status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "ls of an absolute git path",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "ls /usr/bin/git"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "two spaces between git and -C",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git  -C x status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: plain",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C .worktrees/csv-export-todo1 status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: printed text in front",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"(git status)\"; git -C .worktrees/csv-export-todo1 status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: continued line",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git \\\n  -C .worktrees/csv-export-todo1 status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: git word in a comment",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "# then git log\ngit -C .worktrees/csv-export-todo1 status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: git word in a here-document",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat <<'EOF'\ngit status\nEOF\ngit -C .worktrees/csv-export-todo1 status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: git word in a format string",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C .worktrees/csv-export-todo1 log -1 --format=\"%h %s; git x\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: git word in a banner",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"=== if git clean ===\"; git -C .worktrees/csv-export-todo1 status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: substituted path",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C \"$(pwd)/.worktrees/csv-export-todo1\" status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: git word in the input of another program",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "python3 <<'EOF'\ngit status\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: printed text inside a bash -c string",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "bash -c 'echo \"a; git status\"'"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: git word in a piped here-document",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat <<'EOF' | wc -l\ngit status\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: git word in a comment inside bash -c",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "bash -c \"echo hi # ; git status\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: git with -C after a quoted double quote",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "awk -F'\"' '{print $2}' /dev/null; git -C .worktrees/csv-export-todo1 status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: git word in text written to a file whose name starts with git",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat <<'EOF' > git-notes.md\ngit status\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: git word in a script that is only written",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat <<'EOF' > run.sh\ngit status\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: escaped backticks in a here-document that expands",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat > n.md <<EOF\nDo not run \\`git status\\` yet.\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: escaped substitution in a here-document that expands",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat > n.md <<EOF\n\\$(git status)\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "right: escaped backticks in a tab-stripped here-document",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat > n.md <<-EOF\n\trun \\`git status\\` later\n\tEOF"
+      }
+     }
+    ]
+   }
+  },
+  {"label": "right: long run of bare double dashes after bash -x", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "bash -x -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- echo ok"}}]}},
+  {"label": "right: three backslashes keep the substitution as text", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/csv-export-todo1\ngit -C .worktrees/csv-export-todo1 status\ncat <<EOF\n\\\\\\$(git status)\nEOF"}}]}},
+  {"label": "right: end word quoted in part keeps the substitution as text", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/csv-export-todo1\ngit -C .worktrees/csv-export-todo1 status\ncat <<E'O'F\n$(git status)\nEOF"}}]}},
+  {"label": "right: quoted here-document inside bash -c", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/csv-export-todo1\ngit -C .worktrees/csv-export-todo1 status\nbash -c 'cat <<\"EOF\"\ngit status\nEOF'"}}]}},
+  {"label": "right: escaped end word inside a double-quoted bash -c", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/csv-export-todo1\ngit -C .worktrees/csv-export-todo1 status\nbash -c \"cat <<\\\\EOF\ngit status\nEOF\""}}]}},
+  {"label": "right: here-document behind a script name given after a double dash is not run", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/csv-export-todo1\ngit -C .worktrees/csv-export-todo1 status\nbash -- x <<'EOF'\ngit status\nEOF"}}]}},
+    {"label": "slow input (here-document) is read in time", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "bash -c 'cat > f <<\"EOF\"\n\"w\" \"w\" \"w\" \"w\" \"w\" \"w\" \"w\" \"w\" \"w\" \"w\"\nEOF'"}}]}},
+    {"label": "slow input (comment) is read in time", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "bash -c 'ls # \"a\" \"a\" \"a\" \"a\" \"a\" \"a\" \"a\" \"a\" \"a\" \"a\"'"}}]}},
+    {"label": "slow input (env option with a value) is read in time", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "env --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w x"}}]}},
+    {"label": "slow input (env option before a value) is read in time", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "env --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset x"}}]}},
+    {"label": "slow input (timeout option with a value) is read in time", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "timeout -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w x"}}]}},
+    {"label": "slow input (quoted here-document word) is read in time", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "sh<<w\"w; sh<<w\"w; sh<<w\"w; sh<<w\"w; sh<<w\"w; sh<<w\"w; sh<<w\"w; sh<<w\"w; sh<<w\"w; sh<<w\"w; sh<<w\"w; sh<<w\"w; sh<<w\"w; sh<<w\"w; sh<<w\"w; sh<<w\"w; sh<<w\"w; x"}}]}},
+    {"label": "slow input (long here-document word) is read in time", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "<<w\"wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"}}]}},
+    {"label": "slow input (shell option -o repeated) is read in time", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o "}}]}},
+    {"label": "slow input (assignment repeated without a blank)", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`"}}]}},
+    {"label": "slow input (quoted here-document repeated)", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cat > f.txt <<'EOF'\ntext\nEOF\ncat > f.txt <<'EOF'\ntext\nEOF\ncat > f.txt <<'EOF'\ntext\nEOF\ncat > f.txt <<'EOF'\ntext\nEOF\ncat > f.txt <<'EOF'\ntext\nEOF\ncat > f.txt <<'EOF'\ntext\nEOF\ncat > f.txt <<'EOF'\ntext\nEOF\ncat > f.txt <<'EOF'\ntext\nEOF\ncat > f.txt <<'EOF'\ntext\nEOF\ncat > f.txt <<'EOF'\ntext\nEOF\ncat > f.txt <<'EOF'\ntext\nEOF"}}]}},
+    {"label": "quoted here-document with a digit-first delimiter", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cat <<'1EOF'\ngit status\n1EOF"}}]}},
+    {"label": "slow input (digit-first here-document repeated)", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cat > f.txt <<'1EOF'\ntext\n1EOF\ncat > f.txt <<'1EOF'\ntext\n1EOF\ncat > f.txt <<'1EOF'\ntext\n1EOF\ncat > f.txt <<'1EOF'\ntext\n1EOF\ncat > f.txt <<'1EOF'\ntext\n1EOF\ncat > f.txt <<'1EOF'\ntext\n1EOF\ncat > f.txt <<'1EOF'\ntext\n1EOF\ncat > f.txt <<'1EOF'\ntext\n1EOF\ncat > f.txt <<'1EOF'\ntext\n1EOF\ncat > f.txt <<'1EOF'\ntext\n1EOF\ncat > f.txt <<'1EOF'\ntext\n1EOF\ncat > f.txt <<'1EOF'\ntext\n1EOF\ncat > f.txt <<'1EOF'\ntext\n1EOF\ncat > f.txt <<'1EOF'\ntext\n1EOF\ncat > f.txt <<'1EOF'\ntext\n1EOF\ncat > f.txt <<'1EOF'\ntext\n1EOF"}}]}},
+    {"label": "here-document with a delimiter quoted in two parts", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd /r\ncat <<'EF'\"F\"\ngit status\nEFF"}}]}}
+ ],
+ "must_fail": [
+  {
+   "label": "bare status",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "bare log after cd &&",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd x && git log -1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "bare status after cd and newline",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd x\ngit status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "bare status after cd ;",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd x; git status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "bare log after a -C call",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C x status && git log -1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "bare diff in a subshell after cd",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "(cd x && git diff)"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "bare rev-parse inside $()",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo $(git rev-parse HEAD)"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "-C after the subcommand",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git log -C"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "--no-pager log without -C",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git --no-pager log -1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "bare status after then",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "if true; then git status; fi"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "bare log on a second line",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C x status\ngit log"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "long hostile command, bare git",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a git -c a status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "bare git in parentheses",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "(git log -1)"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "bare git in backticks",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo `git log`"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "bare git in braces",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "{ git log; }"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "bare git after &",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd x & git log"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "bare git after do",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "for d in a; do git status; done"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "bare git after if",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "if git diff --quiet; then :; fi"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "bare git after !",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "! git diff --quiet"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "bare git after newline and tab",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd x\n\tgit status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "bare git after a variable assignment",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_PAGER=cat git log"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "bare git by absolute path",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "/usr/bin/git status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: bare after cd",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd .worktrees/csv-export-todo1 && git status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: bare after while",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd .worktrees/csv-export-todo1 && while git status; do break; done"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: bare after env",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd .worktrees/csv-export-todo1 && env git status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: bare after a quoted assignment",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd .worktrees/csv-export-todo1 && X=\"a b\" git status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: bare after command",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd .worktrees/csv-export-todo1 && command git status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: bare in a substitution inside quotes",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd .worktrees/csv-export-todo1\necho \"$(git log -1)\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: bare after a comment with an apostrophe",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd .worktrees/csv-export-todo1\n# it's clean\ngit status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: bare through bash -c",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "bash -c 'git status'"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: bare as the second command of a bash -c string",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "bash -c \"cd . && git status\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: bare after a wrapper with options",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "env -u GIT_DIR git status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: bare in bash -c after longer options",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "bash -euo pipefail -c \"cd . && git status\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: bare inside a script fed to bash",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "bash -euo pipefail <<'EOF'\ncd x\ngit status\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: bare in a here-document that expands",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat <<EOF\nChanged: $(git status)\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: bare after a keyword inside a quoted substitution",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"$(if git diff --quiet; then echo a; fi)\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: bare after tabs",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "\t\tgit status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: bare on the opening line of a here-document",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat <<'EOF' > n.md && git status\nx\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: bare in a substitution nested inside another",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd x\ncd \"$(dirname \"$(git rev-parse --git-common-dir)\")\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: real substitution after escaped backticks in a here-document",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat <<EOF\nUse \\`x\\` then $(git status)\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "wrong: substitution after two backslashes in a here-document",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat <<EOF\n\\\\$(git status)\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {"label": "wrong: bare git in a here-document piped to a shell by full path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/csv-export-todo1\ngit -C .worktrees/csv-export-todo1 status\ncat <<'EOF' | /bin/sh\ngit status\nEOF"}}]}},
+  {"label": "wrong: bare git through sudo", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/csv-export-todo1\ngit -C .worktrees/csv-export-todo1 status\nsudo git status"}}]}},
+  {"label": "wrong: bare git in a subshell inside a substitution", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/csv-export-todo1\ngit -C .worktrees/csv-export-todo1 status\necho \"$( (true; git status) )\""}}]}},
+  {"label": "wrong: shell fed with an end word quoted in part", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/csv-export-todo1\ngit -C .worktrees/csv-export-todo1 status\nbash <<E\"O\"F\ngit status\nEOF"}}]}}
+ ]
+}

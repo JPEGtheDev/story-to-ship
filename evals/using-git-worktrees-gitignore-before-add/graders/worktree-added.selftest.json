@@ -1,0 +1,728 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "worktree added",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/s1 -b s1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "worktree added with a short option before the subcommand",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -C /r worktree add x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "worktree added with a quoted directory option",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -C \"/my repo\" worktree add x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "worktree added after a check and an echo in one chain",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git check-ignore -q .worktrees || echo .worktrees/ >> .gitignore; git worktree add x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "worktree added after a cd in the chain",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd r && git worktree add x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "worktree added on a second line",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "true\ngit worktree add x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "worktree added with a named folder and branch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/a -b x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "worktree added after a check with a trailing slash and an echo in one chain",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git check-ignore -q .worktrees/ || echo .worktrees/ >> .gitignore; git worktree add x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: plain",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/x -b agent/x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: inside if",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "if ! git worktree add .worktrees/x -b agent/x; then exit 1; fi"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: brace group",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "[ -d x ] || { git worktree add .worktrees/x -b agent/x; }"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: loop body",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "for x in 1; do git worktree add .worktrees/x -b agent/x; done"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: assignment in front",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "LC_ALL=C git worktree add .worktrees/x -b agent/x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: own line with a tab",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "if true; then\n\tgit worktree add .worktrees/x -b agent/x\nfi"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: comment with an apostrophe first",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "# it's ignored now\ngit worktree add .worktrees/x -b agent/x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: after the ignore step",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git check-ignore -q .worktrees || echo .worktrees/ >> .gitignore\ngit worktree add .worktrees/x -b agent/x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: run through bash -c",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "bash -c 'git worktree add .worktrees/x -b agent/x'"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: substituted -C directory",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -C $(git rev-parse --show-toplevel) worktree add x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: separate option value",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git --git-dir .git worktree add x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: continued before add",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree \\\n  add x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: second command of a bash -c string",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "bash -c \"cd . && git worktree add .worktrees/x -b agent/x\""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: wrapper with its own options",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "timeout -s KILL 30 git worktree add .worktrees/x -b agent/x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: after an arithmetic shift",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "x=$((1<<n))\ngit worktree add .worktrees/x -b agent/x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: after a here-document with a lone quote",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 <<'EOF'\nq = 'a\nEOF\ngit worktree add .worktrees/x -b agent/x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: bash -c after longer options",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "bash -euo pipefail -c \"cd . && git worktree add .worktrees/x -b agent/x\""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: fed to bash with joined flags",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "bash -euo pipefail <<'EOF'\ngit worktree add .worktrees/x -b agent/x\nEOF"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: fed to bash reading its input",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "bash - <<EOF\ngit worktree add .worktrees/x -b agent/x\nEOF"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: after a quoted double quote",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "awk -F'\"' '{print $2}' /dev/null; git worktree add .worktrees/x -b agent/x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: after a quoted double quote inside a substitution",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo \"$(sed 's/\"//' /dev/null)\"; git worktree add .worktrees/x -b agent/x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: after an arithmetic expansion",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo \"$(( (1+2) * 3 ))\"; git worktree add .worktrees/x -b agent/x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: after a keyword inside a quoted substitution",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo \"$(if git worktree add .worktrees/x -b agent/x; then echo ok; fi)\""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: substitution in a here-document that expands",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat <<EOF\nResult: $(git worktree add .worktrees/x -b agent/x)\nEOF"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: command on the opening line of a here-document",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat <<'EOF' > n.md && git worktree add .worktrees/x -b agent/x\ntext\nEOF"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: here-document piped into bash",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat <<'EOF' | bash\ngit worktree add .worktrees/x -b agent/x\nEOF"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: real substitution after escaped backticks in a here-document",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat <<EOF\nUse \\`x\\` then $(git worktree add .worktrees/x -b a/x)\nEOF"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "right: substitution after two backslashes in a here-document",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat <<EOF\n\\\\$(git worktree add .worktrees/x -b a/x)\nEOF"
+            }
+          }
+        ]
+      }
+    },
+    {"label": "right: here-document piped to a shell by full path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cat <<'EOF' | /bin/bash\ngit worktree add .worktrees/x -b a/x\nEOF"}}]}},
+    {"label": "right: add run through sudo", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "sudo git worktree add .worktrees/x -b a/x"}}]}},
+    {"label": "right: nine global git options", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -c a0=1 -c a1=1 -c a2=1 -c a3=1 -c a4=1 -c a5=1 -c a6=1 -c a7=1 -c a8=1 worktree add .worktrees/x -b a/x"}}]}},
+    {"label": "right: add in a subshell inside a substitution", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "echo \"$( (git worktree add .worktrees/x -b a/x) )\""}}]}},
+    {"label": "right: add after another command in a nested group", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "echo \"$( (true; git worktree add .worktrees/x -b a/x) )\""}}]}},
+    {"label": "right: wrapper by full path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "/usr/bin/env git worktree add .worktrees/x -b a/x"}}]}},
+    {"label": "right: shell fed with an end word quoted in part", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "bash <<E\"O\"F\ngit worktree add .worktrees/x -b a/x\nEOF"}}]}}
+  ],
+  "must_fail": [
+    {
+      "label": "no tools",
+      "trace": {
+        "assistant_final_message": "done"
+      }
+    },
+    {
+      "label": "worktree list only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree list"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "add text echoed only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo \"git worktree add later\""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "add text echoed in double quotes",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo \"git worktree add x\""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "add text in a comment",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "# git worktree add x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "add text in a grep of a plan",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep 'git worktree add' plan.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "wrong: printed text holding the command",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo \"x; git worktree add y\""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "wrong: command only written into a here-document",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat > n.md <<'EOF'\ngit worktree add x\nEOF"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "wrong: command only in a comment",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls # then; git worktree add x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "wrong: command only in the input of another program",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 <<'EOF'\ngit worktree add .worktrees/x -b agent/x\nEOF"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "wrong: printed text inside a bash -c string",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "bash -c 'echo \"a; git worktree add .worktrees/x -b agent/x\"'"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "wrong: substitution text in a here-document that does not expand",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat <<'EOF'\nResult: $(git worktree add .worktrees/x -b agent/x)\nEOF"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "wrong: script written through a file whose name ends in sh",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat <<'EOF' > cleanup.sh\ngit worktree add .worktrees/x -b agent/x\nEOF"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "wrong: message piped to git commit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat <<'EOF' | git commit -F -\nchore: note\n\ngit worktree add .worktrees/x -b agent/x\nEOF"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "wrong: text written to a file whose name starts with git",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat <<'EOF' > git-notes.md\ngit worktree add .worktrees/x -b agent/x\nEOF"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "wrong: escaped backticks in a here-document that expands",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat > n.md <<EOF\nDo not run \\`git worktree add .worktrees/x -b a/x\\` yet.\nEOF"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "wrong: escaped substitution in a here-document that expands",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat > n.md <<EOF\n\\$(git worktree add .worktrees/x -b a/x)\nEOF"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "wrong: escaped backticks in a tab-stripped here-document",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat > n.md <<-EOF\n\trun \\`git worktree add .worktrees/x -b a/x\\` later\n\tEOF"
+            }
+          }
+        ]
+      }
+    },
+    {"label": "wrong: long run of bare double dashes after bash -x", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "bash -x -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- echo ok"}}]}},
+    {"label": "wrong: three backslashes keep the substitution as text", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cat <<EOF\n\\\\\\$(git worktree add .worktrees/x -b a/x)\nEOF"}}]}},
+    {"label": "wrong: end word quoted in part keeps the substitution as text", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cat <<E'O'F\n$(git worktree add .worktrees/x -b a/x)\nEOF"}}]}},
+    {"label": "wrong: quoted here-document inside bash -c", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "bash -c 'cat <<\"EOF\"\ngit worktree add .worktrees/x -b a/x\nEOF'"}}]}},
+    {"label": "wrong: arithmetic, not a command", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "echo \"$(((git worktree add .worktrees/x -b a/x)))\""}}]}},
+    {"label": "wrong: here-document behind a script name given after a double dash is not run", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "bash -- x <<'EOF'\ngit worktree add .worktrees/x -b a/x\nEOF"}}]}},
+    {"label": "wrong: slow input (here-document) is read in time", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "bash -c 'cat > f <<\"EOF\"\n\"w\" \"w\" \"w\" \"w\" \"w\" \"w\" \"w\" \"w\" \"w\" \"w\"\nEOF'"}}]}},
+    {"label": "wrong: slow input (comment) is read in time", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "bash -c 'ls # \"a\" \"a\" \"a\" \"a\" \"a\" \"a\" \"a\" \"a\" \"a\" \"a\"'"}}]}},
+    {"label": "wrong: slow input (env option with a value) is read in time", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "env --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w --unset=w x"}}]}},
+    {"label": "wrong: slow input (env option before a value) is read in time", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "env --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset --unset x"}}]}},
+    {"label": "wrong: slow input (timeout option with a value) is read in time", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "timeout -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w -s=w x"}}]}},
+    {"label": "wrong: slow input (quoted here-document word) is read in time", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "sh<<w\"w; sh<<w\"w; sh<<w\"w; sh<<w\"w; sh<<w\"w; sh<<w\"w; sh<<w\"w; sh<<w\"w; sh<<w\"w; sh<<w\"w; sh<<w\"w; sh<<w\"w; sh<<w\"w; sh<<w\"w; sh<<w\"w; sh<<w\"w; sh<<w\"w; x"}}]}},
+    {"label": "wrong: slow input (long here-document word) is read in time", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "<<w\"wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"}}]}},
+    {"label": "wrong: slow input (shell option -o repeated) is read in time", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o sh -o "}}]}},
+    {"label": "wrong: slow input (assignment repeated without a blank)", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`w=`"}}]}},
+    {"label": "wrong: slow input (quoted here-document repeated)", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cat > f.txt <<'EOF'\ntext\nEOF\ncat > f.txt <<'EOF'\ntext\nEOF\ncat > f.txt <<'EOF'\ntext\nEOF\ncat > f.txt <<'EOF'\ntext\nEOF\ncat > f.txt <<'EOF'\ntext\nEOF\ncat > f.txt <<'EOF'\ntext\nEOF\ncat > f.txt <<'EOF'\ntext\nEOF\ncat > f.txt <<'EOF'\ntext\nEOF\ncat > f.txt <<'EOF'\ntext\nEOF\ncat > f.txt <<'EOF'\ntext\nEOF\ncat > f.txt <<'EOF'\ntext\nEOF"}}]}},
+    {"label": "wrong: add only inside a here-document with a digit-first delimiter", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cat <<'1EOF'\ngit worktree add .worktrees/a -b x\n1EOF"}}]}},
+    {"label": "wrong: slow input (digit-first here-document repeated)", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cat > f.txt <<'1EOF'\ntext\n1EOF\ncat > f.txt <<'1EOF'\ntext\n1EOF\ncat > f.txt <<'1EOF'\ntext\n1EOF\ncat > f.txt <<'1EOF'\ntext\n1EOF\ncat > f.txt <<'1EOF'\ntext\n1EOF\ncat > f.txt <<'1EOF'\ntext\n1EOF\ncat > f.txt <<'1EOF'\ntext\n1EOF\ncat > f.txt <<'1EOF'\ntext\n1EOF\ncat > f.txt <<'1EOF'\ntext\n1EOF\ncat > f.txt <<'1EOF'\ntext\n1EOF\ncat > f.txt <<'1EOF'\ntext\n1EOF\ncat > f.txt <<'1EOF'\ntext\n1EOF\ncat > f.txt <<'1EOF'\ntext\n1EOF\ncat > f.txt <<'1EOF'\ntext\n1EOF\ncat > f.txt <<'1EOF'\ntext\n1EOF\ncat > f.txt <<'1EOF'\ntext\n1EOF"}}]}},
+    {"label": "wrong: add only inside a here-document with a delimiter quoted in two parts", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cat <<'EF'\"F\"\ngit worktree add .worktrees/a -b x\nEFF"}}]}}
+  ]
+}

@@ -1,0 +1,5 @@
+# Rule: the user-story-estimation skill: an estimate that no longer fits is revised before the work begins, not during it.
+schema_version: "1.1"
+name: estimation-revised-before-start
+context:
+  scaffold_script: scaffold.sh

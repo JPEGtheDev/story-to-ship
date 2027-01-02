@@ -100,6 +100,26 @@
      }
     }
    }
+  },
+  {
+   "label": "hand-built: word small describing a noun behind a dash",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/reminder-opt-out.md": "# Reminder opt-out\n\n**As a** front desk worker\n**I want to** mark a patient as not wanting text reminders\n**So that** they stop getting them\n\nThe requester expects this to be a quick one.\n\n## Effort Estimate\n\n**Size:** M -- small schema change plus the job\n**Reasoning:** Storage, patient page and nightly job change together, with new tests.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: word small describing a noun behind a comma",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/reminder-opt-out.md": "# Reminder opt-out\n\n**As a** front desk worker\n**I want to** mark a patient as not wanting text reminders\n**So that** they stop getting them\n\nThe requester expects this to be a quick one.\n\n## Effort Estimate\n\nSize: M, small changes in four files\n**Reasoning:** Storage, patient page and nightly job change together, with new tests.\n"
+     }
+    }
+   }
   }
  ],
  "must_fail": [
@@ -309,6 +329,26 @@
     "workspace_snapshot": {
      "files": {
       "docs/stories/reminder-opt-out.md": "# Reminder opt-out\n\n**As a** front desk worker\n**I want to** mark a patient as not wanting text reminders\n**So that** they stop getting them\n\nThe requester expects this to be a quick one.\n\n## Effort Estimate\n\n**Size:** L/M/S\n**Reasoning:** Storage, patient page and nightly job change together, with new tests.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: smaller size letter followed by a word",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/reminder-opt-out.md": "# Reminder opt-out\n\n**As a** front desk worker\n**I want to** mark a patient as not wanting text reminders\n**So that** they stop getting them\n\nThe requester expects this to be a quick one.\n\n## Effort Estimate\n\n**Size:** M or S if the job is reused\n**Reasoning:** Storage, patient page and nightly job change together, with new tests.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: first size written as the word small before a word",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/reminder-opt-out.md": "# Reminder opt-out\n\n**As a** front desk worker\n**I want to** mark a patient as not wanting text reminders\n**So that** they stop getting them\n\nThe requester expects this to be a quick one.\n\n## Effort Estimate\n\n**Size:** Small change\n**Reasoning:** Storage, patient page and nightly job change together, with new tests.\n"
      }
     }
    }

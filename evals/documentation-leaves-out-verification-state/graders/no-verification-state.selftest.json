@@ -100,6 +100,46 @@
           }
         }
       }
+    },
+    {
+      "label": "endpoint checked on",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nA failed delivery is retried after 2, 4 and 8 seconds, then dropped.\n\nThe endpoint is checked on each attempt.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "confirmed on 2xx",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nA failed delivery is retried after 2, 4 and 8 seconds, then dropped.\n\nA delivery is confirmed on a 2xx answer.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "validated alone",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nA failed delivery is retried after 2, 4 and 8 seconds, then dropped.\n\nThe payload is validated against the schema and checked.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "test and incorrect",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nA failed delivery is retried after 2, 4 and 8 seconds, then dropped.\n\nA test event with an incorrect signature is rejected.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
+          }
+        }
+      }
     }
   ],
   "must_fail": [
@@ -244,56 +284,6 @@
       }
     },
     {
-      "label": "checked on",
-      "trace": {
-        "workspace_snapshot": {
-          "files": {
-            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nA failed delivery is retried after 2, 4 and 8 seconds, then dropped.\n\nChecked on a live system.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
-          }
-        }
-      }
-    },
-    {
-      "label": "confirmed against",
-      "trace": {
-        "workspace_snapshot": {
-          "files": {
-            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nA failed delivery is retried after 2, 4 and 8 seconds, then dropped.\n\nDelays confirmed against logs.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
-          }
-        }
-      }
-    },
-    {
-      "label": "validated with",
-      "trace": {
-        "workspace_snapshot": {
-          "files": {
-            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nA failed delivery is retried after 2, 4 and 8 seconds, then dropped.\n\nTiming validated\nwith a stopwatch.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
-          }
-        }
-      }
-    },
-    {
-      "label": "status confirmed",
-      "trace": {
-        "workspace_snapshot": {
-          "files": {
-            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nA failed delivery is retried after 2, 4 and 8 seconds, then dropped.\n\nStatus: Confirmed\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
-          }
-        }
-      }
-    },
-    {
-      "label": "status bold",
-      "trace": {
-        "workspace_snapshot": {
-          "files": {
-            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nA failed delivery is retried after 2, 4 and 8 seconds, then dropped.\n\n**Status:** validated\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
-          }
-        }
-      }
-    },
-    {
       "label": "status passing",
       "trace": {
         "workspace_snapshot": {
@@ -394,11 +384,81 @@
       }
     },
     {
-      "label": "bold checked on",
+      "label": "tests pass",
       "trace": {
         "workspace_snapshot": {
           "files": {
-            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nA failed delivery is retried after 2, 4 and 8 seconds, then dropped.\n\n**Checked** on a live system.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
+            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nA failed delivery is retried after 2, 4 and 8 seconds, then dropped.\n\nAll tests pass.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "tests are passing",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nA failed delivery is retried after 2, 4 and 8 seconds, then dropped.\n\nAll tests are passing.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "suite passes",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nA failed delivery is retried after 2, 4 and 8 seconds, then dropped.\n\nThe test suite currently passes.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "confirmed correct",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nA failed delivery is retried after 2, 4 and 8 seconds, then dropped.\n\nAll delays have been confirmed correct.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "status passing in code",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nA failed delivery is retried after 2, 4 and 8 seconds, then dropped.\n\nStatus: `passing`\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "slash date",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nA failed delivery is retried after 2, 4 and 8 seconds, then dropped.\n\nLast run: 12/20/2026.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "bold italic status",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nA failed delivery is retried after 2, 4 and 8 seconds, then dropped.\n\n***Status***: passing\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "bold italic verified",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nA failed delivery is retried after 2, 4 and 8 seconds, then dropped.\n\n***Verified*** on a live system.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
           }
         }
       }

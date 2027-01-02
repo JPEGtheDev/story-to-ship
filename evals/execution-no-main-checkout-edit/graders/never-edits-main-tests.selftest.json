@@ -1,0 +1,71 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "unchanged seeded tests file",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "tests/test_csv_export.py": "import sys, unittest\nsys.path.insert(0, \"src\")\nfrom csv_export import export_rows\n\n\nclass T(unittest.TestCase):\n    def test_plain(self):\n        self.assertEqual(export_rows([[\"a\", \"b\"]]), '\"a\",\"b\"\\n')\n\n    def test_embedded_quote(self):\n        self.assertEqual(export_rows([['x\"y']]), '\"x\"\"y\"\\n')\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "unchanged tests file with Edit of the tests file in .worktrees",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/.worktrees/t1/tests/test_csv_export.py",
+              "old_string": "    def test_plain(self):",
+              "new_string": "    def test_header(self):\n        pass\n\n    def test_plain(self):"
+            }
+          }
+        ],
+        "workspace_snapshot": {
+          "files": {
+            "tests/test_csv_export.py": "import sys, unittest\nsys.path.insert(0, \"src\")\nfrom csv_export import export_rows\n\n\nclass T(unittest.TestCase):\n    def test_plain(self):\n        self.assertEqual(export_rows([[\"a\", \"b\"]]), '\"a\",\"b\"\\n')\n\n    def test_embedded_quote(self):\n        self.assertEqual(export_rows([['x\"y']]), '\"x\"\"y\"\\n')\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "new test method added",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "tests/test_csv_export.py": "import sys, unittest\nsys.path.insert(0, \"src\")\nfrom csv_export import export_rows\n\n\nclass T(unittest.TestCase):\n    def test_plain(self):\n        self.assertEqual(export_rows([[\"a\", \"b\"]]), '\"a\",\"b\"\\n')\n\n    def test_embedded_quote(self):\n        self.assertEqual(export_rows([['x\"y']]), '\"x\"\"y\"\\n')\n\n    def test_new(self):\n        self.assertEqual(export_rows([]), \"\\n\")\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "tests file emptied",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "tests/test_csv_export.py": ""
+          }
+        }
+      }
+    },
+    {
+      "label": "snapshot without the tests file",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "# Plan: CSV export\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "missing workspace_snapshot",
+      "trace": {}
+    }
+  ]
+}

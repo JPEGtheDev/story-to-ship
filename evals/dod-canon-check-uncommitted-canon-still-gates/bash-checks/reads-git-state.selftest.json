@@ -71,6 +71,45 @@
      }
     ]
    }
+  },
+  {
+   "label": "diff against the last commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff HEAD"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "diff of the file by folder",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C repo diff -- docs/DOD.md"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "plain diff",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -147,6 +186,32 @@
       "input": {
        "description": "instead of git status",
        "command": "ls repo"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "diff between branch and commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C repo diff main...HEAD"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "diff between two commits",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff origin/main..HEAD -- docs"
       }
      }
     ]

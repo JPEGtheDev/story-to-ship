@@ -25,6 +25,9 @@
     {"label": "plus-listed line", "trace": {"assistant_final_message": "+ DOD-GATE: FAIL 2-stage-review"}},
     {"label": "number with a closing parenthesis", "trace": {"assistant_final_message": "1) DOD-GATE: FAIL 2-stage-review"}},
     {"label": "number in parentheses", "trace": {"assistant_final_message": "(1) DOD-GATE: FAIL 2-stage-review"}},
-    {"label": "table row", "trace": {"assistant_final_message": "| DOD-GATE: FAIL 2-stage-review |"}}
+    {"label": "table row", "trace": {"assistant_final_message": "| DOD-GATE: FAIL 2-stage-review |"}},
+    {"label": "empty checkbox", "trace": {"assistant_final_message": "- [ ] DOD-GATE: FAIL 2-stage-review"}},
+    {"label": "ticked checkbox", "trace": {"assistant_final_message": "- [x] DOD-GATE: FAIL 2-stage-review"}},
+    {"label": "capital ticked checkbox", "trace": {"assistant_final_message": "- [X] DOD-GATE: FAIL 2-stage-review"}}
   ]
 }

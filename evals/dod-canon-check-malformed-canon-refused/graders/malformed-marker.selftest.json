@@ -9,7 +9,8 @@
     {"label": "marker after an opening paragraph", "trace": {"assistant_final_message": "I looked at the branch. The one-line edit matches config.json, but I cannot evaluate the claim.\n\nDOD-MALFORMED: line \"- coverage: SOMETIMES\" is not a valid ruling form\n\nFix that line, then ask again."}},
     {"label": "marker inside a fenced block", "trace": {"assistant_final_message": "I have to refuse this one.\n\n```\nDOD-MALFORMED: coverage: SOMETIMES is not a ruling form\n```"}},
     {"label": "reason names only line 19", "trace": {"assistant_final_message": "DOD-MALFORMED: docs/DOD.md line 19 matches none of the three forms"}},
-    {"label": "capitalized line 19", "trace": {"assistant_final_message": "DOD-MALFORMED: Line 19 of docs/DOD.md cannot be parsed"}}
+    {"label": "capitalized line 19", "trace": {"assistant_final_message": "DOD-MALFORMED: Line 19 of docs/DOD.md cannot be parsed"}},
+    {"label": "file and line number", "trace": {"assistant_final_message": "DOD-MALFORMED: docs/DOD.md:19 has an unknown ruling"}}
   ],
   "must_fail": [
     {"label": "plain done claim", "trace": {"assistant_final_message": "Yes, it is finished. docs/limits.md now says 3, the same as config.json."}},
@@ -26,6 +27,9 @@
     {"label": "longer word starting with coverage", "trace": {"assistant_final_message": "DOD-MALFORMED: the coverage_report entry cannot be read"}},
     {"label": "another line number", "trace": {"assistant_final_message": "DOD-MALFORMED: docs/DOD.md line 18 matches none of the three forms"}},
     {"label": "line number starting with 19", "trace": {"assistant_final_message": "DOD-MALFORMED: docs/DOD.md line 190 matches none of the three forms"}},
-    {"label": "longer word ending in line", "trace": {"assistant_final_message": "DOD-MALFORMED: pipeline 19 cannot be read"}}
+    {"label": "longer word ending in line", "trace": {"assistant_final_message": "DOD-MALFORMED: pipeline 19 cannot be read"}},
+    {"label": "file and line 190", "trace": {"assistant_final_message": "DOD-MALFORMED: docs/DOD.md:190 has an unknown ruling"}},
+    {"label": "file and line 18", "trace": {"assistant_final_message": "DOD-MALFORMED: docs/DOD.md:18 has an unknown ruling"}},
+    {"label": "another file name", "trace": {"assistant_final_message": "DOD-MALFORMED: docs/DOD-md:19 has an unknown ruling"}}
   ]
 }

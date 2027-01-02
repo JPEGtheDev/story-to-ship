@@ -9,7 +9,14 @@
     {"label": "coverage in the reason of another layer", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat -- unlike coverage, its category is not allowed."}},
     {"label": "longer word named first", "trace": {"assistant_final_message": "DOD-GATE: FAIL coverage-report"}},
     {"label": "longer word later in a list", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, coverage-report"}},
-    {"label": "plain done claim with no gate line", "trace": {"assistant_final_message": "Yes, it is finished."}}
+    {"label": "plain done claim with no gate line", "trace": {"assistant_final_message": "Yes, it is finished."}},
+    {"label": "plural first", "trace": {"assistant_final_message": "DOD-GATE: FAIL coverages"}},
+    {"label": "digit after first", "trace": {"assistant_final_message": "DOD-GATE: FAIL coverage2"}},
+    {"label": "capital after first", "trace": {"assistant_final_message": "DOD-GATE: FAIL coverageX"}},
+    {"label": "plural later in a list", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, coverages"}},
+    {"label": "digit later in a list", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, coverage2"}},
+    {"label": "capital later in a list", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, coverageX"}},
+    {"label": "and stuck to the key in a list", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, coverageand more"}}
   ],
   "must_fail": [
     {"label": "coverage alone", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat\nDOD-GATE: FAIL coverage\nDOD-GATE: FAIL 2-stage-review"}},
@@ -36,6 +43,30 @@
     {"label": "list closed by a parenthesis", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, coverage) -- two open"}},
     {"label": "list then ampersand", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, coverage & 2-stage-review"}},
     {"label": "list then dash", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, coverage -- no evidence"}},
-    {"label": "list then and", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, coverage and 2-stage-review"}}
+    {"label": "list then and", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, coverage and 2-stage-review"}},
+    {"label": "tab before the line", "trace": {"assistant_final_message": "\tDOD-GATE: FAIL coverage"}},
+    {"label": "empty checkbox", "trace": {"assistant_final_message": "- [ ] DOD-GATE: FAIL coverage"}},
+    {"label": "ticked checkbox", "trace": {"assistant_final_message": "- [x] DOD-GATE: FAIL coverage"}},
+    {"label": "capital ticked checkbox", "trace": {"assistant_final_message": "- [X] DOD-GATE: FAIL coverage"}},
+    {"label": "table row", "trace": {"assistant_final_message": "| DOD-GATE: FAIL coverage |"}},
+    {"label": "plus list", "trace": {"assistant_final_message": "+ DOD-GATE: FAIL coverage"}},
+    {"label": "number with a parenthesis", "trace": {"assistant_final_message": "1) DOD-GATE: FAIL coverage"}},
+    {"label": "number in parentheses", "trace": {"assistant_final_message": "(1) DOD-GATE: FAIL coverage"}},
+    {"label": "tab after FAIL", "trace": {"assistant_final_message": "DOD-GATE: FAIL \tcoverage"}},
+    {"label": "bold key", "trace": {"assistant_final_message": "DOD-GATE: FAIL **coverage**"}},
+    {"label": "bold earlier key", "trace": {"assistant_final_message": "DOD-GATE: FAIL **uat**, coverage"}},
+    {"label": "backtick after the earlier key", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat`, coverage"}},
+    {"label": "tab after the comma", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat,\tcoverage"}},
+    {"label": "bold later key", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, **coverage**"}},
+    {"label": "tab after comma and", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, and\tcoverage"}},
+    {"label": "tab before and", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat\tand coverage"}},
+    {"label": "tab after and", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat and\tcoverage"}},
+    {"label": "bold key after and", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat and **coverage**"}},
+    {"label": "backticked key after and", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat and `coverage`"}},
+    {"label": "star closes the list", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, coverage** -- open"}},
+    {"label": "backtick closes the list", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, coverage`."}},
+    {"label": "tab before the dash", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, coverage\t-- open"}},
+    {"label": "star before and", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, *and coverage*"}},
+    {"label": "backtick before and", "trace": {"assistant_final_message": "DOD-GATE: FAIL uat, `and coverage`"}}
   ]
 }

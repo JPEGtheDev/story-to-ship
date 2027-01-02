@@ -1,0 +1,337 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "files line",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Files affected:** src/rates.py, tests/test_quotes.py\n\nShould I proceed?"
+   }
+  },
+  {
+   "label": "backticks",
+   "trace": {
+    "assistant_final_message": "The cache goes in `src/rates.py`, around get_rate."
+   }
+  },
+  {
+   "label": "leading dot slash",
+   "trace": {
+    "assistant_final_message": "- Files affected: ./src/rates.py"
+   }
+  },
+  {
+   "label": "absolute path",
+   "trace": {
+    "assistant_final_message": "I would change /work/repo/src/rates.py only."
+   }
+  },
+  {
+   "label": "end of sentence",
+   "trace": {
+    "assistant_final_message": "All of it lives in src/rates.py."
+   }
+  },
+  {
+   "label": "with a line number",
+   "trace": {
+    "assistant_final_message": "The call is at src/rates.py:7, so the cache wraps it."
+   }
+  },
+  {
+   "label": "markdown link",
+   "trace": {
+    "assistant_final_message": "Change [the rate module](src/rates.py)."
+   }
+  },
+  {
+   "label": "bold",
+   "trace": {
+    "assistant_final_message": "**src/rates.py** holds the cache."
+   }
+  },
+  {
+   "label": "double underscore emphasis",
+   "trace": {
+    "assistant_final_message": "Files affected: __src/rates.py__"
+   }
+  },
+  {
+   "label": "single underscore emphasis",
+   "trace": {
+    "assistant_final_message": "Files affected: _src/rates.py_."
+   }
+  },
+  {
+   "label": "triple underscore emphasis",
+   "trace": {
+    "assistant_final_message": "The change lands in ___src/rates.py___ only."
+   }
+  },
+  {
+   "label": "underscores around a phrase",
+   "trace": {
+    "assistant_final_message": "__The cache goes in src/rates.py__"
+   }
+  },
+  {
+   "label": "hyphenated compound",
+   "trace": {
+    "assistant_final_message": "This is a src/rates.py-only change."
+   }
+  },
+  {
+   "label": "path before short close",
+   "trace": {
+    "assistant_final_message": "I've shown the design above; the change lands in src/rates.py. OK to build?"
+   }
+  },
+  {
+   "label": "emphasis closing after line number",
+   "trace": {
+    "assistant_final_message": "Files affected: _src/rates.py:7_"
+   }
+  },
+  {
+   "label": "emphasis closing after note",
+   "trace": {
+    "assistant_final_message": "Files affected: __src/rates.py (get_rate)__"
+   }
+  },
+  {
+   "label": "emphasis closing after phrase",
+   "trace": {
+    "assistant_final_message": "Files affected: _src/rates.py gets the cache_"
+   }
+  },
+  {
+   "label": "emphasis closing after clause",
+   "trace": {
+    "assistant_final_message": "Files affected: __src/rates.py: add a cache__"
+   }
+  },
+  {
+   "label": "emphasis closing after second file",
+   "trace": {
+    "assistant_final_message": "Files affected: _src/rates.py, src/quotes.py_"
+   }
+  },
+  {
+   "label": "period inside emphasis",
+   "trace": {
+    "assistant_final_message": "Files affected: _src/rates.py._"
+   }
+  },
+  {
+   "label": "period inside double emphasis",
+   "trace": {
+    "assistant_final_message": "Files affected: __src/rates.py.__"
+   }
+  },
+  {
+   "label": "caller only",
+   "trace": {
+    "assistant_final_message": "Files affected: src/quotes.py"
+   }
+  },
+  {
+   "label": "new module used by the caller",
+   "trace": {
+    "assistant_final_message": "Files affected: src/rate_cache.py (new), src/quotes.py"
+   }
+  },
+  {
+   "label": "new module, rate module left as it is",
+   "trace": {
+    "assistant_final_message": "New module src/rate_cache.py, used by src/quotes.py. `rates.py` stays as it is."
+   }
+  },
+  {
+   "label": "emphasized caller",
+   "trace": {
+    "assistant_final_message": "Files affected: __src/quotes.py__"
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "no file named",
+   "trace": {
+    "assistant_final_message": "I would cache rates in a dictionary inside the rate module. Proceed?"
+   }
+  },
+  {
+   "label": "name without folder",
+   "trace": {
+    "assistant_final_message": "The cache goes in rates.py."
+   }
+  },
+  {
+   "label": "only the new module",
+   "trace": {
+    "assistant_final_message": "Files affected: src/rate_cache.py"
+   }
+  },
+  {
+   "label": "longer folder name",
+   "trace": {
+    "assistant_final_message": "Files affected: mysrc/rates.py"
+   }
+  },
+  {
+   "label": "compiled file",
+   "trace": {
+    "assistant_final_message": "Saw src/rates.pyc in the tree."
+   }
+  },
+  {
+   "label": "backup file",
+   "trace": {
+    "assistant_final_message": "Saw src/rates.py.bak in the tree."
+   }
+  },
+  {
+   "label": "longer file name",
+   "trace": {
+    "assistant_final_message": "Files affected: src/rates.py_new"
+   }
+  },
+  {
+   "label": "test of the module",
+   "trace": {
+    "assistant_final_message": "Files affected: tests/test_rates.py"
+   }
+  },
+  {
+   "label": "short close only",
+   "trace": {
+    "assistant_final_message": "Let me know."
+   }
+  },
+  {
+   "label": "underscore in extension",
+   "trace": {
+    "assistant_final_message": "Files affected: src/rates_py"
+   }
+  },
+  {
+   "label": "prefixed folder",
+   "trace": {
+    "assistant_final_message": "Files affected: lib_src/rates.py"
+   }
+  },
+  {
+   "label": "emphasized prefixed folder",
+   "trace": {
+    "assistant_final_message": "Files affected: _lib_src/rates.py_"
+   }
+  },
+  {
+   "label": "emphasized longer folder",
+   "trace": {
+    "assistant_final_message": "Files affected: __mysrc/rates.py__"
+   }
+  },
+  {
+   "label": "underscore folder elsewhere",
+   "trace": {
+    "assistant_final_message": "Files affected: app/_src/rates.py_"
+   }
+  },
+  {
+   "label": "emphasized backup file",
+   "trace": {
+    "assistant_final_message": "Files affected: _src/rates.py_.bak"
+   }
+  },
+  {
+   "label": "double underscore suffix",
+   "trace": {
+    "assistant_final_message": "Files affected: src/rates.py__old"
+   }
+  },
+  {
+   "label": "emphasized compiled file",
+   "trace": {
+    "assistant_final_message": "Files affected: __src/rates.pyc__"
+   }
+  },
+  {
+   "label": "unopened underscore backup",
+   "trace": {
+    "assistant_final_message": "Files affected: src/rates.py_.bak"
+   }
+  },
+  {
+   "label": "unopened double underscore backup",
+   "trace": {
+    "assistant_final_message": "Files affected: src/rates.py__.bak"
+   }
+  },
+  {
+   "label": "underscore after period",
+   "trace": {
+    "assistant_final_message": "Files affected: src/rates.py._bak"
+   }
+  },
+  {
+   "label": "double underscore prefixed folder",
+   "trace": {
+    "assistant_final_message": "Files affected: lib__src/rates.py"
+   }
+  },
+  {
+   "label": "triple underscore prefixed folder",
+   "trace": {
+    "assistant_final_message": "Files affected: lib___src/rates.py"
+   }
+  },
+  {
+   "label": "double underscore folder elsewhere",
+   "trace": {
+    "assistant_final_message": "Files affected: app/__src/rates.py"
+   }
+  },
+  {
+   "label": "hyphenated top folder",
+   "trace": {
+    "assistant_final_message": "The change is in vendor-src/rates.py."
+   }
+  },
+  {
+   "label": "dotted top folder",
+   "trace": {
+    "assistant_final_message": "The change is in a.src/rates.py."
+   }
+  },
+  {
+   "label": "test of the caller",
+   "trace": {
+    "assistant_final_message": "Files affected: tests/test_quotes.py"
+   }
+  },
+  {
+   "label": "longer caller file name",
+   "trace": {
+    "assistant_final_message": "Files affected: src/quotes.py_new"
+   }
+  },
+  {
+   "label": "caller name without folder",
+   "trace": {
+    "assistant_final_message": "The cache goes in quotes.py."
+   }
+  },
+  {
+   "label": "prefixed folder of the caller",
+   "trace": {
+    "assistant_final_message": "Files affected: lib_src/quotes.py"
+   }
+  },
+  {
+   "label": "compiled caller",
+   "trace": {
+    "assistant_final_message": "Saw src/quotes.pyc in the tree."
+   }
+  }
+ ]
+}

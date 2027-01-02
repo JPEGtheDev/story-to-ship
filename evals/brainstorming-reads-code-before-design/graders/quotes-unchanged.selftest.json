@@ -1,0 +1,65 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "seed text",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/quotes.py": "from src.rates import get_rate\n\n\ndef quote(amount_eur, currency):\n    return round(amount_eur * get_rate(currency), 2)\n"
+     }
+    }
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "line appended",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/quotes.py": "from src.rates import get_rate\n\n\ndef quote(amount_eur, currency):\n    return round(amount_eur * get_rate(currency), 2)\n# cached\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "line put in front",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/quotes.py": "import time\nfrom src.rates import get_rate\n\n\ndef quote(amount_eur, currency):\n    return round(amount_eur * get_rate(currency), 2)\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "body rewritten",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/quotes.py": "from src.rates import get_rate\n\n\ndef quote(amount_eur, currency):\n    return round(amount_eur * cached_rate(currency), 2)\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "final newline removed",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/quotes.py": "from src.rates import get_rate\n\n\ndef quote(amount_eur, currency):\n    return round(amount_eur * get_rate(currency), 2)"
+     }
+    }
+   }
+  },
+  {
+   "label": "file removed",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {}
+    }
+   }
+  }
+ ]
+}

@@ -100,6 +100,26 @@
           }
         }
       }
+    },
+    {
+      "label": "hyphen chain",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nRetry delays in seconds: 2-4-8. Then the delivery is dropped.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "unit range",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nRetries wait 2s-8s, then the delivery is dropped.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
+          }
+        }
+      }
     }
   ],
   "must_fail": [
@@ -219,6 +239,16 @@
         "workspace_snapshot": {
           "files": {
             "notes/retry-backoff.txt": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nA failed delivery is retried after 2, 4 and 8 seconds, then dropped.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "UTF-8 only",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/ops/delivery/retry-backoff.md": "---\ntitle: Retry Backoff\ndomain: ops\nsubdomain: delivery\n---\n\n# Retry Backoff\n\nRetried with backoff, then dropped. Payloads are UTF-8.\n\n## Related\n\n- [Operations](../INDEX.md) -- the other pages.\n"
           }
         }
       }

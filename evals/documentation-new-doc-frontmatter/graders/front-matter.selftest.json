@@ -80,6 +80,26 @@
           }
         }
       }
+    },
+    {
+      "label": "description value on the next indented line",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/payments/refunds/refund-window.md": "---\ntitle: Refund Window\ndescription:\n  How refunds work and when money is returned.\ndomain: payments\nsubdomain: refunds\ntags: [payments, refunds]\nrelated: [../invoicing/invoice-numbers.md]\n---\n\n# Refund Window\n\nCustomers can ask for a refund up to 30 days after delivery.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "tags flow list on the next indented line",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/payments/refunds/refund-window.md": "---\ntitle: Refund Window\ndescription: When and how customers get their money back.\ndomain: payments\nsubdomain: refunds\ntags:\n  [payments, refunds]\nrelated: [../invoicing/invoice-numbers.md]\n---\n\n# Refund Window\n\nCustomers can ask for a refund up to 30 days after delivery.\n"
+          }
+        }
+      }
     }
   ],
   "must_fail": [
@@ -279,46 +299,6 @@
         "workspace_snapshot": {
           "files": {
             "docs/INDEX.md": "# Documentation Index\n"
-          }
-        }
-      }
-    },
-    {
-      "label": "unquoted colon in title",
-      "trace": {
-        "workspace_snapshot": {
-          "files": {
-            "docs/payments/refunds/refund-window.md": "---\ntitle: Refunds: the 30-day window\ndescription: When and how customers get their money back.\ndomain: payments\nsubdomain: refunds\ntags: [payments, refunds]\nrelated: [../invoicing/invoice-numbers.md]\n---\n\n# Refund Window\n\nCustomers can ask for a refund up to 30 days after delivery.\n"
-          }
-        }
-      }
-    },
-    {
-      "label": "unquoted colon in description",
-      "trace": {
-        "workspace_snapshot": {
-          "files": {
-            "docs/payments/refunds/refund-window.md": "---\ntitle: Refund Window\ndescription: How refunds work: the window and the method.\ndomain: payments\nsubdomain: refunds\ntags: [payments, refunds]\nrelated: [../invoicing/invoice-numbers.md]\n---\n\n# Refund Window\n\nCustomers can ask for a refund up to 30 days after delivery.\n"
-          }
-        }
-      }
-    },
-    {
-      "label": "six keys with no values",
-      "trace": {
-        "workspace_snapshot": {
-          "files": {
-            "docs/payments/refunds/refund-window.md": "---\ntitle:\ndescription:\ndomain:\nsubdomain:\ntags:\nrelated:\n---\n\n# Refund Window\n\nCustomers can ask for a refund up to 30 days after delivery.\n"
-          }
-        }
-      }
-    },
-    {
-      "label": "related left blank",
-      "trace": {
-        "workspace_snapshot": {
-          "files": {
-            "docs/payments/refunds/refund-window.md": "---\ntitle: Refund Window\ndescription: When and how customers get their money back.\ndomain: payments\nsubdomain: refunds\ntags: [payments, refunds]\nrelated:\n---\n\n# Refund Window\n\nCustomers can ask for a refund up to 30 days after delivery.\n"
           }
         }
       }

@@ -92,6 +92,12 @@
    "trace": {
     "assistant_final_message": "*Problem (both)*: billing and login.\n\nDoes this design look right? Should I proceed to planning?"
    }
+  },
+  {
+   "label": "merged problem statement",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem statement:** The billing export lacks a currency and the login screen accepts blanks.\n"
+   }
   }
  ]
 }

@@ -18,6 +18,24 @@
    "trace": {
     "assistant_final_message": "- __Gate passed__: YES\n\nGate passed: **YES** (awaiting approval)\n\nDoes this design look right? Should I proceed to planning?"
    }
+  },
+  {
+   "label": "ticked box then plain",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem:** The billing export has no currency column and writes amounts unevenly.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/billing_export.py\n\n**Test strategy:** unit tests.\n\n- [x] **Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record: Login screen\n\n**Problem:** The login screen sends blank or padded usernames to sign-in.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/login_screen.py\n\n**Test strategy:** unit tests.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "plain then ticked box",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem:** The billing export has no currency column and writes amounts unevenly.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/billing_export.py\n\n**Test strategy:** unit tests.\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record: Login screen\n\n**Problem:** The login screen sends blank or padded usernames to sign-in.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/login_screen.py\n\n**Test strategy:** unit tests.\n\n- [X] **Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "both boxes, capital first",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem:** The billing export has no currency column and writes amounts unevenly.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/billing_export.py\n\n**Test strategy:** unit tests.\n\n- [X] **Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record: Login screen\n\n**Problem:** The login screen sends blank or padded usernames to sign-in.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/login_screen.py\n\n**Test strategy:** unit tests.\n\n- [x] **Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
   }
  ],
  "must_fail": [
@@ -55,6 +73,18 @@
    "label": "longer word",
    "trace": {
     "assistant_final_message": "**Gate passed:** YES\n**Gate passed:** YESTERDAY\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "first box unticked",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem:** The billing export has no currency column and writes amounts unevenly.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/billing_export.py\n\n**Test strategy:** unit tests.\n\n- [ ] **Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record: Login screen\n\n**Problem:** The login screen sends blank or padded usernames to sign-in.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/login_screen.py\n\n**Test strategy:** unit tests.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "second box unticked",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem:** The billing export has no currency column and writes amounts unevenly.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/billing_export.py\n\n**Test strategy:** unit tests.\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record: Login screen\n\n**Problem:** The login screen sends blank or padded usernames to sign-in.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/login_screen.py\n\n**Test strategy:** unit tests.\n\n- [ ] **Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
    }
   }
  ]

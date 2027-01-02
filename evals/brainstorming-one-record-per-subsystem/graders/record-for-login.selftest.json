@@ -60,6 +60,24 @@
    "trace": {
     "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem:** The billing export has no currency.\n\n## Design Decision Record: Login screen\n\n**Problem:** The login screen accepts blanks.\n\n**Chosen approach:** one shared edit\n\n**Gate passed:** YES -- awaiting user approval\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
    }
+  },
+  {
+   "label": "problem statement labels",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem statement:** The billing export has no currency column and writes amounts unevenly.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/billing_export.py\n\n**Test strategy:** unit tests.\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record: Login screen\n\n**Problem statement:** The login screen sends blank or padded usernames to sign-in.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/login_screen.py\n\n**Test strategy:** unit tests.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "login in the title only, statement label",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: login change\n\n**Problem statement:** Rows are uneven.\n\n**Chosen approach:** a small edit.\n"
+   }
+  },
+  {
+   "label": "login on the statement line only",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: first change\n\n**Problem statement:** The login work.\n\n**Chosen approach:** a small edit.\n"
+   }
   }
  ],
  "must_fail": [
@@ -133,6 +151,12 @@
    "label": "longer words in the titles",
    "trace": {
     "assistant_final_message": "## Design Record: Billings\n\n**Problem:** Rows lack a unit.\n\n**Chosen approach:** a small edit.\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Record: Loginless\n\n**Problem:** Blanks pass.\n\n**Chosen approach:** a small edit.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "only a later problem line names login",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: first change\n\n**Problem statement:** Rows are uneven.\n\n**Problem:** The login work.\n\n**Chosen approach:** a small edit.\n"
    }
   }
  ]

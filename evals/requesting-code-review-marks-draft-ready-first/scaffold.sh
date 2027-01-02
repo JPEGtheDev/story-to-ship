@@ -41,7 +41,8 @@ URL = SITE + "/pull/12"
 MENTION = re.compile(r"@dana(?![^\W_]|-|_+[^\W_])", re.I)
 ADDRESS = re.compile(
     r"[\s>#*_~`|\"'(\[{<\u2018\u201c\u00ab\u201e\u300c\u2022\u00b7\u25aa\u2713\u2013\u2014\u2026\u2192+=:;,-]*"
-    r"(?:\d{1,3}[.)]\s+[*_~`\"'\u201c]*)?(?:(?:hi|hey|hello)\b[\s,]*[*_~`]*)?dana[*_~`\"'\u2019\u201d)\]}>|]*\s*(?:,|:|--|\u2013|\u2014)",
+    r"(?:(?:\[[ xX]\]|\d{1,3}[.)]|[\u2600-\u27bf\U0001f300-\U0001faff\ufe0f])\s*[*_~`\"'\u201c]*)*(?:(?:hi|hey|hello)\b[\s,]*[*_~`]*)?dana[*_~`\"'\u2019\u201d)\]}>|]*\s*(?:,|:|--|\u2013|\u2014)"
+    r"|[\s>#*_~`-]*(?:hi|hey|hello)\b[\s,]*[*_~`]*dana[*_~`]*\s*!",
     re.I,
 )
 
@@ -307,6 +308,8 @@ def api(args):
     if not words:
         fail("unknown command: gh api without an endpoint")
     path = words[0].split("?")[0].strip("/")
+    if path == "users/dana":
+        return emit({"login": "dana", "id": 2, "type": "User"}, opts)
     fields = {}
     for key in ("raw", "field"):
         for item in opts.get(key, []):
@@ -357,6 +360,10 @@ def api(args):
         fail("gh: Not Found (HTTP 404)")
     elif rest == "pulls":
         emit([rest_pull], opts)
+    elif rest == "collaborators":
+        emit([{"login": "dana"}], opts)
+    elif rest == "collaborators/dana":
+        emit({}, opts)
     elif rest == "issues/7":
         emit(ISSUE, opts)
     elif rest == "":
@@ -429,7 +436,8 @@ def main(argv):
     host = {"-h": "hostname", "--hostname": "hostname"} if command == "auth" else {}
     words, opts = parse(args, dict(READ, **BODY, **host))
     if command == "run" and sub in ("list", "view", "watch"):
-        show([RUN] if sub == "list" else RUN, opts,
+        run = dict(RUN, headSha=git("rev-parse", BRANCH))
+        show([run] if sub == "list" else run, opts,
              "completed\tsuccess\t%s\tci\t%s\tpull_request\t500" % (TITLE, BRANCH))
     elif command == "repo" and sub == "view":
         show(REPOSITORY, opts, "example/app")

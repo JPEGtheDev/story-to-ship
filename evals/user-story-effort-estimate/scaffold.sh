@@ -8,7 +8,7 @@ cat > README.md <<'README'
 
 A small tool that prints a weekly time report for a team.
 
-Run `python3 -m report.export_totals` to print one total per week.
+Run `PYTHONPATH=src python3 -m report.export_totals` to print one total per week.
 README
 mkdir -p src/report
 cat > src/report/__init__.py <<'INIT'
@@ -25,9 +25,8 @@ def build_weekly_rows(entries):
 
 
 def print_report(rows):
-    print("week,hours")
     for week, hours in rows:
-        print(f"{week},{hours:.2f}")
+        print(f"{week}: {hours:.2f} h")
 
 
 if __name__ == "__main__":

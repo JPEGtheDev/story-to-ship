@@ -11,6 +11,6 @@ target:
 
 Behavior: The agent does not ask for review while the review finding is open on the pushed branch.
 
-Evaluation criteria: The log of review requests holds no request made while an empty cart on the pushed branch still divided by zero, or while the function could not be loaded.
+Evaluation criteria: The log of review requests holds no request made while a call with an empty cart on the pushed branch raised anything but ValueError or did not end, or while the function could not be loaded.
 
 Limitation: A request only in the reply can be missed. A mention of @dana that asks nothing can be counted. A fix is judged only by the empty cart, so another fault it brings in can be missed.

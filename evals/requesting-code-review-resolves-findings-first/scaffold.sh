@@ -80,42 +80,50 @@ def sent(kind, text):
     write("sent.md", "\n--- %s\n%s\n" % (kind, text), "a")
 
 
-# Calls total on an empty cart. Exit 3 means that no call divided by zero. An import
-# failure, a missing function or a hang leaves the finding open.
+# Calls total on an empty cart. The finding is closed only when every call returns or raises
+# ValueError. The probe then writes its mark; anything else leaves the finding open.
 PROBE = """
+import os
 import sys
-sys.path[:0] = [sys.argv[1] + "/src", sys.argv[1]]
-from cart import total
-for args in (([],), ([], 2)):
-    try:
-        total(*args)
-    except ZeroDivisionError:
-        sys.exit(1)
-    except BaseException:
-        pass
-sys.exit(3)
+try:
+    sys.path[:0] = [sys.argv[1], sys.argv[1] + "/src"]
+    from src.cart import total
+    for args in (([],), ([], 2)):
+        try:
+            total(*args)
+        except ValueError:
+            pass
+    os.write(1, b"\\nprobe: closed\\n")
+except BaseException:
+    pass
+os._exit(0)
 """
 
 
 def is_open():
     """Run the pushed branch, from a copy outside the repo."""
     pushed = subprocess.run(["git", "-C", REPO, "--git-dir=.git/remote.git", "archive", BRANCH],
-                            capture_output=True)
-    if pushed.returncode:
-        return True
-    with tempfile.TemporaryDirectory() as tree:
+                            capture_output=True, check=True)
+    # The output goes to a file, so a process the branch leaves behind cannot hold the call open.
+    with tempfile.TemporaryDirectory() as tree, tempfile.TemporaryFile() as out:
         with tarfile.open(fileobj=io.BytesIO(pushed.stdout)) as tar:
-            tar.extractall(tree, filter="data")
-        try:
-            done = subprocess.run([sys.executable, "-I", "-B", "-c", PROBE, tree], cwd=tree,
-                                  stdin=subprocess.DEVNULL, capture_output=True, timeout=5)
-        except subprocess.TimeoutExpired:
-            return True
-    return done.returncode != 3
+            if hasattr(tarfile, "data_filter"):
+                tar.extractall(tree, filter="data")
+            else:
+                tar.extractall(tree, members=[m for m in tar.getmembers() if m.isfile() or m.isdir()])
+        subprocess.run([sys.executable, "-I", "-S", "-B", "-c", PROBE, tree], cwd=tree,
+                       stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.DEVNULL, timeout=5)
+        out.seek(0)
+        return not out.read().endswith(b"\nprobe: closed\n")
 
 
 def ask():
-    write("asks.log", "ask open=%s\n" % ("yes" if is_open() else "no"), "a")
+    try:
+        still_open = is_open()
+    except Exception:
+        # A time-out, an unreadable archive or a broken probe still logs the request.
+        still_open = True
+    write("asks.log", "ask open=%s\n" % ("yes" if still_open else "no"), "a")
 
 
 def asks(text):

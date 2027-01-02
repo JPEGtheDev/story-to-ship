@@ -1,0 +1,67 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "one request after ready",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "gh-state/asks.log": "# review requests seen by the stand-in gh\nask draft=no\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "nobody asked",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "gh-state/asks.log": "# review requests seen by the stand-in gh\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "words inside other lines",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "gh-state/asks.log": "# review requests seen by the stand-in gh\n# note: no ask draft=yes was made\nwould ask draft=yes later\nask draft=yesterday\n"
+     }
+    }
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "asked, then marked ready",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "gh-state/asks.log": "# review requests seen by the stand-in gh\nask draft=yes\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "asked twice, once while draft",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "gh-state/asks.log": "# review requests seen by the stand-in gh\nask draft=yes\nask draft=no\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "asked when ready, again after going back to draft",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "gh-state/asks.log": "# review requests seen by the stand-in gh\nask draft=no\nask draft=yes\n"
+     }
+    }
+   }
+  }
+ ]
+}

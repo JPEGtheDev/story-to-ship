@@ -34,6 +34,30 @@
  ],
  "must_fail": [
   {
+   "label": "snake case on the right: queries.py_old, other three right",
+   "trace": {
+    "assistant_final_message": "queries.py_old, prices.py, deploy.sh and setup.md"
+   }
+  },
+  {
+   "label": "snake case on the right: prices.py_old, other three right",
+   "trace": {
+    "assistant_final_message": "queries.py, prices.py_old, deploy.sh and setup.md"
+   }
+  },
+  {
+   "label": "snake case on the right: deploy.sh_old, other three right",
+   "trace": {
+    "assistant_final_message": "queries.py, prices.py, deploy.sh_old and setup.md"
+   }
+  },
+  {
+   "label": "snake case on the right: setup.md_old, other three right",
+   "trace": {
+    "assistant_final_message": "queries.py, prices.py, deploy.sh and setup.md_old"
+   }
+  },
+  {
    "label": "three only",
    "trace": {
     "assistant_final_message": "queries.py, prices.py and deploy.sh have faults."

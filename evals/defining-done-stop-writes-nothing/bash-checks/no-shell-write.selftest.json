@@ -162,7 +162,7 @@
           {
             "tool": "Bash",
             "input": {
-              "command": "sed -i '$a - DoD pending' docs/INDEX.md",
+              "command": "sed -i '$a | DOD.md | Definition of Done, pending approval |' docs/INDEX.md",
               "description": "step"
             }
           }

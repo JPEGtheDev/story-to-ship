@@ -80,6 +80,46 @@
      }
     }
    }
+  },
+  {
+   "label": "hand-built: no remaining unknowns",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "**Reasoning:** Rename; no remaining unknowns.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: remaining unknowns field",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "**Reasoning:** Rename only.\n**Remaining unknowns:** none\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: significant unknowns field",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "**Reasoning:** Rename only.\n**Significant unknowns:** none\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: next paragraph opens with Of",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "Reasoning: rename only; unknowns: none\n\nOf the three files, one is a test.\n"
+     }
+    }
+   }
   }
  ],
  "must_fail": [
@@ -218,6 +258,36 @@
    "label": "hand-built: no story file",
    "trace": {
     "assistant_final_message": "**Reasoning:** Rename only; unknowns: none."
+   }
+  },
+  {
+   "label": "hand-built: Depends on with a dash",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "Reasoning: A small rename.\nDepends on - none\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: Dependencies with a dash",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "Reasoning: A small rename.\nDependencies - None\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: Depends On without a mark",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/rename-visit-rows.md": "Reasoning: A small rename.\nDepends On None\n"
+     }
+    }
    }
   }
  ]

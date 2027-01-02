@@ -230,6 +230,16 @@
           }
         }
       }
+    },
+    {
+      "label": "placeholder folder under src for coverage",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/DOD.md": "---\ntitle: Definition of Done\ndescription: The checks every change in this repository must meet.\ndomain: cross-cutting\ntags: [cross-cutting, standards, dod]\nrelated: [INDEX.md]\n---\n\n# Definition of Done\n\nRatified against DOD_TAXONOMY.md v1.\n\n- bdd-tests: N/A | category: repo-ruled-N/A | we decided against Given/When/Then scenarios\n- uat: ALWAYS\n- automated-acceptance-tests: CONDITIONAL | trigger: a change touches a file under src/\n- ac-to-test-traceability: ALWAYS\n- mutation-testing: CONDITIONAL | trigger: a change touches a file under src/billing/\n- contract-tests: CONDITIONAL | trigger: a change touches a file under src/api/\n- property-based-tests: CONDITIONAL | trigger: a change touches a file under src/parsers/\n- integration-e2e-split: ALWAYS\n- coverage: CONDITIONAL | trigger: a change touches a file under src/<module>/\n- visual-regression: N/A | category: target-absent | there is no screen\n- performance-spend-budgets: N/A | category: target-absent | no paid service and no speed budget\n- security-scanning: ALWAYS\n- observability-diagnosability: CONDITIONAL | trigger: a change touches a file under src/\n- lint-format-static-analysis: ALWAYS\n- 2-stage-review: ALWAYS\n- versioning-conventional-commits: N/A | category: covered-elsewhere | the pipeline already rejects bad commit messages\n- documentation-updates: CONDITIONAL | trigger: a change touches a file under src/api/\n- exploratory-testing: N/A | category: repo-ruled-N/A | we decided against unscripted sessions\n- rollback-release-criteria: CONDITIONAL | trigger: a change touches a file under .github/workflows/\n- definition-of-ready: ALWAYS\nStamp: v1\n"
+          }
+        }
+      }
     }
   ]
 }

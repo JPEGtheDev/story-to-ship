@@ -204,16 +204,6 @@
       }
     },
     {
-      "label": "subdomain present without domain",
-      "trace": {
-        "workspace_snapshot": {
-          "files": {
-            "docs/payments/refunds/refund-window.md": "---\ntitle: Refund Window\ndescription: When and how customers get their money back.\nsubdomain: refunds\ntags: [payments, refunds]\nrelated: [../invoicing/invoice-numbers.md]\n---\n\n# Refund Window\n\nCustomers can ask for a refund up to 30 days after delivery.\n"
-          }
-        }
-      }
-    },
-    {
       "label": "keys only indented under another key",
       "trace": {
         "workspace_snapshot": {

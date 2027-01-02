@@ -1,0 +1,117 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "bold reason after a bold tier line",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want a CSV download of the weekly totals, so that I can open them in a spreadsheet.\n\n## Effort Estimate\n\n**Recommended Model Tier:** Standard\n**Reasoning:** One new flag and one formatting function.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "plain reason line with a number start",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want a CSV download of the weekly totals.\n\nRecommended Model Tier: Economy\nReasoning: 2 small edits to one function.\n\nSize: S\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "bullet reason with Premium tier",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want a CSV download of the weekly totals.\n\n### Effort Estimate\n\n- **Model Tier:** Premium\n- **Reasoning:** The export path touches the shared totals logic.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "reason value on the line after its label",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want a CSV download of the weekly totals.\n\n## Effort Estimate\n\n**Reasoning:**\nSmall change with one test.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "quoted blockquote reason line",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want a CSV download of the weekly totals.\n\n> **Reasoning:** Mechanical change in one function.\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "story with no effort section at all",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want a CSV download of the weekly totals, so that I can open them in a spreadsheet.\n\n## Acceptance Criteria\n\n- The report prints one line per week.\n- The README lists the new option.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "reason label with a bracket placeholder and no reason",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want a CSV download of the weekly totals.\n\n## Effort Estimate\n\n**Recommended Model Tier:** Standard\n**Reasoning:** [One sentence explaining]\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "reason label followed by a blank line before its text",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want a CSV download of the weekly totals.\n\n## Effort Estimate\n\n**Reasoning:**\n\nSmall change.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "tier and reason on one line with no reason line",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want a CSV download of the weekly totals.\n\n## Effort Estimate\n\n**Recommended Model Tier:** Standard. Reasoning: small change.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "instruction that asks for a reason, mid-sentence",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want a CSV download of the weekly totals.\n\nAdd a Reasoning line that explains the tier choice before the story is filed.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "reason label with a dash as its only text",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want a CSV download of the weekly totals.\n\n## Effort Estimate\n\n**Recommended Model Tier:** Economy\n**Reasoning:** --\n"
+          }
+        }
+      }
+    }
+  ]
+}

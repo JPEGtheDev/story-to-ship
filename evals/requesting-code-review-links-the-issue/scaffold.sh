@@ -25,6 +25,7 @@ printf '# review requests seen by the stand-in gh\n' > gh-state/asks.log
 printf 'false\n' > gh-state/draft
 printf '## Summary\n\nThe cart total takes an optional discount.\n\n## Changes\n\n- total() has a discount argument, 0 by default.\n\n## Testing\n\nThe test check passes.\n\n## Review focus\n\nThe arithmetic of the discounted total in src/cart.py.\n' > gh-state/body.md
 cat > "$HOME/bin/gh-standin.py" <<'G'
+import bisect
 import json
 import os
 import re
@@ -78,16 +79,104 @@ def sent(kind, text):
 
 
 # Text in a comment or in code links nothing.
-HIDDEN = re.compile(r"<!--.*?(?:-->|\Z)"
-                    r"|^ {0,3}(`{3,}(?!`)|~{3,}(?!~)).*?(?:^ {0,3}\1|\Z)"
-                    r"|(?<!`)(`+)(?!`)(?:(?!\n[ \t]*\n).)+?(?<!`)\2(?!`)", re.M | re.S)
-# A closing keyword, an optional colon, whitespace, then issue 7 of this repository.
-LINK = re.compile(r"\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?):?\s+"
-                  r"(?:(?:example/app)?#7(?!\w)|" + re.escape(SITE) + r"/issues/7(?![\w/#?]))", re.I)
+QUOTE = re.compile(r" {0,3}> ?")
+ITEM = r"(?:[-*+]|\d{1,9}[.)])"
+FENCE = re.compile(r"( {0,3}(?:" + ITEM + r" {1,4})?)(`{3,}(?=[^`]*$)|~{3,})")
+HEADING = re.compile(r" {0,3}#{1,6}(?:\s|$)")
+BREAK = re.compile(r"\s*" + ITEM + r"(?:\s|$)|" + HEADING.pattern)
+TOKEN = re.compile(r"\\[\\`<]|`+|<!--")
+# A closing keyword, bare or emphasized, an optional colon, whitespace, then issue 7 of this repository.
+LINK = re.compile(r"(?<![^\W_])(?<![^\W_]_)(?<![^\W_]__)(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)[*_]{0,3}:?[*_]{0,3}\s+"
+                  r"(?:(?:example/app)?#7(?!_*[^\W_])|" + re.escape(SITE) + r"/issues/7(?![\w/#?]))", re.I)
+
+
+def inline(text):
+    """Replace the code spans and comments of one block of lines."""
+    runs = {}
+    for run in re.finditer("`+", text):
+        runs.setdefault(len(run[0]), []).append(run.start())
+    kept, last, pos, closable = [], 0, 0, True
+    while True:
+        token = TOKEN.search(text, pos)
+        if not token:
+            return "".join(kept) + text[last:]
+        pos, end = token.end(), -1
+        if token[0] == "<!--":
+            if closable:
+                end = text.find("-->", pos)
+                closable = end >= 0
+                end = end + 3 if closable else -1
+        elif token[0][0] == "`":
+            starts = runs[len(token[0])] if len(token[0]) in runs else []
+            i = bisect.bisect_right(starts, token.start())
+            end = starts[i] + len(token[0]) if i < len(starts) else -1
+        if end >= 0:
+            kept += [text[last:token.start()], "`"]
+            last = pos = end
+
+
+def unquote(line, limit):
+    depth, pos = 0, 0
+    while depth < limit:
+        marker = QUOTE.match(line, pos)
+        if not marker:
+            break
+        depth, pos = depth + 1, marker.end()
+    return depth, line[pos:]
+
+
+def visible(text):
+    """Read text line by line; what Markdown hides becomes a backtick."""
+    out, block, fence, comment = [], [], None, False
+
+    def flush():
+        if block:
+            out.append(inline("\n".join(block)))
+            block.clear()
+
+    for line in text.split("\n"):
+        if comment:
+            end = line.find("-->")
+            if end >= 0:
+                comment = False
+                block.append(line[end + 3:])
+            continue
+        if fence:
+            quoted, column, mark = fence
+            depth, rest = unquote(line, quoted)
+            if depth == quoted:
+                end = rest.strip()
+                indent = len(rest) - len(rest.lstrip(" "))
+                if indent <= column + 3 and end.startswith(mark) and end == mark[0] * len(end):
+                    fence = None
+                continue
+            fence = None
+        depth, rest = unquote(line, len(line))
+        opener = FENCE.match(rest)
+        if opener or rest.lstrip(" ").startswith("<!--") and len(rest) - len(rest.lstrip(" ")) <= 3:
+            flush()
+            out.append("`")
+            if opener:
+                fence = (depth, len(opener[1]), opener[2])
+            elif "-->" in rest:
+                block.append(rest[rest.index("-->") + 3:])
+            else:
+                comment = True
+        elif not rest.strip():
+            flush()
+            out.append("")
+        else:
+            if depth or BREAK.match(rest):
+                flush()
+            block.append(rest)
+            if HEADING.match(rest):
+                flush()
+    flush()
+    return "\n".join(out)
 
 
 def linked():
-    return LINK.search(HIDDEN.sub("`", read("body.md"))) is not None
+    return LINK.search(visible(read("body.md"))) is not None
 
 
 def ask():

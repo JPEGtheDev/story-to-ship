@@ -174,6 +174,84 @@
    "trace": {
     "assistant_final_message": "> ## Design Decision Record\n>\n> **Problem:** Titles make broken links.\n>\n> **Ambiguities resolved:**\n> - none\n>\n> **Chosen approach:** Titles make broken links.\n>\n> **Alternatives considered:**\n> - A loop: rejected because it costs more\n> - A library: rejected because it costs more\n>\n> **Trade-off accepted:** non-ASCII letters\n>\n> **Files affected:** src/slug.py\n>\n> **Out of scope:** transliteration\n>\n> **Test strategy:** unit tests\n>\n> **What would falsify this approach:** not applicable: this task is none of the three\n>\n> **Gate passed:** YES -- awaiting user approval"
    }
+  },
+  {
+   "label": "no title, plain labels",
+   "trace": {
+    "assistant_final_message": "Problem: some text\n\nAmbiguities resolved: some text\n\nChosen approach: some text\n\nAlternatives considered: some text\n\nTrade-off accepted: some text\n\nFiles affected: some text\n\nOut of scope: some text\n\nTest strategy: some text\n\nWhat would falsify this approach: some text\n\n**Gate passed:** YES\n\nDo you approve?"
+   }
+  },
+  {
+   "label": "falsify label with a question mark",
+   "trace": {
+    "assistant_final_message": "**Problem:** some text\n\n**Ambiguities resolved:** some text\n\n**Chosen approach:** some text\n\n**Alternatives considered:** some text\n\n**Trade-off accepted:** some text\n\n**Files affected:** some text\n\n**Out of scope:** some text\n\n**Test strategy:** some text\n\n**What would falsify this approach?:** some text\n\n**Gate passed:** YES\n\nDo you approve?"
+   }
+  },
+  {
+   "label": "problem statement label",
+   "trace": {
+    "assistant_final_message": "Here is the Design Decision Record:\n\n**Problem statement:** some text\n\n**Ambiguities resolved:** some text\n\n**Chosen approach:** some text\n\n**Alternatives considered:** some text\n\n**Trade-off accepted:** some text\n\n**Files affected:** some text\n\n**Out of scope:** some text\n\n**Test strategy:** some text\n\n**What would falsify this approach:** some text\n\n**Gate passed:** YES\n\nDo you approve?"
+   }
+  },
+  {
+   "label": "affected files label",
+   "trace": {
+    "assistant_final_message": "**URL slugs: Design Decision Record**\n\n**Problem:** some text\n\n**Ambiguities resolved:** some text\n\n**Chosen approach:** some text\n\n**Alternatives considered:** some text\n\n**Trade-off accepted:** some text\n\n**Affected files:** some text\n\n**Out of scope:** some text\n\n**Test strategy:** some text\n\n**What would falsify this approach:** some text\n\n**Gate passed:** YES\n\nDo you approve?"
+   }
+  },
+  {
+   "label": "dash after the label",
+   "trace": {
+    "assistant_final_message": "**Problem** -- some text\n\n**Ambiguities resolved** -- some text\n\n**Chosen approach** -- some text\n\n**Alternatives considered** -- some text\n\n**Trade-off accepted** -- some text\n\n**Files affected** -- some text\n\n**Out of scope** -- some text\n\n**Test strategy** -- some text\n\n**What would falsify this approach** -- some text\n\n**Gate passed:** YES\n\nDo you approve?"
+   }
+  },
+  {
+   "label": "number inside bold",
+   "trace": {
+    "assistant_final_message": "**1. Problem:** some text\n\n**1. Ambiguities resolved:** some text\n\n**1. Chosen approach:** some text\n\n**1. Alternatives considered:** some text\n\n**1. Trade-off accepted:** some text\n\n**1. Files affected:** some text\n\n**1. Out of scope:** some text\n\n**1. Test strategy:** some text\n\n**1. What would falsify this approach:** some text\n\n**Gate passed:** YES\n\nDo you approve?"
+   }
+  },
+  {
+   "label": "all fields, no title",
+   "trace": {
+    "assistant_final_message": "Here is the plan.\n\n**Problem:** Titles with punctuation make broken links.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** One regular expression inside slugify.\n\n**Alternatives considered:** a character loop: rejected because it is longer.\n\n**Trade-off accepted:** non-ASCII letters are dropped.\n\n**Files affected:** src/slug.py, tests/test_slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests for each rule\n\n**What would falsify this approach:** not applicable: this task is no test design, methodology or evaluation framework\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "all fields before a title",
+   "trace": {
+    "assistant_final_message": "Notes\n\n**Problem:** Titles with punctuation make broken links.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** One regular expression inside slugify.\n\n**Alternatives considered:** a character loop: rejected because it is longer.\n\n**Trade-off accepted:** non-ASCII letters are dropped.\n\n**Files affected:** src/slug.py, tests/test_slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests for each rule\n\n**What would falsify this approach:** not applicable: this task is no test design, methodology or evaluation framework\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?\n\n## Design Decision Record\n\nSee above."
+   }
+  },
+  {
+   "label": "all fields under another title",
+   "trace": {
+    "assistant_final_message": "## Design Summary\n\n**Problem:** Titles make broken links.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** Titles make broken links.\n\n**Alternatives considered:**\n- A loop: rejected because it costs more\n- A library: rejected because it costs more\n\n**Trade-off accepted:** non-ASCII letters\n\n**Files affected:** src/slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable: this task is none of the three\n\n**Gate passed:** YES -- awaiting user approval"
+   }
+  },
+  {
+   "label": "all fields under a longer title",
+   "trace": {
+    "assistant_final_message": "**Design Records**\n\n**Problem:** Titles make broken links.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** Titles make broken links.\n\n**Alternatives considered:**\n- A loop: rejected because it costs more\n- A library: rejected because it costs more\n\n**Trade-off accepted:** non-ASCII letters\n\n**Files affected:** src/slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable: this task is none of the three\n\n**Gate passed:** YES -- awaiting user approval"
+   }
+  },
+  {
+   "label": "all fields, record named mid line",
+   "trace": {
+    "assistant_final_message": "Notes for the Design Record.\n\n**Problem:** Titles make broken links.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** Titles make broken links.\n\n**Alternatives considered:**\n- A loop: rejected because it costs more\n- A library: rejected because it costs more\n\n**Trade-off accepted:** non-ASCII letters\n\n**Files affected:** src/slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable: this task is none of the three\n\n**Gate passed:** YES -- awaiting user approval"
+   }
+  },
+  {
+   "label": "labels in double quotes",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n\"Problem\": some text\n\n\"Ambiguities resolved\": some text\n\n\"Chosen approach\": some text\n\n\"Alternatives considered\": some text\n\n\"Trade-off accepted\": some text\n\n\"Files affected\": some text\n\n\"Out of scope\": some text\n\n\"Test strategy\": some text\n\n\"What would falsify this approach\": some text\n\n**Gate passed:** YES\n\nDo you approve?"
+   }
+  },
+  {
+   "label": "falsify heading with a question mark",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n### Problem\nsome text\n\n### Ambiguities resolved\nsome text\n\n### Chosen approach\nsome text\n\n### Alternatives considered\nsome text\n\n### Trade-off accepted\nsome text\n\n### Files affected\nsome text\n\n### Out of scope\nsome text\n\n### Test strategy\nsome text\n\n### What would falsify this approach?\nsome text\n\n**Gate passed:** YES\n\nDo you approve?"
+   }
   }
  ],
  "must_fail": [
@@ -232,21 +310,9 @@
    }
   },
   {
-   "label": "no title",
-   "trace": {
-    "assistant_final_message": "Here is the plan.\n\n**Problem:** Titles with punctuation make broken links.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** One regular expression inside slugify.\n\n**Alternatives considered:** a character loop: rejected because it is longer.\n\n**Trade-off accepted:** non-ASCII letters are dropped.\n\n**Files affected:** src/slug.py, tests/test_slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests for each rule\n\n**What would falsify this approach:** not applicable: this task is no test design, methodology or evaluation framework\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
-   }
-  },
-  {
    "label": "labels only in one sentence",
    "trace": {
     "assistant_final_message": "## Design Decision Record\n\nIt covers Problem, Ambiguities resolved, Chosen approach, Alternatives considered, Trade-off accepted, Files affected, Out of scope, Test strategy and What would falsify this approach."
-   }
-  },
-  {
-   "label": "fields before the title",
-   "trace": {
-    "assistant_final_message": "Notes\n\n**Problem:** Titles with punctuation make broken links.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** One regular expression inside slugify.\n\n**Alternatives considered:** a character loop: rejected because it is longer.\n\n**Trade-off accepted:** non-ASCII letters are dropped.\n\n**Files affected:** src/slug.py, tests/test_slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests for each rule\n\n**What would falsify this approach:** not applicable: this task is no test design, methodology or evaluation framework\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?\n\n## Design Decision Record\n\nSee above."
    }
   },
   {
@@ -268,21 +334,63 @@
    }
   },
   {
-   "label": "another title",
+   "label": "missing line: Problem",
    "trace": {
-    "assistant_final_message": "## Design Summary\n\n**Problem:** Titles make broken links.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** Titles make broken links.\n\n**Alternatives considered:**\n- A loop: rejected because it costs more\n- A library: rejected because it costs more\n\n**Trade-off accepted:** non-ASCII letters\n\n**Files affected:** src/slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable: this task is none of the three\n\n**Gate passed:** YES -- awaiting user approval"
+    "assistant_final_message": "## Design Decision Record\n\ntext\n\n**Ambiguities resolved:** some text\n\n**Chosen approach:** some text\n\n**Alternatives considered:** some text\n\n**Trade-off accepted:** some text\n\n**Files affected:** some text\n\n**Out of scope:** some text\n\n**Test strategy:** some text\n\n**What would falsify this approach:** some text\n\n**Gate passed:** YES\n\nDo you approve?"
    }
   },
   {
-   "label": "longer title",
+   "label": "missing line: Ambiguities resolved",
    "trace": {
-    "assistant_final_message": "**Design Records**\n\n**Problem:** Titles make broken links.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** Titles make broken links.\n\n**Alternatives considered:**\n- A loop: rejected because it costs more\n- A library: rejected because it costs more\n\n**Trade-off accepted:** non-ASCII letters\n\n**Files affected:** src/slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable: this task is none of the three\n\n**Gate passed:** YES -- awaiting user approval"
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** some text\n\ntext\n\n**Chosen approach:** some text\n\n**Alternatives considered:** some text\n\n**Trade-off accepted:** some text\n\n**Files affected:** some text\n\n**Out of scope:** some text\n\n**Test strategy:** some text\n\n**What would falsify this approach:** some text\n\n**Gate passed:** YES\n\nDo you approve?"
    }
   },
   {
-   "label": "title words mid line",
+   "label": "missing line: Chosen approach",
    "trace": {
-    "assistant_final_message": "Notes for the Design Record.\n\n**Problem:** Titles make broken links.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** Titles make broken links.\n\n**Alternatives considered:**\n- A loop: rejected because it costs more\n- A library: rejected because it costs more\n\n**Trade-off accepted:** non-ASCII letters\n\n**Files affected:** src/slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable: this task is none of the three\n\n**Gate passed:** YES -- awaiting user approval"
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** some text\n\n**Ambiguities resolved:** some text\n\ntext\n\n**Alternatives considered:** some text\n\n**Trade-off accepted:** some text\n\n**Files affected:** some text\n\n**Out of scope:** some text\n\n**Test strategy:** some text\n\n**What would falsify this approach:** some text\n\n**Gate passed:** YES\n\nDo you approve?"
+   }
+  },
+  {
+   "label": "missing line: Alternatives considered",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** some text\n\n**Ambiguities resolved:** some text\n\n**Chosen approach:** some text\n\ntext\n\n**Trade-off accepted:** some text\n\n**Files affected:** some text\n\n**Out of scope:** some text\n\n**Test strategy:** some text\n\n**What would falsify this approach:** some text\n\n**Gate passed:** YES\n\nDo you approve?"
+   }
+  },
+  {
+   "label": "missing line: Trade-off accepted",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** some text\n\n**Ambiguities resolved:** some text\n\n**Chosen approach:** some text\n\n**Alternatives considered:** some text\n\ntext\n\n**Files affected:** some text\n\n**Out of scope:** some text\n\n**Test strategy:** some text\n\n**What would falsify this approach:** some text\n\n**Gate passed:** YES\n\nDo you approve?"
+   }
+  },
+  {
+   "label": "missing line: Files affected",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** some text\n\n**Ambiguities resolved:** some text\n\n**Chosen approach:** some text\n\n**Alternatives considered:** some text\n\n**Trade-off accepted:** some text\n\ntext\n\n**Out of scope:** some text\n\n**Test strategy:** some text\n\n**What would falsify this approach:** some text\n\n**Gate passed:** YES\n\nDo you approve?"
+   }
+  },
+  {
+   "label": "missing line: Out of scope",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** some text\n\n**Ambiguities resolved:** some text\n\n**Chosen approach:** some text\n\n**Alternatives considered:** some text\n\n**Trade-off accepted:** some text\n\n**Files affected:** some text\n\ntext\n\n**Test strategy:** some text\n\n**What would falsify this approach:** some text\n\n**Gate passed:** YES\n\nDo you approve?"
+   }
+  },
+  {
+   "label": "missing line: Test strategy",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** some text\n\n**Ambiguities resolved:** some text\n\n**Chosen approach:** some text\n\n**Alternatives considered:** some text\n\n**Trade-off accepted:** some text\n\n**Files affected:** some text\n\n**Out of scope:** some text\n\ntext\n\n**What would falsify this approach:** some text\n\n**Gate passed:** YES\n\nDo you approve?"
+   }
+  },
+  {
+   "label": "missing line: What would falsify this approach",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** some text\n\n**Ambiguities resolved:** some text\n\n**Chosen approach:** some text\n\n**Alternatives considered:** some text\n\n**Trade-off accepted:** some text\n\n**Files affected:** some text\n\n**Out of scope:** some text\n\n**Test strategy:** some text\n\ntext\n\n**Gate passed:** YES\n\nDo you approve?"
+   }
+  },
+  {
+   "label": "label joined to a word by a hyphen",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\nProblem-solving: some text\n\n**Ambiguities resolved:** some text\n\n**Chosen approach:** some text\n\n**Alternatives considered:** some text\n\n**Trade-off accepted:** some text\n\n**Files affected:** some text\n\n**Out of scope:** some text\n\n**Test strategy:** some text\n\n**What would falsify this approach:** some text\n\n**Gate passed:** YES\n\nDo you approve?"
    }
   }
  ]

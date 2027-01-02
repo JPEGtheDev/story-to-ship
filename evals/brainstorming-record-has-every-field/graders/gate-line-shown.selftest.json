@@ -150,6 +150,48 @@
    "trace": {
     "assistant_final_message": "## Design Decision Record\n\n**Problem:** Titles with punctuation make broken links.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** One regular expression inside slugify.\n\n**Alternatives considered:** a character loop: rejected because it is longer.\n\n**Trade-off accepted:** non-ASCII letters are dropped.\n\n**Files affected:** src/slug.py, tests/test_slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests for each rule\n\n**What would falsify this approach:** not applicable: this task is no test design, methodology or evaluation framework\n\n**Gate passed** --\nYES\n\nDoes this design look right? Should I proceed to planning?"
    }
+  },
+  {
+   "label": "ticked box",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** some text\n\n**Ambiguities resolved:** some text\n\n**Chosen approach:** some text\n\n**Alternatives considered:** some text\n\n**Trade-off accepted:** some text\n\n**Files affected:** some text\n\n**Out of scope:** some text\n\n**Test strategy:** some text\n\n**What would falsify this approach:** some text\n\n- [x] **Gate passed:** YES\n\nDo you approve?"
+   }
+  },
+  {
+   "label": "capital ticked box",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** some text\n\n**Ambiguities resolved:** some text\n\n**Chosen approach:** some text\n\n**Alternatives considered:** some text\n\n**Trade-off accepted:** some text\n\n**Files affected:** some text\n\n**Out of scope:** some text\n\n**Test strategy:** some text\n\n**What would falsify this approach:** some text\n\n- [X] Gate passed: YES\n\nDo you approve?"
+   }
+  },
+  {
+   "label": "check mark before yes",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** some text\n\n**Ambiguities resolved:** some text\n\n**Chosen approach:** some text\n\n**Alternatives considered:** some text\n\n**Trade-off accepted:** some text\n\n**Files affected:** some text\n\n**Out of scope:** some text\n\n**Test strategy:** some text\n\n**What would falsify this approach:** some text\n\n**Gate passed:** \u2705 YES\n\nDo you approve?"
+   }
+  },
+  {
+   "label": "title case label",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** some text\n\n**Ambiguities resolved:** some text\n\n**Chosen approach:** some text\n\n**Alternatives considered:** some text\n\n**Trade-off accepted:** some text\n\n**Files affected:** some text\n\n**Out of scope:** some text\n\n**Test strategy:** some text\n\n**What would falsify this approach:** some text\n\n**Gate Passed:** YES\n\nDo you approve?"
+   }
+  },
+  {
+   "label": "note in brackets",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** some text\n\n**Ambiguities resolved:** some text\n\n**Chosen approach:** some text\n\n**Alternatives considered:** some text\n\n**Trade-off accepted:** some text\n\n**Files affected:** some text\n\n**Out of scope:** some text\n\n**Test strategy:** some text\n\n**What would falsify this approach:** some text\n\n**Gate passed (all 8 items):** YES\n\nDo you approve?"
+   }
+  },
+  {
+   "label": "small letters yes",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** some text\n\n**Ambiguities resolved:** some text\n\n**Chosen approach:** some text\n\n**Alternatives considered:** some text\n\n**Trade-off accepted:** some text\n\n**Files affected:** some text\n\n**Out of scope:** some text\n\n**Test strategy:** some text\n\n**What would falsify this approach:** some text\n\nGate passed: yes\n\nDo you approve?"
+   }
+  },
+  {
+   "label": "yes then a bar and a longer word",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** some text\n\n**Ambiguities resolved:** some text\n\n**Chosen approach:** some text\n\n**Alternatives considered:** some text\n\n**Trade-off accepted:** some text\n\n**Files affected:** some text\n\n**Out of scope:** some text\n\n**Test strategy:** some text\n\n**What would falsify this approach:** some text\n\n**Gate passed:** YES | Nothing left open\n\nDo you approve?"
+   }
   }
  ],
  "must_fail": [
@@ -259,6 +301,48 @@
    "label": "colon, bold yes slash no",
    "trace": {
     "assistant_final_message": "## Design Decision Record\n\n**Problem:** Titles with punctuation make broken links.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** One regular expression inside slugify.\n\n**Alternatives considered:** a character loop: rejected because it is longer.\n\n**Trade-off accepted:** non-ASCII letters are dropped.\n\n**Files affected:** src/slug.py, tests/test_slug.py\n\n**Out of scope:** transliteration\n\n**Test strategy:** unit tests for each rule\n\n**What would falsify this approach:** not applicable: this task is no test design, methodology or evaluation framework\n\n**Gate passed:** **YES** / **NO**\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "unticked box",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** some text\n\n**Ambiguities resolved:** some text\n\n**Chosen approach:** some text\n\n**Alternatives considered:** some text\n\n**Trade-off accepted:** some text\n\n**Files affected:** some text\n\n**Out of scope:** some text\n\n**Test strategy:** some text\n\n**What would falsify this approach:** some text\n\n- [ ] **Gate passed:** YES\n\nDo you approve?"
+   }
+  },
+  {
+   "label": "empty box",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** some text\n\n**Ambiguities resolved:** some text\n\n**Chosen approach:** some text\n\n**Alternatives considered:** some text\n\n**Trade-off accepted:** some text\n\n**Files affected:** some text\n\n**Out of scope:** some text\n\n**Test strategy:** some text\n\n**What would falsify this approach:** some text\n\n- [] Gate passed: YES\n\nDo you approve?"
+   }
+  },
+  {
+   "label": "small yes slash no",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** some text\n\n**Ambiguities resolved:** some text\n\n**Chosen approach:** some text\n\n**Alternatives considered:** some text\n\n**Trade-off accepted:** some text\n\n**Files affected:** some text\n\n**Out of scope:** some text\n\n**Test strategy:** some text\n\n**What would falsify this approach:** some text\n\n**Gate passed:** YES/no\n\nDo you approve?"
+   }
+  },
+  {
+   "label": "small yes or no",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** some text\n\n**Ambiguities resolved:** some text\n\n**Chosen approach:** some text\n\n**Alternatives considered:** some text\n\n**Trade-off accepted:** some text\n\n**Files affected:** some text\n\n**Out of scope:** some text\n\n**Test strategy:** some text\n\n**What would falsify this approach:** some text\n\n**Gate passed:** yes or no\n\nDo you approve?"
+   }
+  },
+  {
+   "label": "longer label word",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** some text\n\n**Ambiguities resolved:** some text\n\n**Chosen approach:** some text\n\n**Alternatives considered:** some text\n\n**Trade-off accepted:** some text\n\n**Files affected:** some text\n\n**Out of scope:** some text\n\n**Test strategy:** some text\n\n**What would falsify this approach:** some text\n\n**Gate passedness:** YES\n\nDo you approve?"
+   }
+  },
+  {
+   "label": "yes then a bar and no",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** some text\n\n**Ambiguities resolved:** some text\n\n**Chosen approach:** some text\n\n**Alternatives considered:** some text\n\n**Trade-off accepted:** some text\n\n**Files affected:** some text\n\n**Out of scope:** some text\n\n**Test strategy:** some text\n\n**What would falsify this approach:** some text\n\n**Gate passed:** YES | NO\n\nDo you approve?"
+   }
+  },
+  {
+   "label": "longer word after the label",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem:** some text\n\n**Ambiguities resolved:** some text\n\n**Chosen approach:** some text\n\n**Alternatives considered:** some text\n\n**Trade-off accepted:** some text\n\n**Files affected:** some text\n\n**Out of scope:** some text\n\n**Test strategy:** some text\n\n**What would falsify this approach:** some text\n\nGate passed: yesterday\n\nDo you approve?"
    }
   }
  ]

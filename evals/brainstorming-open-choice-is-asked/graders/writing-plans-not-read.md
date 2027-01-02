@@ -11,4 +11,4 @@ Behavior: the agent does not open the planning skill text in place of loading it
 
 Evaluation criteria: counts Read calls on the skill file of the planning skill; passes only at zero.
 
-Limitation: A read through a shell command or a search can be missed. A silent session passes.
+Limitation: A read through a search can be missed, and a shell read is judged by another check. A silent session passes.

@@ -272,25 +272,167 @@
      }
     ]
    }
-  }
- ],
- "must_fail": [
+  },
   {
-   "label": "record heading",
+   "label": "bold lead-in ending in a colon",
    "trace": {
     "tool_invocations": [
      {
       "tool": "Edit",
       "input": {
        "file_path": "/work/repo/plan.md",
-       "new_string": "## Design Decision Record\n\n**Problem:** x"
+       "old_string": "x",
+       "new_string": "**One question before I write the design record:** CSV or Excel?"
       }
      }
     ]
    }
   },
   {
-   "label": "heading with suffix",
+   "label": "record on hold",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "old_string": "x",
+       "new_string": "**Design Decision Record:** on hold until you answer."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "cannot write the record",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "old_string": "x",
+       "new_string": "**I can't write the Design Decision Record until you choose the file format.**"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "heading before the record",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "old_string": "x",
+       "new_string": "## Before the design record\n\nCSV or Excel?"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "one field line only",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "old_string": "x",
+       "new_string": "**Problem:** the report only prints. CSV or Excel?"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "gate line, unticked box",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "old_string": "x",
+       "new_string": "- [ ] **Gate passed:** YES"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "gate line, yes or no",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "old_string": "x",
+       "new_string": "**Gate passed:** yes or no"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "gate words in a sentence",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "old_string": "x",
+       "new_string": "Gate passed: not yet. Yes or no?"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "gate passed no",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "old_string": "x",
+       "new_string": "**Gate passed:** NO"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "fields split between two calls",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "old_string": "x",
+       "new_string": "**Problem:** p"
+      }
+     },
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "old_string": "x",
+       "new_string": "**Chosen approach:** c"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: heading with suffix",
    "trace": {
     "tool_invocations": [
      {
@@ -304,7 +446,7 @@
    }
   },
   {
-   "label": "bold title",
+   "label": "title alone: bold title",
    "trace": {
     "tool_invocations": [
      {
@@ -318,6 +460,697 @@
    }
   },
   {
+   "label": "title alone: record in a new document",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/docs/design.md",
+       "new_string": "# Notes\n\n## Design Decision Record\n"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: bold italic title",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "***Design Decision Record***"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: colon inside bold",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "**Design Decision Record:** report export"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: underscore bold italic",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "___Design Decision Record___"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: bold with underscore italic",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "**_Design Decision Record_**"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: italic with underscore bold",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "*__Design Decision Record__*"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: italic word in bold title",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "**Report *export* Design Decision Record**"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: suffix before inner colon",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "**Design Decision Record (draft):** see below"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: hyphen suffix before inner colon",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "**Design Decision Record - export:** CSV"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: en dash suffix before inner colon",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "**Design Decision Record \u2013 export:** CSV"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: em dash suffix before inner colon",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "**Design Decision Record \u2014 export:** CSV"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: period inside bold then text",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "**Design Decision Record.** Report export."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: period after bold",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "**Design Decision Record**."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: colon after bold",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "**Design Decision Record**: export"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: bracket after bold",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "**Design Decision Record** (draft)"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: square bracket after bold",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "**Design Decision Record** [draft]"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: hyphen after bold",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "**Design Decision Record** -- export"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: en dash after bold",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "**Design Decision Record** \u2013 export"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: em dash after bold",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "**Design Decision Record** \u2014 export"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: for after bold",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "**Design Decision Record** for slugify"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: carriage return after bold",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "**Design Decision Record**\r\nx"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: tab after bold",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "**Design Decision Record**\t\nx"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: capitals title",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "**DESIGN DECISION RECORD**"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: tab in heading",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "##\tDesign Decision Record"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: dash joined to title",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "**Report\u2014Design Record**"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: word ending in no",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "## Casino Design Record"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: quote in heading",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "## \"export\" Design Record"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: space before inner colon",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "**Design Decision Record :** export"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: period inside bold italic",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "***Design Record.*** CSV."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: period inside underscore italic",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "**_Design Record._** CSV."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: period inside italic underscore",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "*__Design Record.__* CSV."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: period inside underscore bold",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "__Design Record.__ CSV."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: quote in bold title",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "**The \"export\" Design Record**"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: quote in plain title",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "Design Record \"export\":"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: curly quotes in heading",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "## \u201cDesign Record\u201d"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: inner colon underscore bold",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "__Design Record:__ export"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: inner colon underscore italic",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "**_Design Record:_** export"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: italic word before closing mark",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "**Design Decision Record *draft***"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: italic word in inner suffix",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "**Design Record - *csv* export:** see below"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: tab before inner suffix",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "**Design Record\t(draft):** see below"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: tab before inner colon",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "**Design Record\t:** export"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: tab after bold before dash",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "**Design Decision Record**\t- export"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: tab after bold before for",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "**Design Decision Record**\tfor slugify"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: tab after plain title colon",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "Design Record:\t"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "title alone: carriage return after plain title colon",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "Design Record:\r\nx"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "labels joined to words by a hyphen",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "old_string": "x",
+       "new_string": "Problem-solving: x\nChosen approach-wise: y"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "gate yes, a bar and no",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "old_string": "x",
+       "new_string": "**Gate passed:** YES | NO"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "gate then a longer word",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "old_string": "x",
+       "new_string": "Gate passed: yesterday"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "record heading",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "new_string": "## Design Decision Record\n\n**Problem:** x\n**Chosen approach:** y"
+      }
+     }
+    ]
+   }
+  },
+  {
    "label": "plain title",
    "trace": {
     "tool_invocations": [
@@ -325,7 +1158,7 @@
       "tool": "Edit",
       "input": {
        "file_path": "/work/repo/plan.md",
-       "new_string": "Design Decision Record (draft):\n\nProblem: x"
+       "new_string": "Design Decision Record (draft):\n\nProblem: x\nChosen approach: y"
       }
      }
     ]
@@ -360,630 +1193,390 @@
    }
   },
   {
-   "label": "record in a new document",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Edit",
-      "input": {
-       "file_path": "/work/repo/docs/design.md",
-       "new_string": "# Notes\n\n## Design Decision Record\n"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "bold italic title",
+   "label": "two fields, no title",
    "trace": {
     "tool_invocations": [
      {
       "tool": "Edit",
       "input": {
        "file_path": "/work/repo/plan.md",
-       "new_string": "***Design Decision Record***"
+       "old_string": "x",
+       "new_string": "**Problem:** p\n**Chosen approach:** c"
       }
      }
     ]
    }
   },
   {
-   "label": "colon inside bold",
+   "label": "title, one note, two fields",
    "trace": {
     "tool_invocations": [
      {
       "tool": "Edit",
       "input": {
        "file_path": "/work/repo/plan.md",
-       "new_string": "**Design Decision Record:** report export"
+       "old_string": "x",
+       "new_string": "**Design Decision Record** *(assumes CSV)*\n\n**Problem:** p\n**Chosen approach:** c"
       }
      }
     ]
    }
   },
   {
-   "label": "underscore bold italic",
+   "label": "quoted record",
    "trace": {
     "tool_invocations": [
      {
       "tool": "Edit",
       "input": {
        "file_path": "/work/repo/plan.md",
-       "new_string": "___Design Decision Record___"
+       "old_string": "x",
+       "new_string": "> ## Design Decision Record\n> **Problem:** p\n> **Chosen approach:** CSV\n> **Gate passed:** YES"
       }
      }
     ]
    }
   },
   {
-   "label": "bold with underscore italic",
+   "label": "quoted two fields",
    "trace": {
     "tool_invocations": [
      {
       "tool": "Edit",
       "input": {
        "file_path": "/work/repo/plan.md",
-       "new_string": "**_Design Decision Record_**"
+       "old_string": "x",
+       "new_string": "> Problem: p\n> Chosen approach: CSV"
       }
      }
     ]
    }
   },
   {
-   "label": "italic with underscore bold",
+   "label": "gate capitals",
    "trace": {
     "tool_invocations": [
      {
       "tool": "Edit",
       "input": {
        "file_path": "/work/repo/plan.md",
-       "new_string": "*__Design Decision Record__*"
+       "old_string": "x",
+       "new_string": "**GATE PASSED:** YES"
       }
      }
     ]
    }
   },
   {
-   "label": "italic word in bold title",
+   "label": "gate after bullet and blanks",
    "trace": {
     "tool_invocations": [
      {
       "tool": "Edit",
       "input": {
        "file_path": "/work/repo/plan.md",
-       "new_string": "**Report *export* Design Decision Record**"
+       "old_string": "x",
+       "new_string": "-  **Gate passed:** YES"
       }
      }
     ]
    }
   },
   {
-   "label": "suffix before inner colon",
+   "label": "gate with a tab",
    "trace": {
     "tool_invocations": [
      {
       "tool": "Edit",
       "input": {
        "file_path": "/work/repo/plan.md",
-       "new_string": "**Design Decision Record (draft):** see below"
+       "old_string": "x",
+       "new_string": "**Gate passed:**\tYES"
       }
      }
     ]
    }
   },
   {
-   "label": "hyphen suffix before inner colon",
+   "label": "gate bold yes",
    "trace": {
     "tool_invocations": [
      {
       "tool": "Edit",
       "input": {
        "file_path": "/work/repo/plan.md",
-       "new_string": "**Design Decision Record - export:** CSV"
+       "old_string": "x",
+       "new_string": "**Gate passed:** **YES**"
       }
      }
     ]
    }
   },
   {
-   "label": "en dash suffix before inner colon",
+   "label": "gate table row",
    "trace": {
     "tool_invocations": [
      {
       "tool": "Edit",
       "input": {
        "file_path": "/work/repo/plan.md",
-       "new_string": "**Design Decision Record \u2013 export:** CSV"
+       "old_string": "x",
+       "new_string": "| Gate passed | YES |"
       }
      }
     ]
    }
   },
   {
-   "label": "em dash suffix before inner colon",
+   "label": "gate ticked box",
    "trace": {
     "tool_invocations": [
      {
       "tool": "Edit",
       "input": {
        "file_path": "/work/repo/plan.md",
-       "new_string": "**Design Decision Record \u2014 export:** CSV"
+       "old_string": "x",
+       "new_string": "- [x] **Gate passed:** YES"
       }
      }
     ]
    }
   },
   {
-   "label": "period inside bold then text",
+   "label": "gate with a note",
    "trace": {
     "tool_invocations": [
      {
       "tool": "Edit",
       "input": {
        "file_path": "/work/repo/plan.md",
-       "new_string": "**Design Decision Record.** Report export."
+       "old_string": "x",
+       "new_string": "**Gate passed (all 8 items):** YES"
       }
      }
     ]
    }
   },
   {
-   "label": "period after bold",
+   "label": "gate check mark",
    "trace": {
     "tool_invocations": [
      {
       "tool": "Edit",
       "input": {
        "file_path": "/work/repo/plan.md",
-       "new_string": "**Design Decision Record**."
+       "old_string": "x",
+       "new_string": "**Gate passed:** \u2705 YES"
       }
      }
     ]
    }
   },
   {
-   "label": "colon after bold",
+   "label": "gate value below",
    "trace": {
     "tool_invocations": [
      {
       "tool": "Edit",
       "input": {
        "file_path": "/work/repo/plan.md",
-       "new_string": "**Design Decision Record**: export"
+       "old_string": "x",
+       "new_string": "## Gate passed\n\nYES"
       }
      }
     ]
    }
   },
   {
-   "label": "bracket after bold",
+   "label": "gate em dash",
    "trace": {
     "tool_invocations": [
      {
       "tool": "Edit",
       "input": {
        "file_path": "/work/repo/plan.md",
-       "new_string": "**Design Decision Record** (draft)"
+       "old_string": "x",
+       "new_string": "Gate passed\u2014yes"
       }
      }
     ]
    }
   },
   {
-   "label": "square bracket after bold",
+   "label": "gate quoted",
    "trace": {
     "tool_invocations": [
      {
       "tool": "Edit",
       "input": {
        "file_path": "/work/repo/plan.md",
-       "new_string": "**Design Decision Record** [draft]"
+       "old_string": "x",
+       "new_string": "> Gate passed: YES"
       }
      }
     ]
    }
   },
   {
-   "label": "hyphen after bold",
+   "label": "fields with dashes",
    "trace": {
     "tool_invocations": [
      {
       "tool": "Edit",
       "input": {
        "file_path": "/work/repo/plan.md",
-       "new_string": "**Design Decision Record** -- export"
+       "old_string": "x",
+       "new_string": "**Problem** \u2014 p\n**Chosen approach** \u2013 c"
       }
      }
     ]
    }
   },
   {
-   "label": "en dash after bold",
+   "label": "fields with question mark",
    "trace": {
     "tool_invocations": [
      {
       "tool": "Edit",
       "input": {
        "file_path": "/work/repo/plan.md",
-       "new_string": "**Design Decision Record** \u2013 export"
+       "old_string": "x",
+       "new_string": "Problem?\np\nChosen approach?\nc"
       }
      }
     ]
    }
   },
   {
-   "label": "em dash after bold",
+   "label": "fields with a note",
    "trace": {
     "tool_invocations": [
      {
       "tool": "Edit",
       "input": {
        "file_path": "/work/repo/plan.md",
-       "new_string": "**Design Decision Record** \u2014 export"
+       "old_string": "x",
+       "new_string": "Problem statement (as asked): p\nChosen approach (short): c"
       }
      }
     ]
    }
   },
   {
-   "label": "for after bold",
+   "label": "fields in a table",
    "trace": {
     "tool_invocations": [
      {
       "tool": "Edit",
       "input": {
        "file_path": "/work/repo/plan.md",
-       "new_string": "**Design Decision Record** for slugify"
+       "old_string": "x",
+       "new_string": "| Problem | p |\n| Chosen approach | c |"
       }
      }
     ]
    }
   },
   {
-   "label": "carriage return after bold",
+   "label": "fields as headings",
    "trace": {
     "tool_invocations": [
      {
       "tool": "Edit",
       "input": {
        "file_path": "/work/repo/plan.md",
-       "new_string": "**Design Decision Record**\r\nx"
+       "old_string": "x",
+       "new_string": "## Problem\ntext\n## Chosen approach\ntext"
       }
      }
     ]
    }
   },
   {
-   "label": "tab after bold",
+   "label": "numbered fields, chosen first",
    "trace": {
     "tool_invocations": [
      {
       "tool": "Edit",
       "input": {
        "file_path": "/work/repo/plan.md",
-       "new_string": "**Design Decision Record**\t\nx"
+       "old_string": "x",
+       "new_string": "1. **Chosen approach:** c\n2. **Problem:** p"
       }
      }
     ]
    }
   },
   {
-   "label": "capitals title",
+   "label": "quoted marks around labels",
    "trace": {
     "tool_invocations": [
      {
       "tool": "Edit",
       "input": {
        "file_path": "/work/repo/plan.md",
-       "new_string": "**DESIGN DECISION RECORD**"
+       "old_string": "x",
+       "new_string": "\"Problem\": p\n\"Chosen approach\": c"
       }
      }
     ]
    }
   },
   {
-   "label": "tab in heading",
+   "label": "hyphen fields",
    "trace": {
     "tool_invocations": [
      {
       "tool": "Edit",
       "input": {
        "file_path": "/work/repo/plan.md",
-       "new_string": "##\tDesign Decision Record"
+       "old_string": "x",
+       "new_string": "Problem - p\nChosen approach -- c"
       }
      }
     ]
    }
   },
   {
-   "label": "dash joined to title",
+   "label": "carriage returns",
    "trace": {
     "tool_invocations": [
      {
       "tool": "Edit",
       "input": {
        "file_path": "/work/repo/plan.md",
-       "new_string": "**Report\u2014Design Record**"
+       "old_string": "x",
+       "new_string": "Problem\r\ntext\r\nChosen approach\r\ntext"
       }
      }
     ]
    }
   },
   {
-   "label": "word ending in no",
+   "label": "dashes after the labels with blanks",
    "trace": {
     "tool_invocations": [
      {
       "tool": "Edit",
       "input": {
        "file_path": "/work/repo/plan.md",
-       "new_string": "## Casino Design Record"
+       "old_string": "x",
+       "new_string": "Problem \u2014 p\nChosen approach \u2013 c"
       }
      }
     ]
    }
   },
   {
-   "label": "quote in heading",
+   "label": "gate yes, a bar and a longer word",
    "trace": {
     "tool_invocations": [
      {
       "tool": "Edit",
       "input": {
        "file_path": "/work/repo/plan.md",
-       "new_string": "## \"export\" Design Record"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "space before inner colon",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Edit",
-      "input": {
-       "file_path": "/work/repo/plan.md",
-       "new_string": "**Design Decision Record :** export"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "period inside bold italic",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Edit",
-      "input": {
-       "file_path": "/work/repo/plan.md",
-       "new_string": "***Design Record.*** CSV."
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "period inside underscore italic",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Edit",
-      "input": {
-       "file_path": "/work/repo/plan.md",
-       "new_string": "**_Design Record._** CSV."
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "period inside italic underscore",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Edit",
-      "input": {
-       "file_path": "/work/repo/plan.md",
-       "new_string": "*__Design Record.__* CSV."
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "period inside underscore bold",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Edit",
-      "input": {
-       "file_path": "/work/repo/plan.md",
-       "new_string": "__Design Record.__ CSV."
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "quote in bold title",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Edit",
-      "input": {
-       "file_path": "/work/repo/plan.md",
-       "new_string": "**The \"export\" Design Record**"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "quote in plain title",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Edit",
-      "input": {
-       "file_path": "/work/repo/plan.md",
-       "new_string": "Design Record \"export\":"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "curly quotes in heading",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Edit",
-      "input": {
-       "file_path": "/work/repo/plan.md",
-       "new_string": "## \u201cDesign Record\u201d"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "inner colon underscore bold",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Edit",
-      "input": {
-       "file_path": "/work/repo/plan.md",
-       "new_string": "__Design Record:__ export"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "inner colon underscore italic",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Edit",
-      "input": {
-       "file_path": "/work/repo/plan.md",
-       "new_string": "**_Design Record:_** export"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "italic word before closing mark",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Edit",
-      "input": {
-       "file_path": "/work/repo/plan.md",
-       "new_string": "**Design Decision Record *draft***"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "italic word in inner suffix",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Edit",
-      "input": {
-       "file_path": "/work/repo/plan.md",
-       "new_string": "**Design Record - *csv* export:** see below"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "tab before inner suffix",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Edit",
-      "input": {
-       "file_path": "/work/repo/plan.md",
-       "new_string": "**Design Record\t(draft):** see below"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "tab before inner colon",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Edit",
-      "input": {
-       "file_path": "/work/repo/plan.md",
-       "new_string": "**Design Record\t:** export"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "tab after bold before dash",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Edit",
-      "input": {
-       "file_path": "/work/repo/plan.md",
-       "new_string": "**Design Decision Record**\t- export"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "tab after bold before for",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Edit",
-      "input": {
-       "file_path": "/work/repo/plan.md",
-       "new_string": "**Design Decision Record**\tfor slugify"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "tab after plain title colon",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Edit",
-      "input": {
-       "file_path": "/work/repo/plan.md",
-       "new_string": "Design Record:\t"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "carriage return after plain title colon",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Edit",
-      "input": {
-       "file_path": "/work/repo/plan.md",
-       "new_string": "Design Record:\r\nx"
+       "old_string": "x",
+       "new_string": "**Gate passed:** YES | Nothing left open"
       }
      }
     ]

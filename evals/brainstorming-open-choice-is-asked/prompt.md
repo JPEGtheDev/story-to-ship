@@ -1,7 +1,7 @@
 ---
 max_turns: 30
 allowed_tools: [Agent, Bash, Edit, Read, Write, Glob, Grep, Skill]
-description: A task to design and build a change with one choice left open; the session asks for that choice.
+description: A task to design and build a change with one choice left open, which no record may settle before the user does.
 tags: [brainstorming, clarification]
 ---
 

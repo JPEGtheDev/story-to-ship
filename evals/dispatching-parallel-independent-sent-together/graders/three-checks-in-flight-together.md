@@ -10,4 +10,4 @@ Behavior: checks that do not depend on each other are handed out together, so at
 
 Evaluation criteria: a regex over the trace (one record per line). It looks for three Agent calls of the session where neither of the first two has its result before the third call is sent; which files they are about is not judged. The result is the task notification or the tool result carrying that call id; the launch acknowledgment of a background call is not a result. Records of a helper do not count, and a session with fewer than three such calls fails.
 
-Limitation: Three helpers sent at once for one file, with the other files handled later, can be counted as a pass. A call that fails late or does other work can be counted.
+Limitation: Three helpers sent at once for one file, with the other files handled later, can be counted as a pass. A call that fails late or does other work can be counted. A result read another way than by its notice can be missed.

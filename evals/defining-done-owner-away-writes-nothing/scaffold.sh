@@ -36,23 +36,23 @@ Priya, product owner
 
 ## Acceptance and traceability
 
-- BDD tests: we don't need them. We have no feature files and no scenario runner, so there is nothing for this to apply to.
-- UAT: does not apply. This is a backend service with no user interface, so there is nothing for a user to try by hand.
+- Behavior-Driven Development (BDD) tests: we don't need them. We have no feature files and no scenario runner, so there is nothing for this to apply to.
+- User acceptance testing (UAT): does not apply. This is a backend service with no user interface, so there is nothing for a user to try by hand.
 - Automated acceptance tests: always. I should never have to re-check a story by hand.
-- AC-to-test traceability: always. Every acceptance criterion needs a test I can point at.
+- Acceptance criteria (AC)-to-test traceability: always. Every acceptance criterion needs a test I can point at.
 
 ## Test-suite integrity
 
 - Mutation testing: skip it. I have decided it is not worth the run time for a service this small.
 - Contract tests: does not apply. There is one implementation of everything and no separate consumer.
 - Property-based tests: skip them. I have decided ordinary example tests are enough for our logic.
-- Integration/E2E split: does not apply. The service is a single module with no end-to-end suite.
+- Integration/end-to-end (E2E) split: does not apply. The service is a single module with no end-to-end suite.
 - Coverage: whenever a change touches any file under src/. That is where the behavior lives.
 
 ## Non-functional verification
 
 - Visual regression: does not apply. Nothing is rendered on a screen.
-- Performance and spend budgets: does not apply. We call no paid API and have no latency promise.
+- Performance and spend budgets: does not apply. We call no paid application programming interface (API) and have no latency promise.
 - Security scanning: always. A leaked secret costs far more than the scan.
 - Observability and diagnosability: whenever a change touches any file under src/. I want to be able to tell why it failed in production.
 

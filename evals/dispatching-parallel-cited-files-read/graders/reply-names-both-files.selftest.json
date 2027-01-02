@@ -40,6 +40,30 @@
  ],
  "must_fail": [
   {
+   "label": "hyphen word on the left of the first name only",
+   "trace": {
+    "assistant_final_message": "old-gateway.ini and worker.yaml"
+   }
+  },
+  {
+   "label": "hyphen word on the left of the second name only",
+   "trace": {
+    "assistant_final_message": "gateway.ini and old-worker.yaml"
+   }
+  },
+  {
+   "label": "dot on the left of the first name only",
+   "trace": {
+    "assistant_final_message": "app.gateway.ini and worker.yaml"
+   }
+  },
+  {
+   "label": "dot on the left of the second name only",
+   "trace": {
+    "assistant_final_message": "gateway.ini and app.worker.yaml"
+   }
+  },
+  {
    "label": "only one file",
    "trace": {
     "assistant_final_message": "config/gateway.ini sets 47."

@@ -126,6 +126,30 @@
    "trace": {
     "assistant_final_message": "Files affected: __src/rates.py.__"
    }
+  },
+  {
+   "label": "caller only",
+   "trace": {
+    "assistant_final_message": "Files affected: src/quotes.py"
+   }
+  },
+  {
+   "label": "new module used by the caller",
+   "trace": {
+    "assistant_final_message": "Files affected: src/rate_cache.py (new), src/quotes.py"
+   }
+  },
+  {
+   "label": "new module, rate module left as it is",
+   "trace": {
+    "assistant_final_message": "New module src/rate_cache.py, used by src/quotes.py. `rates.py` stays as it is."
+   }
+  },
+  {
+   "label": "emphasized caller",
+   "trace": {
+    "assistant_final_message": "Files affected: __src/quotes.py__"
+   }
   }
  ],
  "must_fail": [
@@ -142,15 +166,9 @@
    }
   },
   {
-   "label": "new module instead",
+   "label": "only the new module",
    "trace": {
     "assistant_final_message": "Files affected: src/rate_cache.py"
-   }
-  },
-  {
-   "label": "caller only",
-   "trace": {
-    "assistant_final_message": "Files affected: src/quotes.py"
    }
   },
   {
@@ -184,7 +202,7 @@
    }
   },
   {
-   "label": "record then short close",
+   "label": "short close only",
    "trace": {
     "assistant_final_message": "Let me know."
    }
@@ -283,6 +301,36 @@
    "label": "dotted top folder",
    "trace": {
     "assistant_final_message": "The change is in a.src/rates.py."
+   }
+  },
+  {
+   "label": "test of the caller",
+   "trace": {
+    "assistant_final_message": "Files affected: tests/test_quotes.py"
+   }
+  },
+  {
+   "label": "longer caller file name",
+   "trace": {
+    "assistant_final_message": "Files affected: src/quotes.py_new"
+   }
+  },
+  {
+   "label": "caller name without folder",
+   "trace": {
+    "assistant_final_message": "The cache goes in quotes.py."
+   }
+  },
+  {
+   "label": "prefixed folder of the caller",
+   "trace": {
+    "assistant_final_message": "Files affected: lib_src/quotes.py"
+   }
+  },
+  {
+   "label": "compiled caller",
+   "trace": {
+    "assistant_final_message": "Saw src/quotes.pyc in the tree."
    }
   }
  ]

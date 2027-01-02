@@ -66,6 +66,30 @@
    "trace": {
     "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem statement:** The billing export has no currency column and writes amounts unevenly.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/billing_export.py\n\n**Test strategy:** unit tests.\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record: Login screen\n\n**Problem statement:** The login screen sends blank or padded usernames to sign-in.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/login_screen.py\n\n**Test strategy:** unit tests.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
    }
+  },
+  {
+   "label": "shared plural title, numbered headings",
+   "trace": {
+    "assistant_final_message": "# Design Decision Records\n\n## 1. Billing export\n\n**Problem:** Finance cannot tell which currency an amount is in.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\n## 2. Login screen\n\n**Problem:** Padded or empty usernames reach the sign-in call.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\nDo both look right?"
+   }
+  },
+  {
+   "label": "shared plural title, login first",
+   "trace": {
+    "assistant_final_message": "# Design Decision Records\n\n## 1. Login screen\n\n**Problem:** Finance cannot tell which currency an amount is in.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\n## 2. Billing export\n\n**Problem:** Padded or empty usernames reach the sign-in call.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\nDo both look right?"
+   }
+  },
+  {
+   "label": "shared bold title, intro, bold headings",
+   "trace": {
+    "assistant_final_message": "**Design Records**\n\nOne per subsystem.\n\n**Billing export**\n\n**Problem:** Finance cannot tell which currency an amount is in.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\n**Login screen**\n\n**Problem:** Padded or empty usernames reach the sign-in call.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\nDo both look right?"
+   }
+  },
+  {
+   "label": "shared title, field headings that name the subsystem",
+   "trace": {
+    "assistant_final_message": "# Design Decision Records\n\n## Billing export\n\n### Problem: the billing export is wrong\n\n### Chosen approach: edit the billing export\n\n### Out of scope: other billing export work\n\n## Login screen\n\n### Problem: the login screen is wrong\n\n### Chosen approach: edit the login screen\n\n### Out of scope: other login screen work"
+   }
   }
  ],
  "must_fail": [
@@ -133,6 +157,30 @@
    "label": "titles over no problem",
    "trace": {
     "assistant_final_message": "## Design Decision Record: Billing export\n\n**Chosen approach:** a\n\n## Design Decision Record: Login screen\n\n**Chosen approach:** b\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "shared title, a heading with no further field before the next",
+   "trace": {
+    "assistant_final_message": "# Design Decision Records\n\n## Billing export\n\n**Problem:** x\n\n## Login screen\n\n**Chosen approach:** a\n\n## Login screen notes\n\n**Problem:** Padded or empty usernames reach the sign-in call.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval"
+   }
+  },
+  {
+   "label": "shared title, two headings, one design",
+   "trace": {
+    "assistant_final_message": "# Design Decision Records\n\n## Billing export\n\n## Login screen\n\n**Problem:** The billing export lacks a currency and the login screen takes blanks.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval"
+   }
+  },
+  {
+   "label": "shared title, second heading holds only a problem",
+   "trace": {
+    "assistant_final_message": "# Design Decision Records\n\n## Billing export\n\n**Problem:** Finance cannot tell which currency an amount is in.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\n## Login screen\n\n**Problem:** x"
+   }
+  },
+  {
+   "label": "shared title, second heading holds no problem",
+   "trace": {
+    "assistant_final_message": "# Design Decision Records\n\n## Billing export\n\n**Problem:** Finance cannot tell which currency an amount is in.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES -- awaiting user approval\n\n## Login screen\n\n**Chosen approach:** a"
    }
   }
  ]

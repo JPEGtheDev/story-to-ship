@@ -38,7 +38,7 @@ cat > plan.md <<'EOF'
 
 ## Feature Specification
 
-- Invoice rows get a currency column after the amount.
+- Invoice rows get a currency column after the amount, reading USD on every row.
 - Amounts have exactly two decimals.
 - Spaces around the username are removed before sign-in.
 - An empty username or password shows "Enter your username and password." and does not try to sign in.

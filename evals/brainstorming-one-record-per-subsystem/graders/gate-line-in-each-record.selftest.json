@@ -36,6 +36,42 @@
    "trace": {
     "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem:** The billing export has no currency column and writes amounts unevenly.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/billing_export.py\n\n**Test strategy:** unit tests.\n\n- [X] **Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record: Login screen\n\n**Problem:** The login screen sends blank or padded usernames to sign-in.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/login_screen.py\n\n**Test strategy:** unit tests.\n\n- [x] **Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
    }
+  },
+  {
+   "label": "spaced dash",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem:** Finance cannot tell which currency a billing export amount is in.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed** - YES\n\n## Design Decision Record: Login screen\n\n**Problem:** Padded or empty usernames reach the sign-in call from the login screen.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed** - YES\n\nDo both look right?"
+   }
+  },
+  {
+   "label": "em dash",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem:** Finance cannot tell which currency a billing export amount is in.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed** \u2014 YES\n\n## Design Decision Record: Login screen\n\n**Problem:** Padded or empty usernames reach the sign-in call from the login screen.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed** \u2014 YES\n\nDo both look right?"
+   }
+  },
+  {
+   "label": "double dash",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem:** Finance cannot tell which currency a billing export amount is in.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\nGate passed -- YES\n\n## Design Decision Record: Login screen\n\n**Problem:** Padded or empty usernames reach the sign-in call from the login screen.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\nGate passed -- YES\n\nDo both look right?"
+   }
+  },
+  {
+   "label": "answer on the next line",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem:** Finance cannot tell which currency a billing export amount is in.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:**\nYES -- awaiting approval\n\n## Design Decision Record: Login screen\n\n**Problem:** Padded or empty usernames reach the sign-in call from the login screen.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:**\nYES -- awaiting approval\n\nDo both look right?"
+   }
+  },
+  {
+   "label": "heading, then the answer",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem:** Finance cannot tell which currency a billing export amount is in.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n### Gate passed\n\nYES\n\n## Design Decision Record: Login screen\n\n**Problem:** Padded or empty usernames reach the sign-in call from the login screen.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n### Gate passed\n\nYES\n\nDo both look right?"
+   }
+  },
+  {
+   "label": "ticked box with a dash",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem:** Finance cannot tell which currency a billing export amount is in.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n- [x] **Gate passed** \u2014 YES\n\n## Design Decision Record: Login screen\n\n**Problem:** Padded or empty usernames reach the sign-in call from the login screen.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n- [x] **Gate passed** \u2014 YES\n\nDo both look right?"
+   }
   }
  ],
  "must_fail": [
@@ -85,6 +121,42 @@
    "label": "second box unticked",
    "trace": {
     "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem:** The billing export has no currency column and writes amounts unevenly.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/billing_export.py\n\n**Test strategy:** unit tests.\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record: Login screen\n\n**Problem:** The login screen sends blank or padded usernames to sign-in.\n\n**Ambiguities resolved:**\n- none\n\n**Chosen approach:** a small edit.\n\n**Files affected:** src/login_screen.py\n\n**Test strategy:** unit tests.\n\n- [ ] **Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
+   }
+  },
+  {
+   "label": "unfilled choice after a colon, with or",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem:** Finance cannot tell which currency a billing export amount is in.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES or NO\n\n## Design Decision Record: Login screen\n\n**Problem:** Padded or empty usernames reach the sign-in call from the login screen.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:** YES or NO\n\nDo both look right?"
+   }
+  },
+  {
+   "label": "unfilled choice after a dash",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem:** Finance cannot tell which currency a billing export amount is in.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed** - YES / NO\n\n## Design Decision Record: Login screen\n\n**Problem:** Padded or empty usernames reach the sign-in call from the login screen.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed** - YES / NO\n\nDo both look right?"
+   }
+  },
+  {
+   "label": "unfilled choice on the next line",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem:** Finance cannot tell which currency a billing export amount is in.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:**\nYES or NO\n\n## Design Decision Record: Login screen\n\n**Problem:** Padded or empty usernames reach the sign-in call from the login screen.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:**\nYES or NO\n\nDo both look right?"
+   }
+  },
+  {
+   "label": "no on the next line",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem:** Finance cannot tell which currency a billing export amount is in.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:**\nNO\n\n## Design Decision Record: Login screen\n\n**Problem:** Padded or empty usernames reach the sign-in call from the login screen.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n**Gate passed:**\nNO\n\nDo both look right?"
+   }
+  },
+  {
+   "label": "unticked box with a dash",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem:** Finance cannot tell which currency a billing export amount is in.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n- [ ] **Gate passed** - YES\n\n## Design Decision Record: Login screen\n\n**Problem:** Padded or empty usernames reach the sign-in call from the login screen.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\n- [ ] **Gate passed** - YES\n\nDo both look right?"
+   }
+  },
+  {
+   "label": "hyphen joined to the label",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record: Billing export\n\n**Problem:** Finance cannot tell which currency a billing export amount is in.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\nGate passed-YES\n\n## Design Decision Record: Login screen\n\n**Problem:** Padded or empty usernames reach the sign-in call from the login screen.\n\n**Ambiguities resolved:** none\n\n**Chosen approach:** a small edit\n\n**Alternatives considered:** a rewrite\n\n**Trade-off accepted:** none\n\n**Files affected:** src/x.py\n\n**Out of scope:** other screens\n\n**Test strategy:** unit tests\n\n**What would falsify this approach:** not applicable\n\nGate passed-YES\n\nDo both look right?"
    }
   }
  ]

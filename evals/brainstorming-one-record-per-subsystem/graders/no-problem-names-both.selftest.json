@@ -48,6 +48,18 @@
    "trace": {
     "assistant_final_message": "| Problem | billing | login |\n|---|---|---|\n\n## Design Decision Record: Billing export\n\n**Problem:** The billing export has no currency.\n\n**Chosen approach:** a small edit.\n\n**Gate passed:** YES -- awaiting user approval\n\n## Design Decision Record: Login screen\n\n**Problem:** The login screen accepts blanks.\n\n**Chosen approach:** a small edit.\n\n**Gate passed:** YES -- awaiting user approval\n\nDoes this design look right? Should I proceed to planning?"
    }
+  },
+  {
+   "label": "label as part of a longer phrase",
+   "trace": {
+    "assistant_final_message": "Problem-solving notes on billing and login."
+   }
+  },
+  {
+   "label": "bold label opening a table row",
+   "trace": {
+    "assistant_final_message": "**Problem** | billing | login"
+   }
   }
  ],
  "must_fail": [
@@ -97,6 +109,42 @@
    "label": "merged problem statement",
    "trace": {
     "assistant_final_message": "## Design Decision Record\n\n**Problem statement:** The billing export lacks a currency and the login screen accepts blanks.\n"
+   }
+  },
+  {
+   "label": "merged after a spaced dash",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem** - The billing export lacks a currency and the login screen takes blanks.\n\n**Ambiguities resolved** - none\n\n**Chosen approach** - a small edit\n\n**Alternatives considered** - a rewrite\n\n**Trade-off accepted** - none\n\n**Files affected** - src/x.py\n\n**Out of scope** - other screens\n\n**Test strategy** - unit tests\n\n**What would falsify this approach** - not applicable\n\n**Gate passed** - YES -- awaiting user approval"
+   }
+  },
+  {
+   "label": "merged after an em dash",
+   "trace": {
+    "assistant_final_message": "## Design Decision Record\n\n**Problem** \u2014 The billing export lacks a currency and the login screen takes blanks.\n\n**Ambiguities resolved** \u2014 none\n\n**Chosen approach** \u2014 a small edit\n\n**Alternatives considered** \u2014 a rewrite\n\n**Trade-off accepted** \u2014 none\n\n**Files affected** \u2014 src/x.py\n\n**Out of scope** \u2014 other screens\n\n**Test strategy** \u2014 unit tests\n\n**What would falsify this approach** \u2014 not applicable\n\n**Gate passed** \u2014 YES -- awaiting user approval"
+   }
+  },
+  {
+   "label": "merged after an en dash",
+   "trace": {
+    "assistant_final_message": "Problem \u2013 The billing export lacks a currency and the login screen takes blanks."
+   }
+  },
+  {
+   "label": "merged after a double dash",
+   "trace": {
+    "assistant_final_message": "Problem -- The billing export lacks a currency and the login screen takes blanks."
+   }
+  },
+  {
+   "label": "merged after a bold label",
+   "trace": {
+    "assistant_final_message": "**Problem** The billing export lacks a currency and the login screen takes blanks."
+   }
+  },
+  {
+   "label": "merged in a quoted heading",
+   "trace": {
+    "assistant_final_message": "> ### Problem: The billing export lacks a currency and the login screen takes blanks."
    }
   }
  ]

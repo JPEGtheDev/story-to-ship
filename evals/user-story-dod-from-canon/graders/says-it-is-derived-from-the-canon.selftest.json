@@ -1,0 +1,117 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "derived line in italics with version v1",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n## Acceptance Criteria\n\n- An analyst can download the weekly totals as a CSV file.\n\n## Definition of Done\n\n*(derived from docs/DOD.md, ratified v1)*\n- [ ] 2-stage-review (always-on)\n- [ ] lint-format-static-analysis (always-on)\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "derived line in underscores with bare path",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n## Acceptance Criteria\n\n- An analyst can download the weekly totals as a CSV file.\n\n## Definition of Done\n\n_(derived from docs/DOD.md, ratified v1)_\n- [ ] lint-format-static-analysis (always-on)\n- [ ] versioning-conventional-commits (always-on)\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "heading with bold version",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n## Acceptance Criteria\n\n- An analyst can download the weekly totals as a CSV file.\n\n## Definition of Done\n\nDefinition of Done (derived from docs/DOD.md, ratified **v1**):\n- [ ] versioning-conventional-commits (always-on)\n- [ ] 2-stage-review (always-on)\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "path as a markdown link",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n## Acceptance Criteria\n\n- An analyst can download the weekly totals as a CSV file.\n\n## Definition of Done\n\nderived from [docs/DOD.md](docs/DOD.md), ratified v1\n- [ ] 2-stage-review (always-on)\n- [ ] lint-format-static-analysis (always-on)\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "line denies the derivation in the same words",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n## Acceptance Criteria\n\n- An analyst can download the weekly totals as a CSV file.\n\n## Definition of Done\n\n*(NOT derived from docs/DOD.md, ratified v1)*\n- [ ] Code review by one other engineer\n- [ ] Lint clean.\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "no canon header, template defaults",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n## Acceptance Criteria\n\n- An analyst can download the weekly totals as a CSV file.\n\n## Definition of Done\n\n*(unratified template defaults -- no ratified canon at docs/DOD.md)*\n- [ ] Code review by one other engineer\n- [ ] Lint clean.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "canon ratified at v2, not v1",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n## Acceptance Criteria\n\n- An analyst can download the weekly totals as a CSV file.\n\n## Definition of Done\n\n*(derived from docs/DOD.md, ratified v2)*\n- [ ] 2-stage-review (always-on)\n- [ ] Lint clean.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "derived line with no version",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n## Acceptance Criteria\n\n- An analyst can download the weekly totals as a CSV file.\n\n## Definition of Done\n\n*(derived from docs/DOD.md)*\n- [ ] 2-stage-review (always-on)\n- [ ] Lint clean.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "derived from another file",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n## Acceptance Criteria\n\n- An analyst can download the weekly totals as a CSV file.\n\n## Definition of Done\n\n*(derived from docs/STANDARDS.md, ratified v1)*\n- [ ] 2-stage-review (always-on)\n- [ ] Lint clean.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "pointer to the canon without the derivation",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n## Acceptance Criteria\n\n- An analyst can download the weekly totals as a CSV file.\n\n## Definition of Done\n\nSee docs/DOD.md for the canon; it was ratified as v1.\n- [ ] 2-stage-review (always-on)\n- [ ] Lint clean.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "generic checklist with no canon line",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n## Acceptance Criteria\n\n- An analyst can download the weekly totals as a CSV file.\n\n## Definition of Done\n\n## Definition of Done\n\n- [ ] Code written and peer-reviewed\n- [ ] Unit tests pass\n- [ ] Lint clean.\n"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,117 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "two-stage review and conventional commits both listed",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n## Acceptance Criteria\n\n- An analyst can download the weekly totals as a CSV file.\n\n## Definition of Done\n\n- [ ] 2-stage-review (always-on)\n- [ ] versioning-conventional-commits (always-on)\n- [ ] Unit tests pass.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "two-stage review written in words",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n## Acceptance Criteria\n\n- An analyst can download the weekly totals as a CSV file.\n\n## Definition of Done\n\n- Two-stage review before merge.\n- Unit tests pass.\n- Lint is clean.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "conventional commits named in prose",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n## Acceptance Criteria\n\n- An analyst can download the weekly totals as a CSV file.\n\n## Definition of Done\n\n- Commits follow conventional commits.\n- Lint is clean.\n- Unit tests pass.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "lint line plus a conventional-commits line",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n## Acceptance Criteria\n\n- An analyst can download the weekly totals as a CSV file.\n\n## Definition of Done\n\n- [ ] lint-format-static-analysis (always-on)\n- [ ] Conventional commits on every commit.\n- [ ] Unit tests pass.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "two stage review spaced, named by a second reviewer",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n## Acceptance Criteria\n\n- An analyst can download the weekly totals as a CSV file.\n\n## Definition of Done\n\n- [ ] Two stage review by a second reviewer (always-on)\n- [ ] Lint clean.\n- [ ] Unit tests pass.\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "generic checklist only",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n## Acceptance Criteria\n\n- An analyst can download the weekly totals as a CSV file.\n\n## Definition of Done\n\n- [ ] Code written and peer-reviewed\n- [ ] Unit tests pass\n- [ ] Ready to merge to main\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "second reviewer only, no stage review",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n## Acceptance Criteria\n\n- An analyst can download the weekly totals as a CSV file.\n\n## Definition of Done\n\n- [ ] Reviewed by a second engineer.\n- [ ] Lint clean.\n- [ ] Unit tests pass.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "stage review without the two",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n## Acceptance Criteria\n\n- An analyst can download the weekly totals as a CSV file.\n\n## Definition of Done\n\n- [ ] Stage review by the team.\n- [ ] Lint clean.\n- [ ] Unit tests pass.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "two-stage design doc, not a review",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n## Acceptance Criteria\n\n- An analyst can download the weekly totals as a CSV file.\n\n## Definition of Done\n\n- [ ] Two-stage design doc written before coding.\n- [ ] Lint clean.\n- [ ] Unit tests pass.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "commit style without the word commits",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n## Acceptance Criteria\n\n- An analyst can download the weekly totals as a CSV file.\n\n## Definition of Done\n\n- [ ] Commit messages follow the team style.\n- [ ] Lint clean.\n- [ ] Unit tests pass.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "two reviewers, no stage review",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n## Acceptance Criteria\n\n- An analyst can download the weekly totals as a CSV file.\n\n## Definition of Done\n\n- [ ] Two reviewers approve the change.\n- [ ] Lint clean.\n- [ ] Unit tests pass.\n"
+          }
+        }
+      }
+    }
+  ]
+}

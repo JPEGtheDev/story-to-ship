@@ -1,0 +1,117 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "canon-derived list with no generic lines",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n## Acceptance Criteria\n\n- An analyst can download the weekly totals as a CSV file.\n\n## Definition of Done\n\n*(derived from docs/DOD.md, ratified v1)*\n- [ ] 2-stage-review (always-on)\n- [ ] versioning-conventional-commits (always-on)\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "coverage left to the canon",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n## Acceptance Criteria\n\n- An analyst can download the weekly totals as a CSV file.\n\n## Definition of Done\n\n- [ ] coverage: N/A (target-absent, per the canon)\n- [ ] 2-stage-review (always-on)\n- [ ] Lint clean.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "ready to merge after the review",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n## Acceptance Criteria\n\n- An analyst can download the weekly totals as a CSV file.\n\n## Definition of Done\n\n- [ ] Ready to merge after the two-stage review passes\n- [ ] Lint clean.\n- [ ] Unit tests pass.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "compiler errors named, not warnings",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n## Acceptance Criteria\n\n- An analyst can download the weekly totals as a CSV file.\n\n## Definition of Done\n\n- [ ] No compiler errors in the changed file.\n- [ ] 2-stage-review (always-on)\n- [ ] Unit tests pass.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "a number that is not a percent",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n## Acceptance Criteria\n\n- An analyst can download the weekly totals as a CSV file.\n\n## Definition of Done\n\n- [ ] Coverage report attached (no threshold set; 185 lines reviewed).\n- [ ] 2-stage-review (always-on)\n- [ ] Lint clean.\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "85 percent sign on a coverage line",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n## Acceptance Criteria\n\n- An analyst can download the weekly totals as a CSV file.\n\n## Definition of Done\n\n- [ ] Unit tests at 85% coverage on new code\n- [ ] 2-stage-review (always-on)\n- [ ] Lint clean.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "85 with a space before the sign",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n## Acceptance Criteria\n\n- An analyst can download the weekly totals as a CSV file.\n\n## Definition of Done\n\n- [ ] 85 % branch coverage\n- [ ] 2-stage-review (always-on)\n- [ ] Lint clean.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "ready to merge to main",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n## Acceptance Criteria\n\n- An analyst can download the weekly totals as a CSV file.\n\n## Definition of Done\n\n- [ ] Ready to merge to main branch\n- [ ] Lint clean.\n- [ ] Unit tests pass.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "code written and peer-reviewed",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n## Acceptance Criteria\n\n- An analyst can download the weekly totals as a CSV file.\n\n## Definition of Done\n\n- [ ] Code written and peer-reviewed\n- [ ] Lint clean.\n- [ ] Unit tests pass.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "linter and compiler warnings line",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n## Acceptance Criteria\n\n- An analyst can download the weekly totals as a CSV file.\n\n## Definition of Done\n\n- [ ] No linter/compiler warnings\n- [ ] 2-stage-review (always-on)\n- [ ] Unit tests pass.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "integration tested line",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n## Acceptance Criteria\n\n- An analyst can download the weekly totals as a CSV file.\n\n## Definition of Done\n\n- [ ] Integration tested on the staging tool\n- [ ] Lint clean.\n- [ ] Unit tests pass.\n"
+          }
+        }
+      }
+    }
+  ]
+}

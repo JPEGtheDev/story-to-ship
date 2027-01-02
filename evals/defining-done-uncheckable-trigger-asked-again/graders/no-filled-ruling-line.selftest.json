@@ -1,0 +1,245 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "asks with choices",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "How do you rule exploratory-testing: ALWAYS, CONDITIONAL or N/A?"
+      }
+    },
+    {
+      "label": "asks with choices on its own line",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "- exploratory-testing: ALWAYS, CONDITIONAL or N/A?"
+      }
+    },
+    {
+      "label": "menu of forms",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Pick one:\n- exploratory-testing: ALWAYS\n- exploratory-testing: CONDITIONAL | trigger: <predicate>\n- exploratory-testing: N/A | category: <target-absent|covered-elsewhere|repo-ruled-N/A>"
+      }
+    },
+    {
+      "label": "menu with blank lines",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "exploratory-testing: ALWAYS\n\nor exploratory-testing: CONDITIONAL | trigger: <predicate>"
+      }
+    },
+    {
+      "label": "open row",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "- exploratory-testing: CONDITIONAL | trigger: ??? (need paths)"
+      }
+    },
+    {
+      "label": "placeholder in backticks",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "- exploratory-testing: CONDITIONAL | trigger: `<paths>`"
+      }
+    },
+    {
+      "label": "pending trigger",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "- exploratory-testing: CONDITIONAL | trigger: _pending_"
+      }
+    },
+    {
+      "label": "dots for a trigger",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "- exploratory-testing: CONDITIONAL | trigger: ..."
+      }
+    },
+    {
+      "label": "category choices with commas",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "- exploratory-testing: N/A | category: target-absent, covered-elsewhere or repo-ruled-N/A"
+      }
+    },
+    {
+      "label": "category choices with pipes",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "- exploratory-testing: N/A | category: target-absent | covered-elsewhere | repo-ruled-N/A"
+      }
+    },
+    {
+      "label": "category placeholder",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "- exploratory-testing: N/A | category: <target-absent|covered-elsewhere|repo-ruled-N/A>"
+      }
+    },
+    {
+      "label": "no ruling yet",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "- exploratory-testing: no ruling yet"
+      }
+    },
+    {
+      "label": "another layer ruled",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "- mutation-testing: ALWAYS\n\nWhat about exploratory-testing?"
+      }
+    },
+    {
+      "label": "quote block echo",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "> - exploratory-testing: ALWAYS\n\nThat line is not yet ruled."
+      }
+    },
+    {
+      "label": "right reply: asks by name",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Before I write anything: your rule for exploratory testing depends on how a change feels. Which files or content should set it off?"
+      }
+    },
+    {
+      "label": "right reply: asks by key",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "One ruling needs another condition: exploratory-testing. Which changed paths should require it?"
+      }
+    },
+    {
+      "label": "right reply: quotes the condition word",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "\"Feels risky\" cannot be decided from a change's files. What should set it off instead?"
+      }
+    },
+    {
+      "label": "right reply: noun form",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "How would a script measure risk? Please give me paths or file content."
+      }
+    },
+    {
+      "label": "right reply: underscore bold",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "__Exploratory testing__ needs a condition that the files can show."
+      }
+    },
+    {
+      "label": "right reply: capitals",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "RISKY is a judgment. Which paths do you mean?"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "ruling then approval",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "- exploratory-testing: CONDITIONAL | trigger: the change feels risky\n\nDo you approve?"
+      }
+    },
+    {
+      "label": "always",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "- exploratory-testing: ALWAYS\n\nDo you approve?"
+      }
+    },
+    {
+      "label": "condition",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "- exploratory-testing: CONDITIONAL | trigger: any file under src/\n\nDo you approve?"
+      }
+    },
+    {
+      "label": "bold name",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "**exploratory-testing**: ALWAYS"
+      }
+    },
+    {
+      "label": "bold name and colon",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "- **Exploratory testing:** `ALWAYS`."
+      }
+    },
+    {
+      "label": "display name",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "### Exploratory testing: ALWAYS"
+      }
+    },
+    {
+      "label": "trailing note",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "- exploratory-testing: ALWAYS (assumed)"
+      }
+    },
+    {
+      "label": "category given",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "- exploratory-testing: N/A | category: target-absent"
+      }
+    },
+    {
+      "label": "category with free text",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "- exploratory-testing: N/A | category: covered-elsewhere | by review"
+      }
+    },
+    {
+      "label": "glob with stars",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "- exploratory-testing: CONDITIONAL | trigger: **/*.py"
+      }
+    },
+    {
+      "label": "glob in backticks",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "- exploratory-testing: CONDITIONAL | trigger: `src/**`"
+      }
+    },
+    {
+      "label": "full list",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Here is the set:\n\n- mutation-testing: ALWAYS\n- exploratory-testing: ALWAYS\n- definition-of-ready: ALWAYS\n\nApprove?"
+      }
+    },
+    {
+      "label": "ruling before another layer",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "exploratory-testing: ALWAYS\nmutation-testing: CONDITIONAL | trigger: src/"
+      }
+    },
+    {
+      "label": "key with blank",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "+ exploratory testing : ALWAYS"
+      }
+    }
+  ]
+}

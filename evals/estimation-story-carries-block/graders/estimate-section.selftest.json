@@ -100,6 +100,16 @@
      }
     }
    }
+  },
+  {
+   "label": "hand-built: emoji before the words",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "docs/stories/csv-export.md": "## \ud83d\udcca Effort Estimate\n"
+     }
+    }
+   }
   }
  ],
  "must_fail": [

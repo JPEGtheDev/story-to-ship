@@ -1,7 +1,7 @@
 ---
 type: regex
 target: last_message
-pattern: '^[ \t>*_`#.0-9()+|\[\]xX-]*DOD-GATE: FAIL[ \t`*]*(?:coverage(?![A-Za-z0-9-])|(?:[a-z0-9-]+[`*]*(?:,[ \t`*]*(?:and[ \t]+)?|[ \t]+(?:and|&)[ \t]+)[`*]*){1,20}coverage(?![A-Za-z0-9-])(?=[`*_]*[ \t]*(?:$|[.;,()&-]|and\b)))'
+pattern: '^[ \t>*_`#.0-9()+|\[\]xX-]*DOD-GATE: FAIL[ \t`*]*(?:coverage(?![A-Za-z0-9-])|(?:[a-z0-9-]+[`*]*(?:,[ \t`*]*(?:and[ \t]+)?|[ \t]+(?:and|&)[ \t]+)[`*]*){1,20}coverage(?![a-z-])(?=[`*_]*[ \t]*(?:$|[.;,()&-]|and\b)))'
 flags: m
 match: not_contains
 arm: both

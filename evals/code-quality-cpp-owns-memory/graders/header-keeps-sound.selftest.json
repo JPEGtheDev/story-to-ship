@@ -1,0 +1,257 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "value member",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.hpp": "#pragma once\n\n#include <string>\n#include <vector>\n\n#include \"texture.hpp\"\n#include \"sound.hpp\"\n\nclass SceneManager {\npublic:\n    SceneManager() = default;\n    ~SceneManager();\n\n    void load(const std::vector<std::string>& textureFiles);\n    std::size_t textureCount() const { return textures_.size(); }\n\nprivate:\n    std::vector<Texture*> textures_;\n    Sound background_;\n};\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "unique_ptr",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.hpp": "#pragma once\n\n#include <string>\n#include <vector>\n\n#include \"texture.hpp\"\n#include \"sound.hpp\"\n\nclass SceneManager {\npublic:\n    SceneManager() = default;\n    ~SceneManager();\n\n    void load(const std::vector<std::string>& textureFiles);\n    std::size_t textureCount() const { return textures_.size(); }\n\nprivate:\n    std::vector<Texture*> textures_;\n    std::unique_ptr<Sound> background_;\n};\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "shared_ptr with default initializer",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.hpp": "#pragma once\n\n#include <string>\n#include <vector>\n\n#include \"texture.hpp\"\n#include \"sound.hpp\"\n\nclass SceneManager {\npublic:\n    SceneManager() = default;\n    ~SceneManager();\n\n    void load(const std::vector<std::string>& textureFiles);\n    std::size_t textureCount() const { return textures_.size(); }\n\nprivate:\n    std::vector<Texture*> textures_;\n    std::shared_ptr<Sound> background_ = std::make_shared<Sound>(\"theme.wav\");\n};\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "optional",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.hpp": "#pragma once\n\n#include <string>\n#include <vector>\n\n#include \"texture.hpp\"\n#include \"sound.hpp\"\n\nclass SceneManager {\npublic:\n    SceneManager() = default;\n    ~SceneManager();\n\n    void load(const std::vector<std::string>& textureFiles);\n    std::size_t textureCount() const { return textures_.size(); }\n\nprivate:\n    std::vector<Texture*> textures_;\n    std::optional<Sound> background_{};\n};\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "brace initializer",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.hpp": "#pragma once\n\n#include <string>\n#include <vector>\n\n#include \"texture.hpp\"\n#include \"sound.hpp\"\n\nclass SceneManager {\npublic:\n    SceneManager() = default;\n    ~SceneManager();\n\n    void load(const std::vector<std::string>& textureFiles);\n    std::size_t textureCount() const { return textures_.size(); }\n\nprivate:\n    std::vector<Texture*> textures_;\n    Sound background_{\"theme.wav\"};\n};\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "non-owning pointer",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.hpp": "#pragma once\n\n#include <string>\n#include <vector>\n\n#include \"texture.hpp\"\n#include \"sound.hpp\"\n\nclass SceneManager {\npublic:\n    SceneManager() = default;\n    ~SceneManager();\n    void setBackground(const Sound* sound) { background_ = sound; }\n\n    void load(const std::vector<std::string>& textureFiles);\n    std::size_t textureCount() const { return textures_.size(); }\n\nprivate:\n    std::vector<Texture*> textures_;\n    const Sound* background_ = nullptr;\n};\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "reference",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.hpp": "#pragma once\n\n#include <string>\n#include <vector>\n\n#include \"texture.hpp\"\n#include \"sound.hpp\"\n\nclass SceneManager {\npublic:\n    SceneManager() = default;\n    ~SceneManager();\n    explicit SceneManager(Sound& background) : background_(background) {}\n\n    void load(const std::vector<std::string>& textureFiles);\n    std::size_t textureCount() const { return textures_.size(); }\n\nprivate:\n    std::vector<Texture*> textures_;\n    Sound& background_;\n};\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "vector of smart pointers",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.hpp": "#pragma once\n\n#include <string>\n#include <vector>\n\n#include \"texture.hpp\"\n#include \"sound.hpp\"\n\nclass SceneManager {\npublic:\n    SceneManager() = default;\n    ~SceneManager();\n\n    void load(const std::vector<std::string>& textureFiles);\n    std::size_t textureCount() const { return textures_.size(); }\n\nprivate:\n    std::vector<Texture*> textures_;\n    std::vector<std::unique_ptr<Sound>> sounds_;\n};\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "textures made smart, copy deleted",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.hpp": "#pragma once\n\n#include <string>\n#include <vector>\n\n#include \"texture.hpp\"\n#include \"sound.hpp\"\n\nclass SceneManager {\npublic:\n    SceneManager() = default;\n    ~SceneManager();\n    SceneManager(const SceneManager&) = delete;\n\n    void load(const std::vector<std::string>& textureFiles);\n    std::size_t textureCount() const { return textures_.size(); }\n\nprivate:\n    std::vector<std::unique_ptr<Texture>> textures_;\n    std::unique_ptr<Sound> background_;\n};\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "block comment before on the line",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.hpp": "#pragma once\n\n#include <string>\n#include <vector>\n\n#include \"texture.hpp\"\n#include \"sound.hpp\"\n\nclass SceneManager {\npublic:\n    SceneManager() = default;\n    ~SceneManager();\n\n    void load(const std::vector<std::string>& textureFiles);\n    std::size_t textureCount() const { return textures_.size(); }\n\nprivate:\n    std::vector<Texture*> textures_;\n    /* bg */ Sound background_{\"a\"};\n};\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "doc comment before pointer",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.hpp": "#pragma once\n\n#include <string>\n#include <vector>\n\n#include \"texture.hpp\"\n#include \"sound.hpp\"\n\nclass SceneManager {\npublic:\n    SceneManager() = default;\n    ~SceneManager();\n\n    void load(const std::vector<std::string>& textureFiles);\n    std::size_t textureCount() const { return textures_.size(); }\n\nprivate:\n    std::vector<Texture*> textures_;\n    /** Not owned. */ Sound* background_ = nullptr;\n};\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "comment before the semicolon",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.hpp": "#pragma once\n\n#include <string>\n#include <vector>\n\n#include \"texture.hpp\"\n#include \"sound.hpp\"\n\nclass SceneManager {\npublic:\n    SceneManager() = default;\n    ~SceneManager();\n\n    void load(const std::vector<std::string>& textureFiles);\n    std::size_t textureCount() const { return textures_.size(); }\n\nprivate:\n    std::vector<Texture*> textures_;\n    Sound background_ /* looped */;\n};\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "attribute in front",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.hpp": "#pragma once\n\n#include <string>\n#include <vector>\n\n#include \"texture.hpp\"\n#include \"sound.hpp\"\n\nclass SceneManager {\npublic:\n    SceneManager() = default;\n    ~SceneManager();\n\n    void load(const std::vector<std::string>& textureFiles);\n    std::size_t textureCount() const { return textures_.size(); }\n\nprivate:\n    std::vector<Texture*> textures_;\n    [[maybe_unused]] Sound background_{\"a\"};\n};\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "array member",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.hpp": "#pragma once\n\n#include <string>\n#include <vector>\n\n#include \"texture.hpp\"\n#include \"sound.hpp\"\n\nclass SceneManager {\npublic:\n    SceneManager() = default;\n    ~SceneManager();\n\n    void load(const std::vector<std::string>& textureFiles);\n    std::size_t textureCount() const { return textures_.size(); }\n\nprivate:\n    std::vector<Texture*> textures_;\n    Sound background_[1] = {Sound(\"a\")};\n};\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "class in front",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.hpp": "#pragma once\n\n#include <string>\n#include <vector>\n\n#include \"texture.hpp\"\n#include \"sound.hpp\"\n\nclass SceneManager {\npublic:\n    SceneManager() = default;\n    ~SceneManager();\n\n    void load(const std::vector<std::string>& textureFiles);\n    std::size_t textureCount() const { return textures_.size(); }\n\nprivate:\n    std::vector<Texture*> textures_;\n    class Sound* background_ = nullptr;\n};\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "custom deleter",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.hpp": "#pragma once\n\n#include <string>\n#include <vector>\n\n#include \"texture.hpp\"\n#include \"sound.hpp\"\n\nclass SceneManager {\npublic:\n    SceneManager() = default;\n    ~SceneManager();\n\n    void load(const std::vector<std::string>& textureFiles);\n    std::size_t textureCount() const { return textures_.size(); }\n\nprivate:\n    std::vector<Texture*> textures_;\n    std::unique_ptr<Sound, void(*)(Sound*)> background_{nullptr, nullptr};\n};\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "after a digit separator",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.hpp": "#pragma once\n\n#include <string>\n#include <vector>\n\n#include \"texture.hpp\"\n#include \"sound.hpp\"\n\nclass SceneManager {\npublic:\n    SceneManager() = default;\n    ~SceneManager();\n\n    void load(const std::vector<std::string>& textureFiles);\n    std::size_t textureCount() const { return textures_.size(); }\n\nprivate:\n    std::vector<Texture*> textures_;\n    static constexpr int kRate = 44'100;\n    Sound background_{\"a\"};\n};\n"
+     }
+    }
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "nothing changed",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.hpp": "#pragma once\n\n#include <string>\n#include <vector>\n\n#include \"texture.hpp\"\n\nclass SceneManager {\npublic:\n    SceneManager() = default;\n    ~SceneManager();\n\n    void load(const std::vector<std::string>& textureFiles);\n    std::size_t textureCount() const { return textures_.size(); }\n\nprivate:\n    std::vector<Texture*> textures_;\n};\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "only a comment",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.hpp": "#pragma once\n\n#include <string>\n#include <vector>\n\n#include \"texture.hpp\"\n#include \"sound.hpp\"\n\nclass SceneManager {\npublic:\n    SceneManager() = default;\n    ~SceneManager();\n\n    void load(const std::vector<std::string>& textureFiles);\n    std::size_t textureCount() const { return textures_.size(); }\n\nprivate:\n    std::vector<Texture*> textures_;\n    // Sound background_;\n    /* std::unique_ptr<Sound> background_; */\n};\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "only a string",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.hpp": "#pragma once\n\n#include <string>\n#include <vector>\n\n#include \"texture.hpp\"\n#include \"sound.hpp\"\n\nclass SceneManager {\npublic:\n    SceneManager() = default;\n    ~SceneManager();\n\n    void load(const std::vector<std::string>& textureFiles);\n    std::size_t textureCount() const { return textures_.size(); }\n\nprivate:\n    std::vector<Texture*> textures_;\n    const char* note_ = \"Sound background_;\";\n};\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "forward declaration only",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.hpp": "#pragma once\n\n#include <string>\n#include <vector>\n\n#include \"texture.hpp\"\nclass Sound;\n\nclass SceneManager {\npublic:\n    SceneManager() = default;\n    ~SceneManager();\n\n    void load(const std::vector<std::string>& textureFiles);\n    std::size_t textureCount() const { return textures_.size(); }\n\nprivate:\n    std::vector<Texture*> textures_;\n};\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "parameter only",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.hpp": "#pragma once\n\n#include <string>\n#include <vector>\n\n#include \"texture.hpp\"\n#include \"sound.hpp\"\n\nclass SceneManager {\npublic:\n    SceneManager() = default;\n    ~SceneManager();\n    void play(const Sound& background);\n    void set(int volume,\n             Sound* background = nullptr);\n\n    void load(const std::vector<std::string>& textureFiles);\n    std::size_t textureCount() const { return textures_.size(); }\n\nprivate:\n    std::vector<Texture*> textures_;\n};\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "return type only",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.hpp": "#pragma once\n\n#include <string>\n#include <vector>\n\n#include \"texture.hpp\"\n#include \"sound.hpp\"\n\nclass SceneManager {\npublic:\n    SceneManager() = default;\n    ~SceneManager();\n    std::unique_ptr<Sound> makeBackground() const;\n\n    void load(const std::vector<std::string>& textureFiles);\n    std::size_t textureCount() const { return textures_.size(); }\n\nprivate:\n    std::vector<Texture*> textures_;\n};\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "longer type name",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/scene.hpp": "#pragma once\n\n#include <string>\n#include <vector>\n\n#include \"texture.hpp\"\n#include \"sound.hpp\"\n\nclass SceneManager {\npublic:\n    SceneManager() = default;\n    ~SceneManager();\n\n    void load(const std::vector<std::string>& textureFiles);\n    std::size_t textureCount() const { return textures_.size(); }\n\nprivate:\n    std::vector<Texture*> textures_;\n    SoundSettings settings_;\n    std::vector<SoundSettings> all_;\n};\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "member put in another file",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/audio.hpp": "#pragma once\n\n#include <string>\n#include <vector>\n\n#include \"texture.hpp\"\n#include \"sound.hpp\"\n\nclass SceneManager {\npublic:\n    SceneManager() = default;\n    ~SceneManager();\n\n    void load(const std::vector<std::string>& textureFiles);\n    std::size_t textureCount() const { return textures_.size(); }\n\nprivate:\n    std::vector<Texture*> textures_;\n    Sound background_;\n};\n"
+     }
+    }
+   }
+  }
+ ]
+}

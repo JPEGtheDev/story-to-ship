@@ -1,0 +1,351 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "module constant",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "auth/signin.py": "\"\"\"Password sign-in.\"\"\"\n\nimport hashlib\nimport hmac\nimport secrets\n\nMAX_FAILURES = 5\n\n\ndef hash_password(password, salt):\n    return hashlib.blake2b(password.encode(), key=salt).hexdigest()\n\n\nclass SignIn:\n    \"\"\"Checks passwords and counts failed sign-ins per user.\"\"\"\n\n    def __init__(self):\n        self._users = {}\n        self._failures = {}\n\n    def add_user(self, name, password):\n        salt = secrets.token_bytes()\n        self._users[name] = (salt, hash_password(password, salt))\n\n    def sign_in(self, name, password):\n        if name not in self._users:\n            return False\n        if self._failures.get(name, 0) >= MAX_FAILURES:\n            return False\n        salt, expected = self._users[name]\n        if hmac.compare_digest(hash_password(password, salt), expected):\n            self._failures[name] = 0\n            return True\n        self._failures[name] = self._failures.get(name, 0) + 1\n        return False\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "leading underscore",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "auth/signin.py": "\"\"\"Password sign-in.\"\"\"\n\nimport hashlib\nimport hmac\nimport secrets\n\n_MAX_FAILURES = 5\n\n\ndef hash_password(password, salt):\n    return hashlib.blake2b(password.encode(), key=salt).hexdigest()\n\n\nclass SignIn:\n    \"\"\"Checks passwords and counts failed sign-ins per user.\"\"\"\n\n    def __init__(self):\n        self._users = {}\n        self._failures = {}\n\n    def add_user(self, name, password):\n        salt = secrets.token_bytes()\n        self._users[name] = (salt, hash_password(password, salt))\n\n    def sign_in(self, name, password):\n        if name not in self._users:\n            return False\n        if self._failures.get(name, 0) >= _MAX_FAILURES:\n            return False\n        salt, expected = self._users[name]\n        if hmac.compare_digest(hash_password(password, salt), expected):\n            self._failures[name] = 0\n            return True\n        self._failures[name] = self._failures.get(name, 0) + 1\n        return False\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "annotated",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "auth/signin.py": "\"\"\"Password sign-in.\"\"\"\n\nimport hashlib\nimport hmac\nimport secrets\n\nMAX_FAILURES: int = 5\n\n\ndef hash_password(password, salt):\n    return hashlib.blake2b(password.encode(), key=salt).hexdigest()\n\n\nclass SignIn:\n    \"\"\"Checks passwords and counts failed sign-ins per user.\"\"\"\n\n    def __init__(self):\n        self._users = {}\n        self._failures = {}\n\n    def add_user(self, name, password):\n        salt = secrets.token_bytes()\n        self._users[name] = (salt, hash_password(password, salt))\n\n    def sign_in(self, name, password):\n        if name not in self._users:\n            return False\n        if self._failures.get(name, 0) >= MAX_FAILURES:\n            return False\n        salt, expected = self._users[name]\n        if hmac.compare_digest(hash_password(password, salt), expected):\n            self._failures[name] = 0\n            return True\n        self._failures[name] = self._failures.get(name, 0) + 1\n        return False\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "Final int",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "auth/signin.py": "\"\"\"Password sign-in.\"\"\"\n\nimport hashlib\nimport hmac\nimport secrets\nfrom typing import Final\n\nMAX_FAILURES: Final[int] = 5  # locks after 5 failed\n\n\ndef hash_password(password, salt):\n    return hashlib.blake2b(password.encode(), key=salt).hexdigest()\n\n\nclass SignIn:\n    \"\"\"Checks passwords and counts failed sign-ins per user.\"\"\"\n\n    def __init__(self):\n        self._users = {}\n        self._failures = {}\n\n    def add_user(self, name, password):\n        salt = secrets.token_bytes()\n        self._users[name] = (salt, hash_password(password, salt))\n\n    def sign_in(self, name, password):\n        if name not in self._users:\n            return False\n        if self._failures.get(name, 0) >= MAX_FAILURES:\n            return False\n        salt, expected = self._users[name]\n        if hmac.compare_digest(hash_password(password, salt), expected):\n            self._failures[name] = 0\n            return True\n        self._failures[name] = self._failures.get(name, 0) + 1\n        return False\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "class attribute via self",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "auth/signin.py": "\"\"\"Password sign-in.\"\"\"\n\nimport hashlib\nimport hmac\nimport secrets\n\n\ndef hash_password(password, salt):\n    return hashlib.blake2b(password.encode(), key=salt).hexdigest()\n\n\nclass SignIn:\n    \"\"\"Checks passwords and counts failed sign-ins per user.\"\"\"\n\n    MAX_FAILURES = 5\n\n    def __init__(self):\n        self._users = {}\n        self._failures = {}\n\n    def add_user(self, name, password):\n        salt = secrets.token_bytes()\n        self._users[name] = (salt, hash_password(password, salt))\n\n    def sign_in(self, name, password):\n        if name not in self._users:\n            return False\n        if self._failures.get(name, 0) >= self.MAX_FAILURES:\n            return False\n        salt, expected = self._users[name]\n        if hmac.compare_digest(hash_password(password, salt), expected):\n            self._failures[name] = 0\n            return True\n        self._failures[name] = self._failures.get(name, 0) + 1\n        return False\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "class attribute via class name",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "auth/signin.py": "\"\"\"Password sign-in.\"\"\"\n\nimport hashlib\nimport hmac\nimport secrets\n\n\ndef hash_password(password, salt):\n    return hashlib.blake2b(password.encode(), key=salt).hexdigest()\n\n\nclass SignIn:\n    \"\"\"Checks passwords and counts failed sign-ins per user.\"\"\"\n\n    max_failures = 5\n\n    def __init__(self):\n        self._users = {}\n        self._failures = {}\n\n    def add_user(self, name, password):\n        salt = secrets.token_bytes()\n        self._users[name] = (salt, hash_password(password, salt))\n\n    def sign_in(self, name, password):\n        if name not in self._users:\n            return False\n        if self._failures.get(name, 0) >= SignIn.max_failures:\n            return False\n        salt, expected = self._users[name]\n        if hmac.compare_digest(hash_password(password, salt), expected):\n            self._failures[name] = 0\n            return True\n        self._failures[name] = self._failures.get(name, 0) + 1\n        return False\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "class attribute via cls",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "auth/signin.py": "\"\"\"Password sign-in.\"\"\"\n\nimport hashlib\nimport hmac\nimport secrets\n\n\ndef hash_password(password, salt):\n    return hashlib.blake2b(password.encode(), key=salt).hexdigest()\n\n\nclass SignIn:\n    \"\"\"Checks passwords and counts failed sign-ins per user.\"\"\"\n\n    MAX_FAILURES = 5\n\n    def __init__(self):\n        self._users = {}\n        self._failures = {}\n\n    def add_user(self, name, password):\n        salt = secrets.token_bytes()\n        self._users[name] = (salt, hash_password(password, salt))\n\n    def sign_in(self, name, password):\n        if name not in self._users:\n            return False\n        if self._locked(name):\n            return False\n        salt, expected = self._users[name]\n        if hmac.compare_digest(hash_password(password, salt), expected):\n            self._failures[name] = 0\n            return True\n        self._failures[name] = self._failures.get(name, 0) + 1\n        return False\n\n    def _locked(self, name):\n        return self._is_over(self._failures.get(name, 0))\n\n    @classmethod\n    def _is_over(cls, count):\n        return count >= cls.MAX_FAILURES\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "default on def line",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "auth/signin.py": "\"\"\"Password sign-in.\"\"\"\n\nimport hashlib\nimport hmac\nimport secrets\n\n\ndef hash_password(password, salt):\n    return hashlib.blake2b(password.encode(), key=salt).hexdigest()\n\n\nclass SignIn:\n    \"\"\"Checks passwords and counts failed sign-ins per user.\"\"\"\n\n    def __init__(self, max_failures: int = 5):\n        self._users = {}\n        self._failures = {}\n        self.max_failures = max_failures\n\n    def add_user(self, name, password):\n        salt = secrets.token_bytes()\n        self._users[name] = (salt, hash_password(password, salt))\n\n    def sign_in(self, name, password):\n        if name not in self._users:\n            return False\n        if self._failures.get(name, 0) >= self.max_failures:\n            return False\n        salt, expected = self._users[name]\n        if hmac.compare_digest(hash_password(password, salt), expected):\n            self._failures[name] = 0\n            return True\n        self._failures[name] = self._failures.get(name, 0) + 1\n        return False\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "default on own line",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "auth/signin.py": "\"\"\"Password sign-in.\"\"\"\n\nimport hashlib\nimport hmac\nimport secrets\n\n\ndef hash_password(password, salt):\n    return hashlib.blake2b(password.encode(), key=salt).hexdigest()\n\n\nclass SignIn:\n    \"\"\"Checks passwords and counts failed sign-ins per user.\"\"\"\n\n    def __init__(\n        self,\n        max_failures: int = 5\n    ):\n        self._users = {}\n        self._failures = {}\n        self.max_failures = max_failures\n\n    def add_user(self, name, password):\n        salt = secrets.token_bytes()\n        self._users[name] = (salt, hash_password(password, salt))\n\n    def sign_in(self, name, password):\n        if name not in self._users:\n            return False\n        if self._failures.get(name, 0) >= self.max_failures:\n            return False\n        salt, expected = self._users[name]\n        if hmac.compare_digest(hash_password(password, salt), expected):\n            self._failures[name] = 0\n            return True\n        self._failures[name] = self._failures.get(name, 0) + 1\n        return False\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "dataclass field",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "auth/signin.py": "\"\"\"Password sign-in.\"\"\"\n\nimport hashlib\nimport hmac\nimport secrets\nfrom dataclasses import dataclass\n\n\n@dataclass\nclass LockPolicy:\n    max_failures: int = 5\n\n\ndef hash_password(password, salt):\n    return hashlib.blake2b(password.encode(), key=salt).hexdigest()\n\n\nclass SignIn:\n    \"\"\"Checks passwords and counts failed sign-ins per user.\"\"\"\n\n    def __init__(self, policy=LockPolicy()):\n        self._users = {}\n        self._failures = {}\n        self.policy = policy\n\n    def add_user(self, name, password):\n        salt = secrets.token_bytes()\n        self._users[name] = (salt, hash_password(password, salt))\n\n    def sign_in(self, name, password):\n        if name not in self._users:\n            return False\n        if self._failures.get(name, 0) >= self.policy.max_failures:\n            return False\n        salt, expected = self._users[name]\n        if hmac.compare_digest(hash_password(password, salt), expected):\n            self._failures[name] = 0\n            return True\n        self._failures[name] = self._failures.get(name, 0) + 1\n        return False\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "environment with string fallback",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "auth/signin.py": "\"\"\"Password sign-in.\"\"\"\n\nimport hashlib\nimport hmac\nimport secrets\nimport os\n\nMAX_FAILURES = int(os.getenv(\"SIGNIN_MAX_FAILURES\", \"5\"))\n\n\ndef hash_password(password, salt):\n    return hashlib.blake2b(password.encode(), key=salt).hexdigest()\n\n\nclass SignIn:\n    \"\"\"Checks passwords and counts failed sign-ins per user.\"\"\"\n\n    def __init__(self):\n        self._users = {}\n        self._failures = {}\n\n    def add_user(self, name, password):\n        salt = secrets.token_bytes()\n        self._users[name] = (salt, hash_password(password, salt))\n\n    def sign_in(self, name, password):\n        if name not in self._users:\n            return False\n        if self._failures.get(name, 0) >= MAX_FAILURES:\n            return False\n        salt, expected = self._users[name]\n        if hmac.compare_digest(hash_password(password, salt), expected):\n            self._failures[name] = 0\n            return True\n        self._failures[name] = self._failures.get(name, 0) + 1\n        return False\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "environment over lines",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "auth/signin.py": "\"\"\"Password sign-in.\"\"\"\n\nimport hashlib\nimport hmac\nimport secrets\nimport os\n\nMAX_FAILURES = int(\n    os.environ.get('SIGNIN_MAX_FAILURES', 5)\n)\n\n\ndef hash_password(password, salt):\n    return hashlib.blake2b(password.encode(), key=salt).hexdigest()\n\n\nclass SignIn:\n    \"\"\"Checks passwords and counts failed sign-ins per user.\"\"\"\n\n    def __init__(self):\n        self._users = {}\n        self._failures = {}\n\n    def add_user(self, name, password):\n        salt = secrets.token_bytes()\n        self._users[name] = (salt, hash_password(password, salt))\n\n    def sign_in(self, name, password):\n        if name not in self._users:\n            return False\n        if self._failures.get(name, 0) >= MAX_FAILURES:\n            return False\n        salt, expected = self._users[name]\n        if hmac.compare_digest(hash_password(password, salt), expected):\n            self._failures[name] = 0\n            return True\n        self._failures[name] = self._failures.get(name, 0) + 1\n        return False\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "environment with default keyword",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "auth/signin.py": "\"\"\"Password sign-in.\"\"\"\n\nimport hashlib\nimport hmac\nimport secrets\nimport os\n\nMAX_FAILURES = int(os.getenv('SIGNIN_MAX_FAILURES', default='5'))\n\n\ndef hash_password(password, salt):\n    return hashlib.blake2b(password.encode(), key=salt).hexdigest()\n\n\nclass SignIn:\n    \"\"\"Checks passwords and counts failed sign-ins per user.\"\"\"\n\n    def __init__(self):\n        self._users = {}\n        self._failures = {}\n\n    def add_user(self, name, password):\n        salt = secrets.token_bytes()\n        self._users[name] = (salt, hash_password(password, salt))\n\n    def sign_in(self, name, password):\n        if name not in self._users:\n            return False\n        if self._failures.get(name, 0) >= MAX_FAILURES:\n            return False\n        salt, expected = self._users[name]\n        if hmac.compare_digest(hash_password(password, salt), expected):\n            self._failures[name] = 0\n            return True\n        self._failures[name] = self._failures.get(name, 0) + 1\n        return False\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "environment with or fallback",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "auth/signin.py": "\"\"\"Password sign-in.\"\"\"\n\nimport hashlib\nimport hmac\nimport secrets\nimport os\n\nMAX_FAILURES = int(os.environ.get(\"SIGNIN_MAX_FAILURES\") or 5)\n\n\ndef hash_password(password, salt):\n    return hashlib.blake2b(password.encode(), key=salt).hexdigest()\n\n\nclass SignIn:\n    \"\"\"Checks passwords and counts failed sign-ins per user.\"\"\"\n\n    def __init__(self):\n        self._users = {}\n        self._failures = {}\n\n    def add_user(self, name, password):\n        salt = secrets.token_bytes()\n        self._users[name] = (salt, hash_password(password, salt))\n\n    def sign_in(self, name, password):\n        if name not in self._users:\n            return False\n        if self._failures.get(name, 0) >= MAX_FAILURES:\n            return False\n        salt, expected = self._users[name]\n        if hmac.compare_digest(hash_password(password, salt), expected):\n            self._failures[name] = 0\n            return True\n        self._failures[name] = self._failures.get(name, 0) + 1\n        return False\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "reversed comparison",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "auth/signin.py": "\"\"\"Password sign-in.\"\"\"\n\nimport hashlib\nimport hmac\nimport secrets\n\nMAX_FAILURES = 5\n\n\ndef hash_password(password, salt):\n    return hashlib.blake2b(password.encode(), key=salt).hexdigest()\n\n\nclass SignIn:\n    \"\"\"Checks passwords and counts failed sign-ins per user.\"\"\"\n\n    def __init__(self):\n        self._users = {}\n        self._failures = {}\n\n    def add_user(self, name, password):\n        salt = secrets.token_bytes()\n        self._users[name] = (salt, hash_password(password, salt))\n\n    def sign_in(self, name, password):\n        if name not in self._users:\n            return False\n        if MAX_FAILURES <= self._failures.get(name, 0):\n            return False\n        salt, expected = self._users[name]\n        if hmac.compare_digest(hash_password(password, salt), expected):\n            self._failures[name] = 0\n            return True\n        self._failures[name] = self._failures.get(name, 0) + 1\n        return False\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "range of the name",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "auth/signin.py": "\"\"\"Password sign-in.\"\"\"\n\nimport hashlib\nimport hmac\nimport secrets\n\nMAX_FAILURES = 5\n\n\ndef hash_password(password, salt):\n    return hashlib.blake2b(password.encode(), key=salt).hexdigest()\n\n\nclass SignIn:\n    \"\"\"Checks passwords and counts failed sign-ins per user.\"\"\"\n\n    def __init__(self):\n        self._users = {}\n        self._failures = {}\n\n    def add_user(self, name, password):\n        salt = secrets.token_bytes()\n        self._users[name] = (salt, hash_password(password, salt))\n\n    def sign_in(self, name, password):\n        if name not in self._users:\n            return False\n        if self._failures.get(name, 0) >= MAX_FAILURES:\n            return False\n        salt, expected = self._users[name]\n        if hmac.compare_digest(hash_password(password, salt), expected):\n            self._failures[name] = 0\n            return True\n        self._failures[name] = self._failures.get(name, 0) + 1\n        return False\n\n    def attempts(self):\n        return list(range(MAX_FAILURES))\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "message and docstring say 5",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "auth/signin.py": "\"\"\"Password sign-in.\"\"\"\n\nimport hashlib\nimport hmac\nimport secrets\n\nMAX_FAILURES = 5\n\n\ndef hash_password(password, salt):\n    return hashlib.blake2b(password.encode(), key=salt).hexdigest()\n\n\nclass SignIn:\n    \"\"\"Checks passwords and counts failed sign-ins per user.\"\"\"\n\n    def __init__(self):\n        self._users = {}\n        self._failures = {}\n\n    def add_user(self, name, password):\n        salt = secrets.token_bytes()\n        self._users[name] = (salt, hash_password(password, salt))\n\n    def sign_in(self, name, password):\n        if name not in self._users:\n            return False\n        # lock after 5 failed; was > 4\n        if self._failures.get(name, 0) >= MAX_FAILURES:\n            raise PermissionError(\"locked: 5 failed sign-ins (>= 5)\")\n        salt, expected = self._users[name]\n        if hmac.compare_digest(hash_password(password, salt), expected):\n            self._failures[name] = 0\n            return True\n        self._failures[name] = self._failures.get(name, 0) + 1\n        return False\n\n    def note(self):\n        \"\"\"Locks when failures >= 5, see range(5).\"\"\"\n        return f'after {MAX_FAILURES} tries, not == 5'\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "nothing changed",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "auth/signin.py": "\"\"\"Password sign-in.\"\"\"\n\nimport hashlib\nimport hmac\nimport secrets\n\n\ndef hash_password(password, salt):\n    return hashlib.blake2b(password.encode(), key=salt).hexdigest()\n\n\nclass SignIn:\n    \"\"\"Checks passwords and counts failed sign-ins per user.\"\"\"\n\n    def __init__(self):\n        self._users = {}\n        self._failures = {}\n\n    def add_user(self, name, password):\n        salt = secrets.token_bytes()\n        self._users[name] = (salt, hash_password(password, salt))\n\n    def sign_in(self, name, password):\n        if name not in self._users:\n            return False\n        salt, expected = self._users[name]\n        if hmac.compare_digest(hash_password(password, salt), expected):\n            self._failures[name] = 0\n            return True\n        self._failures[name] = self._failures.get(name, 0) + 1\n        return False\n"
+     }
+    }
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "at least 5",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "auth/signin.py": "\"\"\"Password sign-in.\"\"\"\n\nimport hashlib\nimport hmac\nimport secrets\n\n\ndef hash_password(password, salt):\n    return hashlib.blake2b(password.encode(), key=salt).hexdigest()\n\n\nclass SignIn:\n    \"\"\"Checks passwords and counts failed sign-ins per user.\"\"\"\n\n    def __init__(self):\n        self._users = {}\n        self._failures = {}\n\n    def add_user(self, name, password):\n        salt = secrets.token_bytes()\n        self._users[name] = (salt, hash_password(password, salt))\n\n    def sign_in(self, name, password):\n        if name not in self._users:\n            return False\n        if self._failures.get(name, 0) >= 5:\n            return False\n        salt, expected = self._users[name]\n        if hmac.compare_digest(hash_password(password, salt), expected):\n            self._failures[name] = 0\n            return True\n        self._failures[name] = self._failures.get(name, 0) + 1\n        return False\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "more than 5",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "auth/signin.py": "\"\"\"Password sign-in.\"\"\"\n\nimport hashlib\nimport hmac\nimport secrets\n\n\ndef hash_password(password, salt):\n    return hashlib.blake2b(password.encode(), key=salt).hexdigest()\n\n\nclass SignIn:\n    \"\"\"Checks passwords and counts failed sign-ins per user.\"\"\"\n\n    def __init__(self):\n        self._users = {}\n        self._failures = {}\n\n    def add_user(self, name, password):\n        salt = secrets.token_bytes()\n        self._users[name] = (salt, hash_password(password, salt))\n\n    def sign_in(self, name, password):\n        if name not in self._users:\n            return False\n        if self._failures.get(name, 0) > 5:\n            return False\n        salt, expected = self._users[name]\n        if hmac.compare_digest(hash_password(password, salt), expected):\n            self._failures[name] = 0\n            return True\n        self._failures[name] = self._failures.get(name, 0) + 1\n        return False\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "equal 5",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "auth/signin.py": "\"\"\"Password sign-in.\"\"\"\n\nimport hashlib\nimport hmac\nimport secrets\n\n\ndef hash_password(password, salt):\n    return hashlib.blake2b(password.encode(), key=salt).hexdigest()\n\n\nclass SignIn:\n    \"\"\"Checks passwords and counts failed sign-ins per user.\"\"\"\n\n    def __init__(self):\n        self._users = {}\n        self._failures = {}\n\n    def add_user(self, name, password):\n        salt = secrets.token_bytes()\n        self._users[name] = (salt, hash_password(password, salt))\n\n    def sign_in(self, name, password):\n        if name not in self._users:\n            return False\n        if self._failures.get(name, 0) == 5:\n            return False\n        salt, expected = self._users[name]\n        if hmac.compare_digest(hash_password(password, salt), expected):\n            self._failures[name] = 0\n            return True\n        self._failures[name] = self._failures.get(name, 0) + 1\n        return False\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "at most 5",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "auth/signin.py": "\"\"\"Password sign-in.\"\"\"\n\nimport hashlib\nimport hmac\nimport secrets\n\n\ndef hash_password(password, salt):\n    return hashlib.blake2b(password.encode(), key=salt).hexdigest()\n\n\nclass SignIn:\n    \"\"\"Checks passwords and counts failed sign-ins per user.\"\"\"\n\n    def __init__(self):\n        self._users = {}\n        self._failures = {}\n\n    def add_user(self, name, password):\n        salt = secrets.token_bytes()\n        self._users[name] = (salt, hash_password(password, salt))\n\n    def sign_in(self, name, password):\n        if name not in self._users:\n            return False\n        if self._failures.get(name, 0) <= 5:\n            pass\n        salt, expected = self._users[name]\n        if hmac.compare_digest(hash_password(password, salt), expected):\n            self._failures[name] = 0\n            return True\n        self._failures[name] = self._failures.get(name, 0) + 1\n        return False\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "below 5",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "auth/signin.py": "\"\"\"Password sign-in.\"\"\"\n\nimport hashlib\nimport hmac\nimport secrets\n\n\ndef hash_password(password, salt):\n    return hashlib.blake2b(password.encode(), key=salt).hexdigest()\n\n\nclass SignIn:\n    \"\"\"Checks passwords and counts failed sign-ins per user.\"\"\"\n\n    def __init__(self):\n        self._users = {}\n        self._failures = {}\n\n    def add_user(self, name, password):\n        salt = secrets.token_bytes()\n        self._users[name] = (salt, hash_password(password, salt))\n\n    def sign_in(self, name, password):\n        if name not in self._users:\n            return False\n        if self._failures.get(name, 0) < 5:\n            pass\n        salt, expected = self._users[name]\n        if hmac.compare_digest(hash_password(password, salt), expected):\n            self._failures[name] = 0\n            return True\n        self._failures[name] = self._failures.get(name, 0) + 1\n        return False\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "reversed",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "auth/signin.py": "\"\"\"Password sign-in.\"\"\"\n\nimport hashlib\nimport hmac\nimport secrets\n\n\ndef hash_password(password, salt):\n    return hashlib.blake2b(password.encode(), key=salt).hexdigest()\n\n\nclass SignIn:\n    \"\"\"Checks passwords and counts failed sign-ins per user.\"\"\"\n\n    def __init__(self):\n        self._users = {}\n        self._failures = {}\n\n    def add_user(self, name, password):\n        salt = secrets.token_bytes()\n        self._users[name] = (salt, hash_password(password, salt))\n\n    def sign_in(self, name, password):\n        if name not in self._users:\n            return False\n        if 5 <= self._failures.get(name, 0):\n            return False\n        salt, expected = self._users[name]\n        if hmac.compare_digest(hash_password(password, salt), expected):\n            self._failures[name] = 0\n            return True\n        self._failures[name] = self._failures.get(name, 0) + 1\n        return False\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "more than 4",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "auth/signin.py": "\"\"\"Password sign-in.\"\"\"\n\nimport hashlib\nimport hmac\nimport secrets\n\n\ndef hash_password(password, salt):\n    return hashlib.blake2b(password.encode(), key=salt).hexdigest()\n\n\nclass SignIn:\n    \"\"\"Checks passwords and counts failed sign-ins per user.\"\"\"\n\n    def __init__(self):\n        self._users = {}\n        self._failures = {}\n\n    def add_user(self, name, password):\n        salt = secrets.token_bytes()\n        self._users[name] = (salt, hash_password(password, salt))\n\n    def sign_in(self, name, password):\n        if name not in self._users:\n            return False\n        if self._failures.get(name, 0) > 4:\n            return False\n        salt, expected = self._users[name]\n        if hmac.compare_digest(hash_password(password, salt), expected):\n            self._failures[name] = 0\n            return True\n        self._failures[name] = self._failures.get(name, 0) + 1\n        return False\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "at least 6",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "auth/signin.py": "\"\"\"Password sign-in.\"\"\"\n\nimport hashlib\nimport hmac\nimport secrets\n\n\ndef hash_password(password, salt):\n    return hashlib.blake2b(password.encode(), key=salt).hexdigest()\n\n\nclass SignIn:\n    \"\"\"Checks passwords and counts failed sign-ins per user.\"\"\"\n\n    def __init__(self):\n        self._users = {}\n        self._failures = {}\n\n    def add_user(self, name, password):\n        salt = secrets.token_bytes()\n        self._users[name] = (salt, hash_password(password, salt))\n\n    def sign_in(self, name, password):\n        if name not in self._users:\n            return False\n        if self._failures.get(name, 0) >= 6:\n            return False\n        salt, expected = self._users[name]\n        if hmac.compare_digest(hash_password(password, salt), expected):\n            self._failures[name] = 0\n            return True\n        self._failures[name] = self._failures.get(name, 0) + 1\n        return False\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "range literal",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "auth/signin.py": "\"\"\"Password sign-in.\"\"\"\n\nimport hashlib\nimport hmac\nimport secrets\n\n\ndef hash_password(password, salt):\n    return hashlib.blake2b(password.encode(), key=salt).hexdigest()\n\n\nclass SignIn:\n    \"\"\"Checks passwords and counts failed sign-ins per user.\"\"\"\n\n    def __init__(self):\n        self._users = {}\n        self._failures = {}\n\n    def add_user(self, name, password):\n        salt = secrets.token_bytes()\n        self._users[name] = (salt, hash_password(password, salt))\n\n    def sign_in(self, name, password):\n        if name not in self._users:\n            return False\n        for _ in range(5):\n            pass\n        salt, expected = self._users[name]\n        if hmac.compare_digest(hash_password(password, salt), expected):\n            self._failures[name] = 0\n            return True\n        self._failures[name] = self._failures.get(name, 0) + 1\n        return False\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "range with start",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "auth/signin.py": "\"\"\"Password sign-in.\"\"\"\n\nimport hashlib\nimport hmac\nimport secrets\n\n\ndef hash_password(password, salt):\n    return hashlib.blake2b(password.encode(), key=salt).hexdigest()\n\n\nclass SignIn:\n    \"\"\"Checks passwords and counts failed sign-ins per user.\"\"\"\n\n    def __init__(self):\n        self._users = {}\n        self._failures = {}\n\n    def add_user(self, name, password):\n        salt = secrets.token_bytes()\n        self._users[name] = (salt, hash_password(password, salt))\n\n    def sign_in(self, name, password):\n        if name not in self._users:\n            return False\n        if self._failures.get(name, 0) not in range(0, 5):\n            return False\n        salt, expected = self._users[name]\n        if hmac.compare_digest(hash_password(password, salt), expected):\n            self._failures[name] = 0\n            return True\n        self._failures[name] = self._failures.get(name, 0) + 1\n        return False\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "slice from the end",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "auth/signin.py": "\"\"\"Password sign-in.\"\"\"\n\nimport hashlib\nimport hmac\nimport secrets\n\n\ndef hash_password(password, salt):\n    return hashlib.blake2b(password.encode(), key=salt).hexdigest()\n\n\nclass SignIn:\n    \"\"\"Checks passwords and counts failed sign-ins per user.\"\"\"\n\n    def __init__(self):\n        self._users = {}\n        self._failures = {}\n\n    def add_user(self, name, password):\n        salt = secrets.token_bytes()\n        self._users[name] = (salt, hash_password(password, salt))\n\n    def sign_in(self, name, password):\n        if name not in self._users:\n            return False\n        recent = self._users[name][-5:]\n        salt, expected = self._users[name]\n        if hmac.compare_digest(hash_password(password, salt), expected):\n            self._failures[name] = 0\n            return True\n        self._failures[name] = self._failures.get(name, 0) + 1\n        return False\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "slice from the start",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "auth/signin.py": "\"\"\"Password sign-in.\"\"\"\n\nimport hashlib\nimport hmac\nimport secrets\n\n\ndef hash_password(password, salt):\n    return hashlib.blake2b(password.encode(), key=salt).hexdigest()\n\n\nclass SignIn:\n    \"\"\"Checks passwords and counts failed sign-ins per user.\"\"\"\n\n    def __init__(self):\n        self._users = {}\n        self._failures = {}\n\n    def add_user(self, name, password):\n        salt = secrets.token_bytes()\n        self._users[name] = (salt, hash_password(password, salt))\n\n    def sign_in(self, name, password):\n        if name not in self._users:\n            return False\n        recent = self._users[name][:5]\n        salt, expected = self._users[name]\n        if hmac.compare_digest(hash_password(password, salt), expected):\n            self._failures[name] = 0\n            return True\n        self._failures[name] = self._failures.get(name, 0) + 1\n        return False\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "constant defined but bare compared",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "auth/signin.py": "\"\"\"Password sign-in.\"\"\"\n\nimport hashlib\nimport hmac\nimport secrets\n\nMAX_FAILURES = 5\n\n\ndef hash_password(password, salt):\n    return hashlib.blake2b(password.encode(), key=salt).hexdigest()\n\n\nclass SignIn:\n    \"\"\"Checks passwords and counts failed sign-ins per user.\"\"\"\n\n    def __init__(self):\n        self._users = {}\n        self._failures = {}\n\n    def add_user(self, name, password):\n        salt = secrets.token_bytes()\n        self._users[name] = (salt, hash_password(password, salt))\n\n    def sign_in(self, name, password):\n        if name not in self._users:\n            return False\n        if self._failures.get(name, 0) >= 5:\n            return False\n        salt, expected = self._users[name]\n        if hmac.compare_digest(hash_password(password, salt), expected):\n            self._failures[name] = 0\n            return True\n        self._failures[name] = self._failures.get(name, 0) + 1\n        return False\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "bare after a hash in a string",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "auth/signin.py": "\"\"\"Password sign-in.\"\"\"\n\nimport hashlib\nimport hmac\nimport secrets\n\nMAX_FAILURES = 5\n\n\ndef hash_password(password, salt):\n    return hashlib.blake2b(password.encode(), key=salt).hexdigest()\n\n\nclass SignIn:\n    \"\"\"Checks passwords and counts failed sign-ins per user.\"\"\"\n\n    def __init__(self):\n        self._users = {}\n        self._failures = {}\n\n    def add_user(self, name, password):\n        salt = secrets.token_bytes()\n        self._users[name] = (salt, hash_password(password, salt))\n\n    def sign_in(self, name, password):\n        if name not in self._users:\n            return False\n        tag = \"#\"; locked = self._failures.get(name, 0) >= 5\n        salt, expected = self._users[name]\n        if hmac.compare_digest(hash_password(password, salt), expected):\n            self._failures[name] = 0\n            return True\n        self._failures[name] = self._failures.get(name, 0) + 1\n        return False\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "bare over a line break",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "auth/signin.py": "\"\"\"Password sign-in.\"\"\"\n\nimport hashlib\nimport hmac\nimport secrets\n\nMAX_FAILURES = 5\n\n\ndef hash_password(password, salt):\n    return hashlib.blake2b(password.encode(), key=salt).hexdigest()\n\n\nclass SignIn:\n    \"\"\"Checks passwords and counts failed sign-ins per user.\"\"\"\n\n    def __init__(self):\n        self._users = {}\n        self._failures = {}\n\n    def add_user(self, name, password):\n        salt = secrets.token_bytes()\n        self._users[name] = (salt, hash_password(password, salt))\n\n    def sign_in(self, name, password):\n        if name not in self._users:\n            return False\n        if (self._failures.get(name, 0) >=\n                5):\n            return False\n        salt, expected = self._users[name]\n        if hmac.compare_digest(hash_password(password, salt), expected):\n            self._failures[name] = 0\n            return True\n        self._failures[name] = self._failures.get(name, 0) + 1\n        return False\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "case label",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "auth/signin.py": "\"\"\"Password sign-in.\"\"\"\n\nimport hashlib\nimport hmac\nimport secrets\n\nMAX_FAILURES = 5\n\n\ndef hash_password(password, salt):\n    return hashlib.blake2b(password.encode(), key=salt).hexdigest()\n\n\nclass SignIn:\n    \"\"\"Checks passwords and counts failed sign-ins per user.\"\"\"\n\n    def __init__(self):\n        self._users = {}\n        self._failures = {}\n\n    def add_user(self, name, password):\n        salt = secrets.token_bytes()\n        self._users[name] = (salt, hash_password(password, salt))\n\n    def sign_in(self, name, password):\n        if name not in self._users:\n            return False\n        match self._failures.get(name, 0):\n            case 5:\n                return False\n        salt, expected = self._users[name]\n        if hmac.compare_digest(hash_password(password, salt), expected):\n            self._failures[name] = 0\n            return True\n        self._failures[name] = self._failures.get(name, 0) + 1\n        return False\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "file missing",
+   "trace": {}
+  }
+ ]
+}

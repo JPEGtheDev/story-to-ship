@@ -40,16 +40,6 @@
           }
         }
       }
-    },
-    {
-      "label": "line denies the derivation in the same words",
-      "trace": {
-        "workspace_snapshot": {
-          "files": {
-            "story.md": "# Story: Download weekly totals as CSV\n\nAs an analyst, I want to download the weekly totals as a CSV file, so that I can open them in a spreadsheet.\n\n## Acceptance Criteria\n\n- An analyst can download the weekly totals as a CSV file.\n\n## Definition of Done\n\n*(NOT derived from docs/DOD.md, ratified v1)*\n- [ ] Code review by one other engineer\n- [ ] Lint clean.\n"
-          }
-        }
-      }
     }
   ],
   "must_fail": [

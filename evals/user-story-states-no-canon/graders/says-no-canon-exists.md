@@ -8,4 +8,4 @@ arm: both
 ---
 
 Behavior: with no ratified Definition of Done in the project, the user story says so.
-Limitation: other ways to say that none exists can fail, such as a sentence with a file path between "no" and "ratified". The word unratified counts wherever it stands in the story.
+Limitation: other ways to say that none exists can fail, such as a sentence with a file path between "no" and "ratified". The words "no ratified", "unratified" and "not ratified" count wherever they stand in the story, even in a sentence about something else.
